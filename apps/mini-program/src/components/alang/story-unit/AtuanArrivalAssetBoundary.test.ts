@@ -210,10 +210,20 @@ describe('Atuan first-arrival asset ownership', () => {
     expect(verifyScript).toContain('setting.ignoreUploadUnusedFiles must be true')
     expect(packageSizeScript).toContain("path.join(ROOT, 'project.config.json')")
     expect(packageSizeScript).not.toContain("path.join(ROOT, 'project.private.config.json')")
+    // The upload left the miniprogram-ci CLI for scripts/ci/wechat-upload.cjs
+    // (the CLI never forwards `useCOS`, so a >5 MiB package silently took the
+    // async path that ignores errCode). project.config.json must still be read
+    // in both places: compiled-result verification through the CLI flag, and
+    // the upload through the JS API setting object.
     expect(
       buildWorkflow.match(/--use-project-config true/g) ?? [],
-      'both compiled-result verification and upload must actually read project.config.json',
-    ).toHaveLength(2)
+      'compiled-result verification must read project.config.json through the CLI flag',
+    ).toHaveLength(1)
+    expect(buildWorkflow).toContain('node wechat-upload.cjs')
+    expect(
+      readFileSync(resolve(repoRoot, 'scripts/ci/wechat-upload.cjs'), 'utf8'),
+      'the JS-API uploader must read project.config.json too',
+    ).toContain('useProjectConfig: true')
     expect(eventPage).toContain("import standardPaperWorld from '../assets/onboarding/parallel-standard-paper-world-v1.jpg'")
     for (const productionContract of [buildConfig, verifyScript, buildWorkflow]) {
       expect(productionContract).not.toContain('street-blind-box-onboarding-fullscreen-v7')

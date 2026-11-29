@@ -219,7 +219,7 @@ npm run check:package-size -w mini-program   # zip-compressed size vs 2MB WeChat
 npm run verify:subpackage-styles -w mini-program  # assert required selectors in compiled page WXSS (CI gate after check:package-size)
 ```
 
-**WeChat Mini-Program upload (开发版)**: A push to `main` first deploys staging; CI uploads the matching commit only after that staging deployment succeeds. Manual upload requires `--appid` flag (`miniprogram-ci` will not auto-read from `project.config.json`):
+**WeChat Mini-Program upload (开发版)**: A push to `main` that touches the mini-program, `packages/**`, the lockfile or the workflow itself builds and uploads the 开发版 in the same run (since 2026-11-17 it no longer waits for the staging deploy of the same commit). Manual upload requires `--appid` flag (`miniprogram-ci` will not auto-read from `project.config.json`):
 
 ```bash
 npx miniprogram-ci upload \
@@ -232,7 +232,7 @@ npx miniprogram-ci upload \
 ```
 
 **Upload gotchas (2026-07-22):**
-- `.github/workflows/taro-weapp-build.yml` uses `--use-cos=false` so `miniprogram-ci` waits for WeChat backend validation. Without synchronous upload, the async COS path returns exit 0 before WeChat scans the package, so rejected uploads look like successes in CI.
+- The `--use-cos=false` CLI flag is a NO-OP. Every miniprogram-ci release through 2.1.48 declares `use-cos` in yargs but never forwards `useCOS` into `ci.upload()`, so a package over 5 MiB silently takes the async COS path — and that branch never inspects `errCode`, so a WeChat rejection still exits 0. The workflow uploads through `scripts/ci/wechat-upload.cjs` (JS API, explicit `useCOS: false`, direct HTTP path which throws on non-zero `errCode`) and asserts the log contains `useCOS parameter:  false` and no `upload by COS: true`. Keep that assertion if the upload step is ever rewritten.
 - `scope.*` permission descriptions in `src/app.config.ts` must be **≤30 characters**. Exceeding this causes `errcode 80058` and an invisible upload. CI runs `npm run validate:wechat-app-config -w mini-program` (also part of `npm run build:weapp`) to catch this locally before upload.
 
 ---
