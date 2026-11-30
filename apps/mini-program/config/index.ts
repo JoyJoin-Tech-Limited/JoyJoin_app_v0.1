@@ -44,6 +44,9 @@ const MINI_PROGRAM_ENABLE_STORY_MODE =
 const MINI_PROGRAM_AVATAR_3D_QA =
   process.env.TARO_APP_AVATAR_3D_QA ??
   (process.env.NODE_ENV !== 'production' ? 'true' : '')
+/** M2 login-timing experiment build override ('1' = force on). Server flag is authoritative. */
+const MINI_PROGRAM_ONBOARDING_LOGIN_TIMING_EXPERIMENT =
+  process.env.TARO_APP_ONBOARDING_LOGIN_TIMING_EXPERIMENT ?? ''
 /** vConsole is only allowed in local development builds. Production, staging,
  *  and 体验版 builds must ship with vConsole disabled. */
 const MINI_PROGRAM_VCONSOLE_ENABLED =
@@ -116,6 +119,9 @@ export default defineConfig<'vite'>(async (merge: MergeConfig) => {
       ),
       'process.env.TARO_APP_AVATAR_3D_QA': JSON.stringify(
         MINI_PROGRAM_AVATAR_3D_QA,
+      ),
+      'process.env.TARO_APP_ONBOARDING_LOGIN_TIMING_EXPERIMENT': JSON.stringify(
+        MINI_PROGRAM_ONBOARDING_LOGIN_TIMING_EXPERIMENT,
       ),
       'process.env.TARO_APP_VCONSOLE_ENABLED': JSON.stringify(
         MINI_PROGRAM_VCONSOLE_ENABLED ? 'true' : 'false',
