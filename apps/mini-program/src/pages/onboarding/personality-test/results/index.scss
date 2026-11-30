@@ -3176,87 +3176,356 @@ $color-skill-cool: #7c3aed;
   text-align: center;
 }
 
-/* ── R2-7 login handoff overlay + inline login retry (2026-08-18) ───── */
-@keyframes personality-results-handoff-rise {
-  0% { opacity: 0; transform: translateY(24rpx); }
+/* ── Login handoff takeover (reworked 2026-11-30) ──────────────────────
+   The old handoff reused the page-level translucent gradient as a
+   full-screen veil, so the finished result card bled through and two text
+   layers collided. This surface is opaque from the first frame (solid base +
+   brand blooms); only its content fades before root navigation takes over.
+   Reads as one beat: archive card rises → Xiaoyue peeks → stamp lands when
+   the answers are saved. Transform/opacity only. */
+@keyframes personality-results-handoff-card-in {
+  0% { opacity: 0; transform: translateY(24rpx) rotate(-3deg); }
+  100% { opacity: 1; transform: translateY(0) rotate(0deg); }
+}
+
+@keyframes personality-results-handoff-xiaoyue-in {
+  0% { opacity: 0; transform: translateY(12rpx); }
   100% { opacity: 1; transform: translateY(0); }
 }
 
-@keyframes personality-results-handoff-float {
-  0%,
-  100% { transform: translateY(0); }
-  50% { transform: translateY(-12rpx); }
+@keyframes personality-results-handoff-stamp-in {
+  0% { opacity: 0; transform: rotate(-8deg) scale(1.4); }
+  100% { opacity: 1; transform: rotate(-8deg) scale(1); }
 }
 
-@keyframes personality-results-handoff-dot-pulse {
-  0%,
-  100% { opacity: 0.25; }
-  50% { opacity: 1; }
+@keyframes personality-results-handoff-sweep {
+  0% { transform: translateX(-120%); }
+  100% { transform: translateX(320%); }
+}
+
+@keyframes personality-results-handoff-copy-in {
+  0% { opacity: 0; }
+  100% { opacity: 1; }
+}
+
+@keyframes personality-results-handoff-content-out {
+  0% { opacity: 1; }
+  100% { opacity: 0; }
 }
 
 .personality-results__handoff {
-  @include page-gradient-bg;
+  /* Base colour is deliberately separate from the gradient layers: whatever a
+     webview does with the gradients, the takeover can never become a veil. */
+  background-color: $color-bg;
+  background-image:
+    radial-gradient(circle at 50% 24%, rgba($color-primary, 0.11) 0%, rgba($color-primary, 0) 54%),
+    radial-gradient(circle at 84% 86%, rgba($color-secondary, 0.09) 0%, rgba($color-secondary, 0) 48%),
+    radial-gradient(circle at 50% 78%, rgba($color-secondary, 0.05) 0%, rgba($color-secondary, 0) 46%);
 
   position: fixed;
-  inset: 0;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
   z-index: 120;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: $spacing-md;
-  padding: $container-padding;
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding: 96rpx $container-padding;
+  overflow: hidden;
   text-align: center;
-  animation: personality-results-handoff-rise 0.4s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
+.personality-results__handoff-content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+}
+
+.personality-results__handoff--exiting .personality-results__handoff-content {
+  animation: personality-results-handoff-content-out 0.18s ease-in both;
+  pointer-events: none;
+}
+
+/* Soft brand light, not a veil: the base colour under it is opaque. */
+.personality-results__handoff-bloom {
+  position: absolute;
+  top: 4%;
+  left: 50%;
+  width: 640rpx;
+  height: 640rpx;
+  margin-left: -320rpx;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba($color-primary, 0.14) 0%, rgba($color-primary, 0) 68%);
+  pointer-events: none;
+}
+
+.personality-results__handoff-stack {
+  position: relative;
+  width: 344rpx;
+  flex-shrink: 0;
+}
+
+.personality-results__handoff-card {
+  position: relative;
+  z-index: 1;
+  width: 344rpx;
+  padding: 24rpx 24rpx 28rpx;
+  background: $color-surface;
+  border: 2rpx solid $color-border;
+  border-radius: 28rpx;
+  text-align: left;
+  animation: personality-results-handoff-card-in 0.36s cubic-bezier(0.22, 1, 0.36, 1) 0.08s both;
+}
+
+.personality-results__handoff-card-label {
+  display: block;
+  margin: 0 0 16rpx;
+  font-size: $font-size-xs;
+  letter-spacing: 4rpx;
+  line-height: 1.4;
+  color: $color-text-tertiary-on-light;
+}
+
+/* A real print mount: cream paper, one inset hairline, the art inside. */
+.personality-results__handoff-mount {
+  padding: 8rpx;
+  background: $color-bg-tint-cream;
+  border-radius: 20rpx;
+  box-shadow: inset 0 0 0 1rpx rgba(45, 49, 66, 0.06);
+}
+
+.personality-results__handoff-card-art {
+  display: block;
+  width: 100%;
+  height: 280rpx;
+  border-radius: 12rpx;
+  background: $color-bg-tint-cream;
+}
+
+.personality-results__handoff-stamp {
+  position: absolute;
+  top: 88rpx;
+  right: 32rpx;
+  padding: 6rpx 12rpx;
+  background: rgba($color-surface, 0.94);
+  border: 3rpx solid currentColor;
+  border-radius: 8rpx;
+  transform: rotate(-8deg);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.personality-results__handoff-stamp--landed {
+  animation: personality-results-handoff-stamp-in 0.24s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+.personality-results__handoff-stamp-text {
+  display: block;
+  padding: 2rpx 8rpx;
+  border: 1rpx solid currentColor;
+  font-size: 24rpx;
+  font-weight: $font-weight-bold;
+  letter-spacing: 4rpx;
+  line-height: 1.4;
+}
+
+/* Peeking from behind the archive card — one entrance, no idle motion. */
 .personality-results__handoff-xiaoyue {
-  width: 220rpx;
-  height: 220rpx;
-  animation: personality-results-handoff-float 2.4s ease-in-out infinite;
+  position: absolute;
+  right: -120rpx;
+  bottom: 0;
+  z-index: 0;
+  width: 200rpx;
+  height: 200rpx;
+  animation: personality-results-handoff-xiaoyue-in 0.32s cubic-bezier(0.22, 1, 0.36, 1) 0.26s both;
+}
+
+.personality-results__handoff--error .personality-results__handoff-card {
+  animation: none;
+}
+
+.personality-results__handoff-status {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
 }
 
 .personality-results__handoff-title {
-  font-size: $font-size-xl;
-  font-weight: $font-weight-black;
+  max-width: 600rpx;
+  margin-top: $spacing-lg;
+  font-size: $font-size-lg;
+  font-weight: $font-weight-bold;
+  line-height: 1.45;
   color: $color-text-primary;
   font-family: $font-cn-display, PingFang SC, -apple-system, sans-serif;
 }
 
-.personality-results__handoff-copy {
-  font-size: $font-size-base;
-  color: $color-text-secondary;
+.personality-results__handoff-progress {
+  width: 400rpx;
+  margin-top: $spacing-lg;
 }
 
-.personality-results__handoff-whisper {
-  max-width: 560rpx;
-  min-height: 80rpx;
-  font-size: $font-size-sm;
-  line-height: 1.6;
-  color: $color-text-tertiary;
-}
-
-.personality-results__handoff-dots {
+.personality-results__handoff-track {
   display: flex;
-  gap: $spacing-sm;
+  gap: 8rpx;
+  height: 8rpx;
 }
 
-.personality-results__handoff-dot {
-  width: 12rpx;
-  height: 12rpx;
+.personality-results__handoff-seg {
+  position: relative;
+  flex: 1;
+  overflow: hidden;
   border-radius: 999rpx;
-  background: $color-primary;
-  animation: personality-results-handoff-dot-pulse 1.2s ease-in-out infinite;
+  background: rgba($color-text-primary, 0.08);
+  transition: background-color 0.24s ease;
+}
 
-  &:nth-child(2) { animation-delay: 0.2s; }
-  &:nth-child(3) { animation-delay: 0.4s; }
+.personality-results__handoff-seg--active {
+  background: rgba($color-primary, 0.16);
+}
+
+.personality-results__handoff-seg--done {
+  background: $color-primary;
+}
+
+.personality-results__handoff-sweep {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 40%;
+  background: linear-gradient(90deg, rgba($color-primary, 0), $color-primary, rgba($color-primary, 0));
+  animation: personality-results-handoff-sweep 1.3s ease-in-out infinite;
+}
+
+.personality-results__handoff-phase-labels {
+  display: flex;
+  gap: 8rpx;
+  width: 400rpx;
+  margin-top: 16rpx;
+}
+
+.personality-results__handoff-phase-label {
+  flex: 1;
+  font-size: $font-size-xs;
+  font-weight: $font-weight-semibold;
+  letter-spacing: 1rpx;
+  line-height: 1.6;
+  text-align: center;
+  color: $color-text-tertiary-on-light;
+  transition: color 0.2s ease;
+}
+
+.personality-results__handoff-phase-label--active {
+  color: $color-text-primary;
+}
+
+.personality-results__handoff-phase-label--done {
+  color: $color-primary-dark;
+}
+
+.personality-results__handoff-copy {
+  max-width: 560rpx;
+  min-height: 44rpx;
+  margin-top: $spacing-md;
+  font-size: $font-size-base;
+  line-height: 1.6;
+  color: $color-text-secondary-on-light;
+  animation: personality-results-handoff-copy-in 0.16s ease-out both;
+}
+
+.personality-results__handoff-footnote-slot {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 38rpx;
+  margin-top: $spacing-lg;
+}
+
+.personality-results__handoff-footnote {
+  font-size: $font-size-sm;
+  letter-spacing: 1rpx;
+  line-height: 1.6;
+  color: $color-text-tertiary-on-light;
+}
+
+.personality-results__handoff-error {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  max-width: 560rpx;
+  margin-top: $spacing-lg;
+}
+
+.personality-results__handoff-error-title {
+  font-size: $font-size-lg;
+  font-weight: $font-weight-bold;
+  line-height: 1.4;
+  color: $color-text-primary;
+}
+
+.personality-results__handoff-error-copy {
+  margin-top: $spacing-sm;
+  font-size: $font-size-base;
+  line-height: 1.6;
+  color: $color-text-secondary-on-light;
+}
+
+.personality-results__handoff-retry {
+  width: 100%;
+  margin-top: $spacing-lg;
+}
+
+.personality-results__handoff-dismiss {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: $cta-min-tap;
+  padding: 0 $spacing-md;
+  font-size: $font-size-base;
+  font-weight: $font-weight-medium;
+  line-height: 1.6;
+  color: $color-text-secondary;
+  transition: opacity 0.12s ease;
+
+  &--pressed {
+    opacity: 0.6;
+  }
 }
 
 .personality-results--reduce-motion {
   .personality-results__handoff,
+  .personality-results__handoff-content,
+  .personality-results__handoff--exiting,
+  .personality-results__handoff--exiting .personality-results__handoff-content,
+  .personality-results__handoff-card,
   .personality-results__handoff-xiaoyue,
-  .personality-results__handoff-dot {
+  .personality-results__handoff-stamp--landed,
+  .personality-results__handoff-sweep,
+  .personality-results__handoff-copy {
     animation: none !important;
+  }
+
+  .personality-results__handoff-stamp--landed {
+    opacity: 1;
+  }
+
+  /* No fade under reduced motion: keep the opaque surface until reLaunch
+     unmounts it, otherwise the result page flashes during the exit hold. */
+  .personality-results__handoff--exiting,
+  .personality-results__handoff--exiting .personality-results__handoff-content {
+    opacity: 1;
+  }
+
+  .personality-results__handoff-sweep {
+    display: none;
   }
 }
 

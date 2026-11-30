@@ -4,6 +4,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { archetypeRegistry } from '@shared/personality/archetypeRegistry'
 import { ARCHETYPE_BY_ID } from '@shared/personality/archetypeNames'
+import { getDeepContrastArchetypeColor } from '@shared/archetypeColors'
 import { getReferralStats, type ReferralStatsResponse } from '@shared/api'
 import { useAuth } from '../../../../hooks/useAuth'
 import { useUnload } from '../../../../hooks/useUnload'
@@ -324,6 +325,13 @@ export default function PersonalityTestResultsPage() {
   })
 
   const visual = useMemo(() => getArchetypeVisual(displayArchetype), [displayArchetype])
+  // The archive stamp is small bold text on a near-white patch; the regular
+  // contrast-safe accent is not AA there for 6/12 archetypes. The deep variant
+  // caps HSL lightness at 32 and stays readable for every archetype.
+  const stampInk = useMemo(
+    () => getDeepContrastArchetypeColor(displayArchetype),
+    [displayArchetype],
+  )
   const summary = useMemo(() => visual.summary, [visual.summary])
   const traitEntries = useMemo(() => getTraitEntries(resultState?.result ?? sessionSnapshot?.result), [resultState, sessionSnapshot])
   const { skillSet, archetypeRank, serialNumber } = useMemo(() => {
@@ -461,8 +469,17 @@ export default function PersonalityTestResultsPage() {
   const {
     isLoggingIn,
     loginError,
+    loginErrorReason,
+    loginErrorStage,
+    loginPhase,
+    isHandoffExiting,
+    isSlow,
+    stampDelayMs,
+    handoffNextStepNote,
     continueButtonLabel,
     handleContinue,
+    handleRetryLogin,
+    dismissHandoff,
   } = useResultsLoginHandoff({
     auth,
     analytics,
@@ -748,7 +765,23 @@ export default function PersonalityTestResultsPage() {
            anonymous→login handshake. Stays mounted through the navigation
            call so the route change has no dead frame. */}
       {isLoggingIn && (
-        <LoginHandoffOverlay archetypeName={displayArchetypeName} />
+        <LoginHandoffOverlay
+          archetypeName={displayArchetypeName}
+          archetypeAsset={displayAsset}
+          accentBorder={visual.accentBorder}
+          accentGlow={visual.accentGlow}
+          stampInk={stampInk}
+          phase={loginPhase}
+          errorReason={loginErrorReason}
+          errorStage={loginErrorStage}
+          isExiting={isHandoffExiting}
+          isSlow={isSlow}
+          stampDelayMs={stampDelayMs}
+          serialNumber={serialNumber}
+          nextStepNote={handoffNextStepNote}
+          onRetry={handleRetryLogin}
+          onDismiss={dismissHandoff}
+        />
       )}
       {showSkipAnimation && (
         <View
