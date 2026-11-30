@@ -5,7 +5,29 @@ import XiaoyueInlineError from '../../../components/mascot/XiaoyueInlineError'
 import {
   getIntroStaticAsset,
   getIntroStaticFallbackAsset,
+  ASSET_BASE_WEBP_LOCAL,
+  ARCHETYPE_ASSET_MAP,
 } from './visuals'
+
+// Lead with fox/owl — corgi double-casts as the hero mascot 200rpx above,
+// which blurred "mascot vs archetype" for first-time users (2026-09-02 audit).
+// Restored 2026-11-30: the icon row was dropped from the JSX in c5f3fa573
+// while its SCSS stayed behind, leaving the tease card copy-only and the
+// archetype row orphaned.
+const TEASE_ARCHETYPE_IDS = [
+  'fox',
+  'owl',
+  'hamster_praise',
+  'rooster',
+  'dolphin_calm',
+  'spider',
+  'corgi',
+  'koala',
+  'octopus',
+  'elephant',
+  'turtle',
+  'cat',
+] as const
 
 /** Single source for the duration promise — used by BOTH the intro title and
  *  the first trust point so the two can never contradict each other again
@@ -71,6 +93,7 @@ export default function PersonalityTestIntro({
     : '没有标准答案，凭直觉选就好。我会帮你整理出最真实的那一面。'
   // Bundled tease icons that failed on device swap to their CDN twin
   // (2026-09-07: packOptions upload filtering left empty circles).
+  const [cdnFallbackIds, setCdnFallbackIds] = useState<ReadonlySet<string>>(new Set())
   const introPrimaryLabel = isSubmitting
     ? '准备中…'
     : error
@@ -148,6 +171,27 @@ export default function PersonalityTestIntro({
             <Text className='personality-test__intro-tease-subtitle'>
               不是贴标签，而是帮你找到最对味的人。
             </Text>
+            <View className='personality-test__intro-tease-icons' aria-hidden='true'>
+              {TEASE_ARCHETYPE_IDS.map((id) => (
+                <View key={id} className='personality-test__intro-tease-icon'>
+                  <Image
+                    src={
+                      cdnFallbackIds.has(id)
+                        ? ARCHETYPE_ASSET_MAP[id]?.webp
+                        : `${ASSET_BASE_WEBP_LOCAL}/archetype-${id}.webp`
+                    }
+                    mode='aspectFit'
+                    className='personality-test__intro-tease-icon-img'
+                    lazyLoad={false}
+                    onError={() =>
+                      setCdnFallbackIds((prev) =>
+                        prev.has(id) ? prev : new Set(prev).add(id),
+                      )
+                    }
+                  />
+                </View>
+              ))}
+            </View>
             <Text className='personality-test__intro-tease-line'>
               12 种聚会气场，答完就知道你是哪一种。
             </Text>

@@ -462,8 +462,8 @@
     max-width: 100%;
   }
 
-  // Single static tease line — replaced the 3-of-12 archetype card strip so
-  // the intro fits one viewport without scrolling.
+  // Punchline under the 12-icon stack — names the collection the icons are
+  // showing, so the row reads as "these twelve" rather than decoration.
   &__intro-tease-line {
     display: block;
     margin-top: $spacing-md;
@@ -477,6 +477,8 @@
   // 12-archetype icon stack (2026-09-02): makes 「聚会气场」 concrete — the
   // tease card previously had copy only and tested as too abstract. Icons
   // reuse the bundled subpackage archetype WebPs (zero new package bytes).
+  // 2026-11-30: the JSX was restored after c5f3fa573 dropped it while leaving
+  // these rules orphaned; PersonalityTestIntro.test.tsx now locks the row.
   &__intro-tease-icons {
     display: flex;
     align-items: center;
