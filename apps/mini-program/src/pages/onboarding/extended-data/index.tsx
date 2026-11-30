@@ -27,7 +27,6 @@ import { apiRequest, getUserState } from '../../../lib/api/api'
 import { useOnboardingAnalytics } from '../../../hooks/onboarding/useOnboardingAnalytics'
 import { useStepAbandonGuard } from '../../../hooks/onboarding/useStepAbandonGuard'
 import { useOnboardingCheckpoint } from '../../../hooks/onboarding/useOnboardingCheckpoint'
-import { usePreloadCategoryIcons } from '../../../hooks/usePreloadCategoryIcons'
 import { navigateToMiniProgramNextStep } from '../../../lib/onboarding/onboardingNavigation'
 import { ONBOARDING_MASCOT_SIZE } from '../../../lib/onboarding/onboardingRoutes'
 import { useResetOnShow } from '../../../hooks/useResetOnShow'
@@ -441,8 +440,6 @@ export default function ExtendedDataPage() {
   const userArchetype = (user?.archetype as ArchetypeId | undefined) ?? (user?.primaryArchetype as ArchetypeId | undefined)
   const archetypeName = userArchetype ? ARCHETYPE_BY_ID[userArchetype]?.nameCn : undefined
   const archetypeAccent = userArchetype ? getContrastSafeArchetypeColor(userArchetype) : undefined
-
-  usePreloadCategoryIcons(!isLoading)
 
   // Idle-prefetch the first interest illustration of each category after the
   // first contentful render — deferred so it never competes with first paint.

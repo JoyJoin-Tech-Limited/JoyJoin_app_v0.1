@@ -280,9 +280,8 @@ The mini-program replaces raw Unicode emoji with brand-aligned proprietary icons
 
 **Tier inventory** (`IconTier`): `expression` (rating faces), `semantic` (maps to `info-labels` folder), `mood`, `chemistry`, `phase`, `status`, `reaction`, `category`, `intent`, `reveal`, `achievement`, `ui`
 
-**Preloader hooks for bundled icon tiers:**
-- `usePreloadCategoryIcons` — warms the five bundled category icons before the interest-heat picker renders.
-- `usePreloadIntentIcons` — warms the bundled intent icons before the intent grid renders; skips on 2G/offline and runs once per session.
+**Bundled icon loading:**
+- `intent` / `category` icons render eagerly through `JoyJoinIcon` (eager by default for bundled tiers). The former `usePreloadCategoryIcons` / `usePreloadIntentIcons` hooks were deleted 2026-11-30 because `Taro.getImageInfo` cannot resolve code-package paths — see `docs/agent-context/mini-program-assets.md` «`getImageInfo` on package paths pitfall».
 - `preloadOnboardingAssets` (`src/lib/utils/onboardingPreload.ts`) — app-launch staggered preloader for onboarding-critical raster assets. Tier 1 (immediate) warms intro/welcome art; Tier 2 (~400ms) warms test expressions, personality emoji icons, intent icons, milestone badge, and welcome-back hero. The former Tier 3 mascot-sprite tier was removed 2026-09-03. Skips entirely on 2G/offline.
 
 **Archetype asset registry:**

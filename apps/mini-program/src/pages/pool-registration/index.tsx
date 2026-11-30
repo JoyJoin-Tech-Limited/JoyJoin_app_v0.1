@@ -31,7 +31,6 @@ import { haptics } from '../../lib/utils/haptics'
 import { logInfo, logError, logWarn } from '../../lib/utils/logger'
 import { useDuoRegistration } from '../../hooks/useDuoRegistration'
 import { useDuoBindingNotice } from '../../hooks/useDuoBindingNotice'
-import { usePreloadIntentIcons } from '../../hooks/usePreloadIntentIcons'
 import { useLoadingDeadline } from '../../hooks/useLoadingDeadline'
 import { AUTH_QUERY_KEY } from '../../lib/api/authSession'
 import { MINI_PROGRAM_ROUTES } from '../../lib/onboarding/onboardingRoutes'
@@ -418,10 +417,6 @@ export default function PoolRegistrationPage() {
     }),
     [poolDateTimeLabel, poolArea],
   )
-
-  // Pre-warm bundled intent icons and the error-state mascot so they render
-  // instantly when needed.
-  usePreloadIntentIcons(INTENT_FLOW_OPTIONS, !!pool && !authLoading)
 
   useEffect(() => {
     if (!pool || authLoading) return

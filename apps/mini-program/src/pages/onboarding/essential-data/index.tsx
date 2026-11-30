@@ -24,7 +24,6 @@ import { navigateToMiniProgramNextStep } from '../../../lib/onboarding/onboardin
 import { ONBOARDING_MASCOT_SIZE } from '../../../lib/onboarding/onboardingRoutes'
 import { MASCOT_SIZE } from '../../../lib/mascot/mascotSizes'
 import { useResetOnShow } from '../../../hooks/useResetOnShow'
-import { usePreloadIntentIcons } from '../../../hooks/usePreloadIntentIcons'
 import { getMascotDisplayName } from '../../../lib/mascot/mascotDisplay'
 import { logError, logInfo } from '../../../lib/utils/logger'
 import { haptics } from '../../../lib/utils/haptics'
@@ -286,10 +285,6 @@ export default function EssentialDataPage() {
   const { user, isLoading } = useAuthGuard({
     suspendOnboardingRedirect: isSubmitting || isPageExiting || isEditingFromReview,
   })
-
-  // Pre-warm bundled intent icons so the onboarding intent grid renders
-  // instantly and does not fall back to native emoji in the subpackage.
-  usePreloadIntentIcons([...INTENT_OPTIONS, INTENT_FLEXIBLE_OPTION], !isLoading)
 
   const userArchetype = (user?.primaryArchetype as string | undefined) || (user?.archetype as string | undefined) || ''
   const archetypeVisual = userArchetype ? getArchetypeVisual(userArchetype) : null

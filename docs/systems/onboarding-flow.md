@@ -246,7 +246,7 @@ await fetch('/api/auth/wechat/login-with-test', {
 2. Gender + Birthday (Birth Year)
 3. Professional Profile: Education Level + Industry (3-tier) + Occupation + Work Mode
 4. Location: Current City (required) + Hometown (optional)
-5. Intent / Social Goals (multi-select — sourced from shared constants in `packages/shared/src/constants.ts` via `INTENT_OPTIONS` / `INTENT_FLEXIBLE_OPTION` / `getIntentLabel` / `toggleIntentValue`, see PR #299). Renders with the shared `IntentCard` component and `JoyJoinIcon tier='intent'`; `usePreloadIntentIcons` pre-warms the bundled intent icons before the grid renders.
+5. Intent / Social Goals (multi-select — sourced from shared constants in `packages/shared/src/constants.ts` via `INTENT_OPTIONS` / `INTENT_FLEXIBLE_OPTION` / `getIntentLabel` / `toggleIntentValue`, see PR #299). Renders with the shared `IntentCard` component and `JoyJoinIcon tier='intent'`; bundled icons render eagerly through `JoyJoinIcon`, so no preloader runs (the former `usePreloadIntentIcons` warmer was deleted 2026-11-30 — `getImageInfo` cannot read package paths).
 
 > Intent options and selection logic are defined as a **single source of truth** in `packages/shared/src/constants.ts` (`INTENT_OPTIONS`, `INTENT_FLEXIBLE_OPTION`, `getIntentLabel`, `toggleIntentValue`). `toggleIntentValue(selected, value)` is **uncapped by default** (users may pick any number of explicit intents); selecting every explicit option auto-collapses the selection to `随缘`/flexible. Callers that still need a cap pass `{ maxExplicit: N }` explicitly; the function returns `null` when an explicit cap would be exceeded. All mini-program surfaces (pool-registration, onboarding `essential-data`, edit-profile) are uncapped as of 2026-09-07. Do **not** hardcode intent option arrays or cap logic in individual components — import from these shared constants.
 
@@ -276,7 +276,7 @@ await fetch('/api/auth/wechat/login-with-test', {
   - **Min 3 selections required** (server enforces: `POST /api/user/interests` returns 400 if `totalSelections < 3`). **No maximum** — users may select as many interests as they like (product decision 2026-08-03).
 - **Archetype-aware coaching:** Xiaoyue guidance and the footer "heat story" pill personalize around the user's archetype result from Step 1.
 - **Milestone feedback:** Centered celebration toasts fire when the user crosses ≥3 selections, sets the first L3 / 必聊项, or selects topics from all 6 macro categories.
-- **Category icons:** `JoyJoinIcon tier="category"` renders bundled proprietary icons (`src/assets/icons/category-icons/`); `usePreloadCategoryIcons` pre-warms them before the grid renders.
+- **Category icons:** `JoyJoinIcon tier="category"` renders bundled proprietary icons (`src/assets/icons/category-icons/`) eagerly; the former `usePreloadCategoryIcons` warmer was deleted 2026-11-30 (`getImageInfo` cannot read package paths).
 
 **After Completion:**
 - `hasCompletedInterestsCarousel = true` (server-persisted; this is the canonical step-completion signal)
@@ -301,7 +301,7 @@ await fetch('/api/auth/wechat/login-with-test', {
   - **AI social tagline** — short warm insight line fetched from `GET /api/onboarding/profile-tagline` (service: `apps/server/src/profileTaglineService.ts`; contract: `ProfileTaglineResponse` in `packages/shared/src/ai/onboarding.ts`). Rendered as a centered quote block (`✨ 悦仔的观察`) with shimmer skeleton and retry on error. This is a presentation-only enhancement and does not block navigation.
   - **Archetype summary** — one-line description of the user's V4 archetype result.
   - **Profile mini-cards** —家乡、关系状态、学历、职业、行业 rendered with brand-colored dot indicators.
-  - **Intent chips** — top social intents labeled with `JoyJoinIcon` (`tier='intent'`) and Chinese text. Intent icons are pre-warmed by `usePreloadIntentIcons` before grids render.
+  - **Intent chips** — top social intents labeled with `JoyJoinIcon` (`tier='intent'`) and Chinese text. Intent icons render eagerly through `JoyJoinIcon` (`tier='intent'`); no preloader runs.
   - **Interest heat map** — `InterestHeatMap` stats + `InterestChipCloud` dominant-category chips.
 - **Unified details + gift status (2026-10-30)** — the folded profile/intent/interest details, quiet share entry, and compact read-only `WelcomeGiftCard` live inside the admission poster. The former duplicate `ProfileReviewInviteCard` radar summary is no longer rendered. Actual poster reveal triggers the same one-shot, fail-open predictive `GET /api/shell/discover` prefetch via `PrefetchEngine`; gift success/loading/error never blocks the primary CTA.
 - **Bottom confirmation CTA** — pill-shaped "确认并进入发现" button below the scroll content; safe-area padding has a single owner and the legacy 140rpx footer reserve is gone.
