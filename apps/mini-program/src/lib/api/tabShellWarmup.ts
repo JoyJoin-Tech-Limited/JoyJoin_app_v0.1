@@ -49,8 +49,6 @@ import {
   injectDiscoverShellIntoCache,
   injectEventsShellIntoCache,
 } from '../prefetchEngine'
-import { MINI_PROGRAM_TAB_ITEMS } from '../navigation/tabBarConfig'
-import { localAsset } from '../utils/cdnAssets'
 import { logInfo, logWarn } from '../utils/logger'
 
 export type TabShellWarmupTab = 'discover' | 'events' | 'connections' | 'profile'
@@ -157,12 +155,6 @@ const TAB_SHELL_TARGETS: TabShellWarmupTarget[] = [
     },
   },
 ]
-
-/** The eight bundled tab icons: four tabs x (inactive, selected). */
-const TAB_ICON_ASSETS: string[] = MINI_PROGRAM_TAB_ITEMS.flatMap((item) => [
-  item.appIconPath,
-  item.appSelectedIconPath,
-])
 
 // ─── Module state: one pass per app launch ─────────────────────────────────
 
@@ -299,22 +291,6 @@ async function warmTarget(
   return 'warmed'
 }
 
-async function warmTabBarIcons(): Promise<number> {
-  let warmed = 0
-  for (const assetPath of TAB_ICON_ASSETS) {
-    if (cancelled) break
-    try {
-      // Bundled package assets: this only primes WeChat's native decode cache.
-      // The tab bar renders them through <image> regardless of this result.
-      await Taro.getImageInfo({ src: localAsset(`/${assetPath}`) })
-      warmed += 1
-    } catch {
-      // Best-effort — a failed decode must never affect the tab bar.
-    }
-  }
-  return warmed
-}
-
 async function runQueue(
   queryClient: QueryClient,
   fetchers: TabShellWarmupFetchers,
@@ -359,15 +335,16 @@ async function executePass(options: TabShellWarmupOptions): Promise<TabShellWarm
       return { status: 'cancelled', warmed: [], failed: [] }
     }
 
-    const [iconCount, queueResult] = await Promise.all([
-      warmTabBarIcons(),
-      runQueue(queryClient, fetchers),
-    ])
+    // Bundled tab icons are deliberately NOT primed with Taro.getImageInfo:
+    // WeChat cannot resolve code-package paths there, so the eight calls only
+    // produced "getImageInfo:fail image not found" console noise while the tab
+    // bar rendered through <image> anyway. Same rule as
+    // lib/utils/onboardingPreload.ts — only CDN URLs are worth priming.
+    const queueResult = await runQueue(queryClient, fetchers)
 
     logInfo('[tabShellWarmup] Pass finished', {
       warmed: queueResult.warmed,
       failed: queueResult.failed,
-      icons: iconCount,
       cancelled: queueResult.cancelled,
     })
 

@@ -12,7 +12,6 @@ import {
   POOLS_QUERY_KEY,
   PROFILE_SHELL_QUERY_KEY,
 } from '../prefetchEngine'
-import { MINI_PROGRAM_TAB_ITEMS } from '../navigation/tabBarConfig'
 import type { TabShellWarmupFetchers, TabShellWarmupTab } from './tabShellWarmup'
 
 /**
@@ -27,15 +26,9 @@ import type { TabShellWarmupFetchers, TabShellWarmupTab } from './tabShellWarmup
  *   - never writing over a page that is already fetching (before and after the
  *     response lands)
  *   - cancellation on app hide
- *   - best-effort tab-icon warming
  */
 
 const AUTH_KEY = ['mini-program', 'auth-user'] as const
-
-const TAB_ICON_PATHS = MINI_PROGRAM_TAB_ITEMS.flatMap((item) => [
-  `/${item.appIconPath}`,
-  `/${item.appSelectedIconPath}`,
-])
 
 function discoverShell(): DiscoverShellResponse {
   return {
@@ -83,7 +76,6 @@ const flush = () => new Promise((resolve) => setTimeout(resolve, 0))
 
 interface TaroMock {
   getNetworkType?: unknown
-  getImageInfo?: unknown
   onAppHide?: unknown
   onAppShow?: unknown
   offAppHide?: unknown
@@ -143,7 +135,7 @@ function createFetchers() {
 describe('tabShellWarmup network + auth gates', () => {
   it('skips on 3g and unknown networks without touching the network or the cache', async () => {
     for (const networkType of ['3g', 'unknown', '2g', 'none']) {
-      const { module, taroApi } = await loadModule(networkType)
+      const { module } = await loadModule(networkType)
       const client = createQueryClient()
       const { calls, fetchers } = createFetchers()
 
@@ -152,7 +144,6 @@ describe('tabShellWarmup network + auth gates', () => {
       expect(result.status).toBe('skipped')
       expect(result.reason).toBe(`network-${networkType}`)
       expect(calls).toEqual([])
-      expect(taroApi.getImageInfo).not.toHaveBeenCalled()
       expect(client.getQueryData(POOLS_QUERY_KEY)).toBeUndefined()
       expect(client.getQueryData(PROFILE_SHELL_QUERY_KEY)).toBeUndefined()
     }
@@ -483,33 +474,5 @@ describe('tabShellWarmup app lifecycle', () => {
     expect(result.status).toBe('cancelled')
     expect(started).toEqual(['discover', 'events'])
     expect(client.getQueryData(POOLS_QUERY_KEY)).toBeUndefined()
-  })
-})
-
-describe('tabShellWarmup tab icon warming', () => {
-  it('primes all eight bundled tab icons', async () => {
-    const { module, taroApi } = await loadModule()
-    const client = createQueryClient()
-    const { fetchers } = createFetchers()
-
-    await module.runTabShellWarmup({ queryClient: client, fetchers })
-
-    const sources = taroApi.getImageInfo.mock.calls.map(
-      (call) => (call[0] as { src: string }).src,
-    )
-    expect(sources).toHaveLength(8)
-    expect([...sources].sort()).toEqual([...TAB_ICON_PATHS].sort())
-  })
-
-  it('survives icon decode failures (best-effort only)', async () => {
-    const { module, taro } = await loadModule()
-    taro.getImageInfo = vi.fn().mockRejectedValue(new Error('decode failed'))
-    const client = createQueryClient()
-    const { fetchers } = createFetchers()
-
-    const result = await module.runTabShellWarmup({ queryClient: client, fetchers })
-
-    expect(result.status).toBe('completed')
-    expect(result.warmed).toHaveLength(4)
   })
 })
