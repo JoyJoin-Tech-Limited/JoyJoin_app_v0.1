@@ -253,21 +253,25 @@ export default function PersonalityTestResultsPage() {
 
   /**
    * Retest is destructive: handleRestart clears the anonymous result snapshot
-   * and the 氛围卡 before relaunching the test. Both FinalStage entries (the
-   * low-signal aside and the footer label) therefore share one confirmation
-   * gate, and a cancelled modal must leave the result — and the aside's
-   * suppression — untouched. Fail closed if the platform modal itself fails.
+   * and the 氛围卡 before relaunching the test. Every retest entry therefore
+   * shares one confirmation gate. FinalStage (aside + footer) has a result to
+   * lose; the empty/error stages do not, so their copy must not claim one.
+   * A cancelled modal must leave the result — and the aside's suppression —
+   * untouched. Fail closed if the platform modal itself fails.
    */
   const restartConfirmOpenRef = useRef(false)
   const confirmRestart = useCallback(
-    async (source: 'aside' | 'footer'): Promise<boolean> => {
+    async (source: 'aside' | 'footer' | 'empty' | 'error'): Promise<boolean> => {
       if (restartConfirmOpenRef.current) return false
       restartConfirmOpenRef.current = true
       analytics.interaction('signal_retest_confirm_shown', { source })
       try {
+        const losesResult = source === 'aside' || source === 'footer'
         const { confirm } = await Taro.showModal({
           title: '重新测一次？',
-          content: '当前结果和氛围卡会一起清空，确定重新开始吗？',
+          content: losesResult
+            ? '当前结果和氛围卡会一起清空，确定重新开始吗？'
+            : '将重新开始一轮新的测试，确定吗？',
           confirmText: '重新开始',
           cancelText: '再看看',
           confirmColor: '#7C3AED',
@@ -630,7 +634,7 @@ export default function PersonalityTestResultsPage() {
   const content = (() => {
     switch (flowStage) {
       case 'empty':
-        return <EmptyStage onRestart={handleRestart} />
+        return <EmptyStage onRestart={() => void confirmRestart('empty')} />
       case 'error':
         return (
           <ErrorStage
@@ -638,7 +642,7 @@ export default function PersonalityTestResultsPage() {
             isFetchingResult={isFetchingResult}
             isOffline={isOffline}
             onRetry={handleRetry}
-            onRestart={handleRestart}
+            onRestart={() => void confirmRestart('error')}
           />
         )
       case 'slot':

@@ -66,8 +66,12 @@ interface UseSignalRetestPromptParams {
   /** Verdict carried inside the result object; null/absent → treat as 'ok'. */
   signalQuality: SignalQualityVerdict | null | undefined
   analytics: ReturnType<typeof useOnboardingAnalytics>
-  /** The reveal hook's restart handler — reLaunches the test in ?mode=restart. */
-  onRestart: () => void
+  /**
+   * Restart entry for the aside. Returns whether the user confirmed the
+   * destructive restart, so a cancelled confirmation leaves the prompt (and
+   * this session's suppression) untouched. The page owns the modal.
+   */
+  onRestart: () => boolean | Promise<boolean>
 }
 
 export function useSignalRetestPrompt({
@@ -113,16 +117,22 @@ export function useSignalRetestPrompt({
     analytics.interaction('signal_retest_prompt_dismissed', { sessionId })
   }, [sessionId, analytics])
 
-  const handleRetest = useCallback(() => {
-    // Suppress before navigating away: the user has acted on the prompt, so
-    // this session's result must never nag again (retake counts as consumed).
+  const handleRetest = useCallback(async () => {
+    // The retest clears the anonymous result + 氛围卡, so the page gates it
+    // behind a confirmation first. Only a confirmed restart consumes the
+    // prompt — cancelling leaves the aside (and this session's result) intact.
+    const confirmed = await onRestart()
+    if (!confirmed) return
+
+    haptics('light')
     if (sessionId) {
       markSignalRetestDismissed(sessionId)
       setDismissed(true)
-      analytics.interaction('signal_retest_prompt_accepted', { sessionId })
+      analytics.interaction('signal_retest_prompt_accepted', {
+        sessionId,
+        source: 'aside',
+      })
     }
-    haptics('light')
-    onRestart()
   }, [sessionId, analytics, onRestart])
 
   return {

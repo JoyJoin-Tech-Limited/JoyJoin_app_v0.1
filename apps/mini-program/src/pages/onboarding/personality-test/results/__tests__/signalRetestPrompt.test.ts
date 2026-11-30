@@ -34,6 +34,7 @@ const setStorageSyncMock = Taro.setStorageSync as unknown as Mock
 const pageSource = readFileSync(resolve(__dirname, '../index.tsx'), 'utf8')
 const finalStageSource = readFileSync(resolve(__dirname, '../FinalStage.tsx'), 'utf8')
 const revealHookSource = readFileSync(resolve(__dirname, '../hooks/useResultsRevealSequence.ts'), 'utf8')
+const signalRetestHookSource = readFileSync(resolve(__dirname, '../hooks/useSignalRetestPrompt.ts'), 'utf8')
 const promptSource = readFileSync(resolve(__dirname, '../SignalRetestPrompt.tsx'), 'utf8')
 const anonymousOnboardingSource = readFileSync(
   resolve(__dirname, '../../../../../lib/auth/anonymousOnboarding.ts'),
@@ -103,9 +104,34 @@ describe('P5a signal-quality retest prompt — wiring contracts', () => {
     expect(finalStageSource).toContain('<SignalRetestPrompt')
   })
 
-  it('wires the page hook to the reveal hook restart handler', () => {
+  it('wires both restart entries through the shared confirmation gate', () => {
     expect(pageSource).toContain('useSignalRetestPrompt({')
-    expect(pageSource).toContain('onRestart: handleRestart')
+    expect(pageSource).toContain("onRestart: () => confirmRestart('aside')")
+    expect(pageSource).toContain("onRestart={() => void confirmRestart('footer')}")
+    expect(pageSource).toContain('Taro.showModal')
+    expect(pageSource).toContain('当前结果和氛围卡会一起清空')
+  })
+
+  it('routes the result-less stages through the same gate with honest copy', () => {
+    expect(pageSource).toContain("onRestart={() => void confirmRestart('empty')}")
+    expect(pageSource).toContain("onRestart={() => void confirmRestart('error')}")
+    expect(pageSource).toContain("source: 'aside' | 'footer' | 'empty' | 'error'")
+    expect(pageSource).toContain('将重新开始一轮新的测试，确定吗？')
+  })
+
+  it('does not consume the prompt when the confirmation is cancelled', () => {
+    const guardIndex = signalRetestHookSource.indexOf('if (!confirmed) return')
+    expect(signalRetestHookSource).toContain('const confirmed = await onRestart()')
+    expect(guardIndex).toBeGreaterThan(-1)
+    // Suppression and acceptance must sit AFTER the confirmation guard, so a
+    // cancelled modal leaves the aside visible for this session result.
+    const afterGuard = signalRetestHookSource.slice(guardIndex)
+    expect(afterGuard).toContain('markSignalRetestDismissed(sessionId)')
+    expect(afterGuard).toContain("analytics.interaction('signal_retest_prompt_accepted'")
+  })
+
+  it('renders only one restart entry while the aside is visible', () => {
+    expect(finalStageSource).toContain('!signalRetestPrompt?.visible')
   })
 
   it('lands the retest CTA on the restart-mode test URL', () => {
