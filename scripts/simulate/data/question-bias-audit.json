@@ -16,7 +16,7 @@
   "topCandidates": [
     {
       "id": "Q1",
-      "text": "搬来新家的第一周，邻居在电梯里问：楼下小馆聚餐，一起来吗？ — 你的第一反应和接下来的行动会是？",
+      "text": "搬来第一周，同层邻居拎着菜进电梯：晚上几家凑一桌，你也来？ — 你会怎么回？",
       "level": 1,
       "inflationScore": 0,
       "netTraitSums": {
@@ -29,8 +29,8 @@
       },
       "polarityCounts": {
         "A": {
-          "positive": 1,
-          "negative": 3,
+          "positive": 2,
+          "negative": 2,
           "zero": 0
         },
         "C": {
@@ -54,9 +54,9 @@
           "zero": 1
         },
         "P": {
-          "positive": 1,
-          "negative": 1,
-          "zero": 2
+          "positive": 2,
+          "negative": 2,
+          "zero": 0
         }
       },
       "recommendedAction": "Minor rebalancing needed"
@@ -77,8 +77,8 @@
       "polarityCounts": {
         "A": {
           "positive": 1,
-          "negative": 1,
-          "zero": 2
+          "negative": 2,
+          "zero": 1
         },
         "C": {
           "positive": 1,
@@ -96,9 +96,9 @@
           "zero": 0
         },
         "X": {
-          "positive": 0,
-          "negative": 0,
-          "zero": 4
+          "positive": 1,
+          "negative": 1,
+          "zero": 2
         },
         "P": {
           "positive": 2,
@@ -871,7 +871,7 @@
         "Q5"
       ],
       "avgOptionScore": 0,
-      "positiveOptionCount": 136,
+      "positiveOptionCount": 137,
       "negativeOptionCount": 216
     },
     "C": {
@@ -919,8 +919,8 @@
         "Q5"
       ],
       "avgOptionScore": 0,
-      "positiveOptionCount": 170,
-      "negativeOptionCount": 224
+      "positiveOptionCount": 171,
+      "negativeOptionCount": 225
     },
     "P": {
       "mostBiasedQuestions": [
@@ -931,8 +931,8 @@
         "Q5"
       ],
       "avgOptionScore": 0,
-      "positiveOptionCount": 143,
-      "negativeOptionCount": 195
+      "positiveOptionCount": 144,
+      "negativeOptionCount": 196
     }
   }
 }

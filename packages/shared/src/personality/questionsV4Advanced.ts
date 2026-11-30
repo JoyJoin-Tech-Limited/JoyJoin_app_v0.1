@@ -627,7 +627,7 @@ export const questionsV4Advanced: AdaptiveQuestion[] = [
     id: "Q99",
     level: 3,
     category: "原型区分-隐身猫vs定心大象",
-    scenarioText: "新搬到一个社区，邻居们组织了一个欢迎聚会。",
+    scenarioText: "刚搬进新小区，楼栋群里有人张罗周末在楼下聚一次。",
     questionText: "你会？",
     primaryTraits: ["X", "C", "A"],
     isForcedChoice: true,

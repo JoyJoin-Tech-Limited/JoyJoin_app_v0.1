@@ -4,6 +4,9 @@
 > the Tier-3 Sprint Contract is LOCKED (`.git/.orchestration/sprints/sprint-contract.20261014_personality_content_pr1.md`)
 > and the bank edits + P0 content-experience guardrail are merged (`5a08f7ba7`). This doc is now
 > reference material for PR2, not a pending approval.
+> **2026-11-30 amendment:** Q1's option text + scores were refreshed in a separate
+> owner-approved pass — see `docs/design/2026-11-30-personality-q1-option-refresh.md`. The
+> freeze policy below still describes PR1; it is superseded for Q1 only.
 > Date: 2026-10-14 · Scope: PR1 of the 2-PR content pass (PR2 = tail re-dress, follow-up).
 > Grill-locked decisions: full content pass; 4/9 anchor re-dress; freeze policy A; copy-first gate;
 > Q51_PureX exception; P0 guardrail (sidecar map + contract test); PR1 green before PR2 starts.
@@ -44,6 +47,11 @@ The user-facing effect: the guaranteed 9-anchor spine previously lived in one li
 ## 3. Copy review
 
 ### 3.1 Q1 — anchor · X/C/E · category `社交启动` (unchanged)
+
+> **Superseded 2026-11-30:** the scenario, question, option text and scores below are the PR1
+> historical record. The shipped Q1 is in
+> `docs/design/2026-11-30-personality-q1-option-refresh.md`; this table is preserved to show
+> what PR1 reviewed, not what production serves.
 
 **Domain:** `community` 邻里/新环境 · **Motif:** `spontaneous_invite_join`
 

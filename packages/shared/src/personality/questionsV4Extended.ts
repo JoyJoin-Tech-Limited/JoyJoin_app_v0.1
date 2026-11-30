@@ -785,7 +785,7 @@ export const questionsV4Extended: AdaptiveQuestion[] = [
     id: "Q70",
     level: 2,
     category: "冒险尝鲜",
-    scenarioText: "朋友说发现了一个很刺激但略有风险的新活动。",
+    scenarioText: "朋友说发现了个新玩法，挺刺激，但也有点风险。",
     questionText: "你的第一反应是？",
     primaryTraits: ["P", "O", "X"],
     discriminationIndex: 0.45,

@@ -412,33 +412,33 @@ export const questionsV4L2: AdaptiveQuestion[] = [
     id: "Q26",
     level: 2,
     category: "圈子定位",
-    scenarioText: "如果把你放在一个10人的社交圈子里，",
+    scenarioText: "朋友组的局来了十来个人，大半你不熟。",
     questionText: "你觉得自己最常扮演的角色是？",
     primaryTraits: ["X", "A", "O", "C"],
     options: [
       {
         value: "A",
-        text: "我是气氛发动机/活动发起者",
+        text: "负责热场，张罗大家玩起来。",
         traitScores: { A: -1, C: 0, E: 0, O: 0, X: 3, P: 2 }
       },
       {
         value: "B",
-        text: "我是组织协调者/资源连接者",
+        text: "张罗人、对接资源，让局顺起来。",
         traitScores: { A: 3, C: 1, E: 0, O: -1, X: 0, P: 0 }
       },
       {
         value: "C",
-        text: "我是深度参与者/知识提供者",
+        text: "聊得深，顺便给大家科普。",
         traitScores: { A: -1, C: 1, E: 0, O: 4, X: 0, P: 0 }
       },
       {
         value: "D",
-        text: "我是边缘观察者/偶尔露面的人",
+        text: "先在边上看着，偶尔搭两句。",
         traitScores: { A: -2, C: -2, E: 0, O: -2, X: -2, P: -2 }
       },
       {
         value: "E",
-        text: "我是稳定参与者/支持性成员",
+        text: "不抢话，但一直在场。",
         traitScores: { A: 1, C: 0, E: 0, O: -1, X: -1, P: 0 }
       }
     ]
@@ -627,28 +627,28 @@ export const questionsV4L2: AdaptiveQuestion[] = [
     id: "Q33",
     level: 2,
     category: "意外冲突",
-    scenarioText: "在狭窄的过道，你不小心和迎面走来的人撞了一下，对方看起来心情不好并咕哝了一句不客气的话。",
+    scenarioText: "过道里不小心撞到人，对方皱着眉嘟囔了一句。",
     questionText: "你的第一反应是？",
     primaryTraits: ["E", "A", "C"],
     options: [
       {
         value: "A",
-        text: "立刻道歉并快步离开，不想卷入冲突",
+        text: "赶紧说声不好意思，先走开。",
         traitScores: { A: 1, C: -1, E: 2, O: 0, X: -2, P: 0 }
       },
       {
         value: "B",
-        text: "皱眉或回看一眼，内心虽然不悦但忍住不发作",
+        text: "心里不爽，但忍住了没接话。",
         traitScores: { A: -1, C: 1, E: 0, O: 0, X: 0, P: -1 }
       },
       {
         value: "C",
-        text: "理直气壮地回一句你也撞到我了，维护自己的边界",
+        text: "回一句「明明是你先撞的」。",
         traitScores: { A: -3, C: -1, E: -3, O: 0, X: 2, P: -2 }
       },
       {
         value: "D",
-        text: "心平气和地说一句不好意思，并观察对方是否需要帮助",
+        text: "道个歉，再看看对方有没有事。",
         traitScores: { A: 3, C: 1, E: 1, O: 0, X: 0, P: 3 }
       }
     ]
@@ -752,33 +752,33 @@ export const questionsV4L2: AdaptiveQuestion[] = [
     id: "Q37",
     level: 2,
     category: "重大建议",
-    scenarioText: "当朋友问你我该不该换工作/结束一段关系？这类重大人生抉择时，",
+    scenarioText: "朋友发来消息：「我该不该换工作？」「要不要分手？」",
     questionText: "你一般如何回应？",
     primaryTraits: ["C", "A", "P"],
     options: [
       {
         value: "A",
-        text: "帮ta列出所有利弊，分析每种选择的可能结果",
+        text: "帮ta把利弊一条条列出来。",
         traitScores: { A: -1, C: 3, E: 0, O: 0, X: -1, P: -1 }
       },
       {
         value: "B",
-        text: "先共情，问ta的感受和真实需求，而不是急于给建议",
+        text: "先问ta到底怎么想，不急着给建议。",
         traitScores: { A: 3, C: -1, E: 0, O: 0, X: -1, P: -1 }
       },
       {
         value: "C",
-        text: "分享自己或他人的类似经历和结果",
+        text: "讲讲自己或别人的类似经历。",
         traitScores: { A: 0, C: -1, E: 0, O: 0, X: 3, P: 0 }
       },
       {
         value: "D",
-        text: "直接给出我的建议，不绕弯子，就算ta可能不爱听",
+        text: "直接说我的看法，不绕弯子。",
         traitScores: { A: -3, C: 0, E: 0, O: 0, X: 0, P: -2 }
       },
       {
         value: "E",
-        text: "鼓励ta跟随内心的直觉，你会支持ta的任何决定",
+        text: "让ta跟着感觉走，我都支持。",
         traitScores: { A: 1, C: -1, E: 0, O: 0, X: -1, P: 4 }
       }
     ]

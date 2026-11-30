@@ -9,31 +9,31 @@ export const questionsV4L1: AdaptiveQuestion[] = [
     id: "Q1",
     level: 1,
     category: "社交启动",
-    scenarioText: "搬来新家的第一周，邻居在电梯里问：楼下小馆聚餐，一起来吗？",
-    questionText: "你的第一反应和接下来的行动会是？",
+    scenarioText: "搬来第一周，同层邻居拎着菜进电梯：晚上几家凑一桌，你也来？",
+    questionText: "你会怎么回？",
     primaryTraits: ["X", "C", "E"],
     isAnchor: true,
     discriminationIndex: 0.42,
     options: [
       {
         value: "A",
-        text: "好呀！正好想去看看！",
+        text: "好啊，我放个包就来。",
         traitScores: { A: -1, C: -1, E: -2, O: 3, X: 3, P: 1 }
       },
       {
         value: "B",
-        text: "今晚吗？我看看安排...",
-        traitScores: { A: -1, C: 2, E: 0, O: -1, X: -1, P: 0 }
+        text: "行，加个微信，有局叫我。",
+        traitScores: { A: 1, C: 2, E: 0, O: -1, X: -1, P: -1 }
       },
       {
         value: "C",
-        text: "谢谢！我约了朋友，下次叫我～",
-        traitScores: { A: 3, C: 0, E: 1, O: -1, X: 0, P: 0 }
+        text: "今晚有约了，改天我请。",
+        traitScores: { A: 2, C: 0, E: 1, O: -1, X: 0, P: 1 }
       },
       {
         value: "D",
-        text: "今天有点累...你们玩得开心！",
-        traitScores: { A: -1, C: -1, E: 1, O: -1, X: -2, P: -1 }
+        text: "谢谢啦，我晚上想自己待会儿。",
+        traitScores: { A: -2, C: -1, E: 1, O: -1, X: -2, P: -1 }
       }
     ]
   },
@@ -49,7 +49,7 @@ export const questionsV4L1: AdaptiveQuestion[] = [
     options: [
       {
         value: "A",
-        text: "我都可以！哪个都好玩！",
+        text: "我都行，你们定就好。",
         traitScores: { A: 1, C: -2, E: -1, O: 2, X: 0, P: 1 }
       },
       {
@@ -81,22 +81,22 @@ export const questionsV4L1: AdaptiveQuestion[] = [
     options: [
       {
         value: "A",
-        text: "太好了！立刻调整计划加入，越多人越开心",
+        text: "行，计划挪到明天，今晚去凑热闹。",
         traitScores: { A: -1, C: -2, E: -1, O: 0, X: 4, P: 2 }
       },
       {
         value: "B",
-        text: "明确拒绝聚会，坚守自己的计划",
+        text: "这次不去了，我就按原计划来。",
         traitScores: { A: -1, C: 3, E: 4, O: 0, X: -2, P: 0 }
       },
       {
         value: "C",
-        text: "尝试把朋友拉入你的计划，或另约时间",
+        text: "要不你们来我这边？或者改天再约。",
         traitScores: { A: 3, C: 0, E: 0, O: 0, X: -1, P: 0 }
       },
       {
         value: "D",
-        text: "感到烦躁，需要时间消化这个冲突。",
+        text: "有点烦，先缓一缓再回他。",
         traitScores: { A: -1, C: -1, E: -3, O: 0, X: -1, P: -2 }
       }
     ]
@@ -302,7 +302,7 @@ export const questionsV4L1: AdaptiveQuestion[] = [
     options: [
       {
         value: "A",
-        text: "刺激！雨中玩耍别有风味。",
+        text: "也行，雨中玩一次挺特别。",
         traitScores: { A: 0, C: -1, E: 0, O: 3, X: 0, P: 0 }
       },
       {
