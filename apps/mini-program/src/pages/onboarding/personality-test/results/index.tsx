@@ -1,7 +1,7 @@
 import { Canvas, Image, Text, View } from '@tarojs/components'
 import Taro, { useRouter, useShareAppMessage, useShareTimeline } from '@tarojs/taro'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { archetypeRegistry } from '@shared/personality/archetypeRegistry'
 import { ARCHETYPE_BY_ID } from '@shared/personality/archetypeNames'
 import { getReferralStats, type ReferralStatsResponse } from '@shared/api'
@@ -251,6 +251,49 @@ export default function PersonalityTestResultsPage() {
     clearSharePosterRef,
   })
 
+  /**
+   * Retest is destructive: handleRestart clears the anonymous result snapshot
+   * and the 氛围卡 before relaunching the test. Both FinalStage entries (the
+   * low-signal aside and the footer label) therefore share one confirmation
+   * gate, and a cancelled modal must leave the result — and the aside's
+   * suppression — untouched. Fail closed if the platform modal itself fails.
+   */
+  const restartConfirmOpenRef = useRef(false)
+  const confirmRestart = useCallback(
+    async (source: 'aside' | 'footer'): Promise<boolean> => {
+      if (restartConfirmOpenRef.current) return false
+      restartConfirmOpenRef.current = true
+      analytics.interaction('signal_retest_confirm_shown', { source })
+      try {
+        const { confirm } = await Taro.showModal({
+          title: '重新测一次？',
+          content: '当前结果和氛围卡会一起清空，确定重新开始吗？',
+          confirmText: '重新开始',
+          cancelText: '再看看',
+          confirmColor: '#7C3AED',
+        })
+        if (!confirm) {
+          analytics.interaction('signal_retest_confirm_cancelled', { source })
+          return false
+        }
+        analytics.interaction('signal_retest_confirm_accepted', { source })
+        handleRestart()
+        return true
+      } catch (error) {
+        logWarn('[PersonalityResults] Restart confirmation failed', {
+          source,
+          message: error instanceof Error ? error.message : String(error),
+        })
+        analytics.interaction('signal_retest_confirm_cancelled', { source, failed: true })
+        void Taro.showToast({ title: '暂时无法重新开始，请稍后再试', icon: 'none' })
+        return false
+      } finally {
+        restartConfirmOpenRef.current = false
+      }
+    },
+    [analytics, handleRestart],
+  )
+
   const secondaryArchetypeId = resultState?.result.secondaryArchetype ?? sessionSnapshot?.result?.secondaryArchetype
   const secondaryDisplayName = secondaryArchetypeId
     ? (ARCHETYPE_BY_ID[secondaryArchetypeId]?.nameCn ?? '')
@@ -273,7 +316,7 @@ export default function PersonalityTestResultsPage() {
     sessionId: signalSessionId,
     signalQuality,
     analytics,
-    onRestart: handleRestart,
+    onRestart: () => confirmRestart('aside'),
   })
 
   const visual = useMemo(() => getArchetypeVisual(displayArchetype), [displayArchetype])
@@ -661,7 +704,7 @@ export default function PersonalityTestResultsPage() {
             onGeneratePoster={handleGeneratePoster}
             continueButtonLabel={continueButtonLabel}
             onContinue={handleContinue}
-            onRestart={handleRestart}
+            onRestart={() => void confirmRestart('footer')}
             authIsLoading={auth.isLoading}
             isAuthenticated={auth.isAuthenticated}
             isLoggingIn={isLoggingIn}

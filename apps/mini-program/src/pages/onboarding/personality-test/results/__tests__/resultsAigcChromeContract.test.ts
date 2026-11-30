@@ -8,8 +8,9 @@
  * hidden-only footer disclosure.
  *
  * The reading body keeps a decorative rail without nudging the text off the
- * 40rpx container axis; the toggle follows four visible beats so readers meet
- * the content before the expansion control.
+ * 40rpx container axis; every beat renders (2026-11-30), because the whole
+ * reading is short enough that a fold control cost more than it saved. The
+ * six-dimension scorecard opens the sheet, above the prose.
  */
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
@@ -43,11 +44,40 @@ describe('personality results AIGC + reading chrome source-lock', () => {
     expect(scss).not.toContain('detail-reading-badge')
   })
 
-  it('renders the reading toggle after four visible beats', () => {
-    const beatsIdx = source.indexOf('readingBeats.slice(1, isDetailExpanded ? undefined : 4)')
-    const toggleIdx = source.indexOf('readingBeats.length > 4')
-    expect(beatsIdx).toBeGreaterThan(-1)
-    expect(toggleIdx).toBeGreaterThan(beatsIdx)
+  it('renders every reading beat with no expand toggle', () => {
+    expect(source).toContain('readingBeats.slice(1).map')
+    expect(source).not.toContain('isDetailExpanded')
+    expect(source).not.toContain('展开全文')
+    expect(scss).not.toContain('detail-reading-toggle')
+  })
+
+  it('opens the sheet with the scorecard, before the reading', () => {
+    const headerIdx = source.indexOf("className='personality-results__detail-header'")
+    const scoresIdx = source.indexOf('personality-results__detail-section--scores')
+    const readingIdx = source.indexOf('personality-results__detail-reading-head')
+    expect(headerIdx).toBeGreaterThan(-1)
+    expect(scoresIdx).toBeGreaterThan(headerIdx)
+    expect(readingIdx).toBeGreaterThan(scoresIdx)
+  })
+
+  it('labels the insight with expression tags above the quote', () => {
+    const labelIdx = source.indexOf('为什么是你')
+    const tagsIdx = source.indexOf('personality-results__detail-insight-tags')
+    const quoteIdx = source.indexOf('personality-results__detail-insight-text')
+    expect(labelIdx).toBeGreaterThan(-1)
+    expect(tagsIdx).toBeGreaterThan(labelIdx)
+    expect(quoteIdx).toBeGreaterThan(tagsIdx)
+    expect(source).toContain('insightTags.map')
+    expect(scss).toContain('&__detail-insight-tag-text')
+  })
+
+  it('never lets keep-all clip CJK reading copy', () => {
+    const beatAt = scss.indexOf('&__detail-reading-beat')
+    const subtitleAt = scss.indexOf('&__detail-subtitle')
+    expect(beatAt).toBeGreaterThan(-1)
+    expect(subtitleAt).toBeGreaterThan(-1)
+    expect(scss.slice(beatAt, beatAt + 480)).not.toMatch(/word-break:\s*keep-all/)
+    expect(scss.slice(subtitleAt, subtitleAt + 320)).not.toMatch(/word-break:\s*keep-all/)
   })
 
   it('keeps the reading rail non-displacing on the container edge', () => {

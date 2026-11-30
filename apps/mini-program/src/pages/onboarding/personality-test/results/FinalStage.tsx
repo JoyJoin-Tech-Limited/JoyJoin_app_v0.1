@@ -3,7 +3,7 @@ import { Image, ScrollView, Text, View } from '@tarojs/components'
 import Taro from '@tarojs/taro'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ARCHETYPE_BY_ID, ARCHETYPE_CANONICAL_ORDER } from '@shared/personality/archetypeNames'
-import { getContrastSafeArchetypeColor } from '@shared/archetypeColors'
+import { getContrastSafeArchetypeColor, getDeepContrastArchetypeColor } from '@shared/archetypeColors'
 import type { ArchetypeSkillSet } from '@shared/personality/archetypeSkills'
 import { shouldShowAIGCLabel, type AIGCMeta } from '@joyjoin/shared/api'
 import Button from '../../../../components/ui/Button'
@@ -210,7 +210,6 @@ export default function FinalStage({
   // sentences instantly (no opacity-0 replay).
   const detailHasOpenedRef = useRef(false)
   const [detailDeferEntrance, setDetailDeferEntrance] = useState(false)
-  const [isDetailExpanded, setIsDetailExpanded] = useState(false)
   const [isCardPressed, setIsCardPressed] = useState(false)
   const [badgesVisible, setBadgesVisible] = useState(false)
   const touchActiveRef = useRef(false)
@@ -265,6 +264,21 @@ export default function FinalStage({
       detailCloseTimerRef.current = null
     }, 280)
   }, [])
+
+  // Pull-to-dismiss on the handle — same contract as TablemateDetailSheet:
+  // only the handle listens, never the reading body, so the gesture can never
+  // fight the ScrollView. 60rpx of downward travel closes.
+  const pullStartYRef = useRef<number | null>(null)
+  const handlePullStart = useCallback((event: any) => {
+    pullStartYRef.current = event.touches?.[0]?.clientY ?? null
+  }, [])
+  const handlePullEnd = useCallback((event: any) => {
+    const startY = pullStartYRef.current
+    pullStartYRef.current = null
+    if (startY == null) return
+    const endY = event.changedTouches?.[0]?.clientY
+    if (typeof endY === 'number' && endY - startY > 60) handleCloseDetail()
+  }, [handleCloseDetail])
 
   // Touch-driven tilt with gyro suppression
   const handleTouchStart = useCallback((e: any) => {
@@ -338,7 +352,6 @@ export default function FinalStage({
     const isFirstOpen = !detailHasOpenedRef.current
     detailHasOpenedRef.current = true
     setDetailDeferEntrance(isFirstOpen)
-    setIsDetailExpanded(false)
     setIsDetailOpen(true)
   }, [])
 
@@ -380,6 +393,14 @@ export default function FinalStage({
       potential: '#64748b',
     }),
     [],
+  )
+
+  // Text-safe accent. Canonical archetype colours are sampled from artwork, so
+  // six of twelve are pale (cat measures ≈1.4:1 on paper). `visual.accent` is a
+  // surface tint, never ink — accent-coloured text uses the deep variant.
+  const deepAccent = useMemo(
+    () => getDeepContrastArchetypeColor(displayArchetypeId),
+    [displayArchetypeId],
   )
 
   // Build partner data for detail sheet (memoized). P2: cap at 4 (was 3) so a
@@ -448,10 +469,13 @@ export default function FinalStage({
       raw.match(/[^。！？]+[。！？]?/g)?.map((part) => part.trim()).filter(Boolean) ?? []
     return bySentence.length > 1 ? bySentence : [raw]
   }, [xiaoyueAnalysis])
-  // Honest reading estimate: the sheet shows ~23 CJK characters per line at
-  // 670rpx, and this is a slow, reflective read — 400 chars/minute is a
-  // deliberately conservative pace, never a fake precision claim.
-  const readingMinutes = Math.max(1, Math.round(readingBeats.join('').length / 400))
+  // Honest extent rather than a duration: the server caps the reading at 400
+  // characters, so a minute estimate could only ever print "1 分钟" — false
+  // precision. The character count is a fact the reader can verify at a glance.
+  const readingChars = readingBeats.join('').length
+  // The hero prints these same tags as one dot-joined line; the insight card
+  // re-reads them as a label row so the key words are scannable on their own.
+  const insightTags = xiaoyueAnalysis?.expressionTags ?? []
   const showXiaoyueUnavailableNotice = shouldShowXiaoyueUnavailableNotice({
     xiaoyueAnalysis,
     summary,
@@ -588,7 +612,7 @@ export default function FinalStage({
                     />
                   </View>
                   <Text
-                    className={`personality-results__hero-quote-text ${xiaoyueAnalysis.headline.length > 40 ? 'personality-results__hero-quote-text--long' : ''}`}
+                    className='personality-results__hero-quote-text'
                   >
                     「{xiaoyueAnalysis.headline}」
                   </Text>
@@ -603,10 +627,10 @@ export default function FinalStage({
                   onClick={handleCardTap}
                   hoverClass='personality-results__hero-cta--active'
                   role='button'
-                  aria-label='查看悦仔完整解读'
+                  aria-label='打开气场精读'
                 >
                   <Text className='personality-results__hero-cta-text'>
-                    查看悦仔完整解读
+                    打开气场精读
                   </Text>
                   <View className='personality-results__hero-cta-chevron' aria-hidden='true' />
                 </View>
@@ -641,10 +665,10 @@ export default function FinalStage({
                   onClick={handleCardTap}
                   hoverClass='personality-results__hero-cta--active'
                   role='button'
-                  aria-label='查看氛围画像'
+                  aria-label='打开气场精读'
                 >
                   <Text className='personality-results__hero-cta-text'>
-                    查看氛围画像
+                    打开气场精读
                   </Text>
                   <View className='personality-results__hero-cta-chevron' aria-hidden='true' />
                 </View>
@@ -667,8 +691,6 @@ export default function FinalStage({
               transform: `perspective(1200rpx) rotateX(${effectiveRotateX}deg) rotateY(${effectiveRotateY}deg) scale(${isCardPressed ? 0.97 : 1})`,
               transformStyle: 'preserve-3d',
             }}
-            role='button'
-            aria-label='查看悦仔完整解读'
             onTouchStart={handleTouchStart}
             onTouchMove={handleTouchMove}
             onTouchEnd={handleTouchEnd}
@@ -873,19 +895,44 @@ export default function FinalStage({
           <Button variant='wechat' onClick={() => void onContinue()} disabled={authIsLoading || isLoggingIn} loading={isLoggingIn}>
             {continueButtonLabel}
           </Button>
-          <Button variant='secondary' onClick={onRestart}>重新测试一次</Button>
+          {/* Tertiary restart (2026-11-30): the stack carries exactly one solid
+              button. Retest lives here as a quiet label so it cannot read as a
+              second primary CTA. One destructive action gets one entry (PM P0):
+              while the low-signal aside is visible it owns retest, and this
+              footer label returns once the aside is dismissed. Both entries are
+              confirmation-gated at the page. */}
+          {!signalRetestPrompt?.visible ? (
+            <View
+              className='personality-results__restart-link'
+              onClick={onRestart}
+              hoverClass='personality-results__restart-link--pressed'
+              role='button'
+              aria-label='重新测一次'
+            >
+              重新测一次
+            </View>
+          ) : null}
         </View>
       </ScrollView>
 
       {/* Detail Sheet Overlay */}
       {isDetailOpen && (
-        <View className='personality-results__detail-overlay' onClick={handleCloseDetail}>
+        <View className='personality-results__detail-overlay' catchMove onClick={handleCloseDetail}>
           <View
             className={`personality-results__detail-sheet ${isDetailClosing ? 'personality-results__detail-sheet--closing' : ''}`}
             onClick={(e) => { e.stopPropagation() }}
+            role='dialog'
+            aria-modal='true'
+            aria-label={`${displayArchetypeName}气场精读`}
           >
-            {/* Sheet handle */}
-            <View className='personality-results__detail-handle' />
+            {/* Sheet handle — the only pull-to-dismiss surface; the reading
+                body stays scroll-only (TablemateDetailSheet contract). */}
+            <View
+              className='personality-results__detail-handle'
+              onTouchStart={handlePullStart}
+              onTouchEnd={handlePullEnd}
+              aria-hidden='true'
+            />
 
             <View className='personality-results__detail-scroll-wrap'>
               <ScrollView
@@ -904,25 +951,91 @@ export default function FinalStage({
                       on a clean edge. ── */}
                   <View className='personality-results__detail-header'>
                     <View className='personality-results__detail-header-top'>
-                      <Text className='personality-results__detail-eyebrow'>你的聚会气场</Text>
+                      <Text className='personality-results__detail-eyebrow'>气场精读</Text>
                       <Text className='personality-results__detail-title'>{displayArchetypeName}</Text>
                     </View>
                     <Text className='personality-results__detail-subtitle'>{visual.tagline || visual.description}</Text>
                   </View>
 
+                  {/* ── 氛围画像 — the six-dimension scorecard opens the report.
+                      Data before prose: the reader sees the shape of themselves
+                      first, then reads why it runs that way. ── */}
+                  {traitEntries.length > 0 && (
+                    <View className='personality-results__detail-section personality-results__detail-section--scores'>
+                      <View className='personality-results__detail-section-head'>
+                        <Text className='personality-results__detail-section-label'>氛围画像</Text>
+                        <Text className='personality-results__detail-section-hint'>六项同时存在，只有强弱差别</Text>
+                      </View>
+                      <View className='personality-results__trait-list'>
+                        {traitEntries.map((trait) => {
+                          const isTop = trait.key === topTraitKey
+                          return (
+                            <View
+                              key={trait.key}
+                              className={`personality-results__trait-row ${isTop ? 'personality-results__trait-row--top' : ''}`}
+                            >
+                              <View className='personality-results__trait-header'>
+                                <View className='personality-results__trait-label-wrap'>
+                                  <Text className='personality-results__trait-label'>{trait.label}</Text>
+                                  {isTop && (
+                                    <View
+                                      className='personality-results__trait-top-badge'
+                                      style={{ background: visual.accentSoft, color: deepAccent }}
+                                    >
+                                      <Text className='personality-results__trait-top-badge-text'>你最强</Text>
+                                    </View>
+                                  )}
+                                </View>
+                                <Text className='personality-results__trait-value'>
+                                  {trait.value}
+                                </Text>
+                              </View>
+                              <View className='personality-results__trait-track'>
+                                {Array.from({ length: 10 }, (_, i) => {
+                                  // Partial fill so the bar equals the number:
+                                  // floor(value/10) made 39 render as 30 next to
+                                  // a numeral that said 39 (2026-11-30 truth pass).
+                                  const segmentFill = Math.min(100, Math.max(0, (trait.value - i * 10) * 10))
+                                  const filledCount = Math.ceil(trait.value / 10)
+                                  const isLastFilled = i === filledCount - 1
+                                  return (
+                                    <View key={i} className='personality-results__trait-segment'>
+                                      <View
+                                        className='personality-results__trait-segment-fill'
+                                        style={{
+                                          width: `${segmentFill}%`,
+                                          background: visual.accent,
+                                          boxShadow: isTop && isLastFilled ? `0 0 8rpx ${visual.accentGlow}` : undefined,
+                                        }}
+                                      />
+                                    </View>
+                                  )
+                                })}
+                              </View>
+                            </View>
+                          )
+                        })}
+                      </View>
+                    </View>
+                  )}
+
                   {/* ── 悦仔的完整解读 — one reading page, signed by Xiaoyue.
-                      Five beats: the verdict (「你是那种…的人」), what others
+                      Six beats: the verdict (「你是那种…的人」), what others
                       pick up first, why this person runs that way, what it
                       costs them, and which relationship condition makes it
                       work. Verdict first, reasoning after — the reader needs
                       to recognise themselves before the explanation earns it.
 
+                      All six beats render (2026-11-30): the full reading is a
+                      few hundred characters, so a fold control that hid two of
+                      them cost a decision and saved nothing. The sheet scrolls.
+
                       Layout history: the 200rpx avatar used to sit in the left
                       column and cost 216rpx of measure — ~14 chars per line,
                       which forced every beat to fold two or three extra times.
-                      It now signs the piece as an 88rpx masthead, so each line
-                      gets the full 670rpx (~23 chars) and the whole reading
-                      gets ~35% shorter without losing a word. ── */}
+                      It now signs the piece as a 56rpx masthead, so each line
+                      gets the full measure and the reading gets ~35% shorter
+                      without losing a word. ── */}
                   {readingBeats.length > 0 && (
                     <View
                       className={`personality-results__detail-reading ${detailDeferEntrance ? 'personality-results__detail-reading--deferred' : ''}`}
@@ -936,7 +1049,7 @@ export default function FinalStage({
                           />
                         </View>
                         <Text className='personality-results__detail-reading-byline'>悦仔 · 为你读</Text>
-                        <Text className='personality-results__detail-reading-time'>约 {readingMinutes} 分钟</Text>
+                        <Text className='personality-results__detail-reading-time'>全文 {readingChars} 字</Text>
                         <View className='personality-results__detail-reading-rule' />
                         <AIGCLabel
                           meta={xiaoyueAnalysis?.meta?.aigc}
@@ -949,11 +1062,11 @@ export default function FinalStage({
                         style={{ borderLeftColor: visual.accentBorder }}
                       >
                         <Text
-                          className={`personality-results__detail-reading-lead ${readingBeats[0].length > 56 ? 'personality-results__detail-reading-lead--compact' : ''}`}
+                          className='personality-results__detail-reading-lead'
                         >
                           {readingBeats[0]}
                         </Text>
-                        {readingBeats.slice(1, isDetailExpanded ? undefined : 4).map((beat, index) => (
+                        {readingBeats.slice(1).map((beat, index) => (
                           <Text
                             key={`reading-beat-${index}`}
                             className='personality-results__detail-reading-beat'
@@ -962,27 +1075,10 @@ export default function FinalStage({
                           </Text>
                         ))}
                       </View>
-                      {readingBeats.length > 4 ? (
-                        <View
-                          className={`personality-results__detail-reading-toggle ${isDetailExpanded ? 'personality-results__detail-reading-toggle--expanded' : ''}`}
-                          onClick={() => setIsDetailExpanded((expanded) => !expanded)}
-                          hoverClass='personality-results__detail-reading-toggle--active'
-                          role='button'
-                          aria-label={isDetailExpanded ? '收起完整解读' : '展开全文'}
-                        >
-                          <Text className='personality-results__detail-reading-toggle-text'>
-                            {isDetailExpanded ? '收起' : '展开全文'}
-                          </Text>
-                          <View
-                            className='personality-results__detail-reading-toggle-chevron'
-                            aria-hidden='true'
-                          />
-                        </View>
-                      ) : null}
                     </View>
                   )}
 
-              {/* ── 悦仔的关键洞察 — the quiet lift that closes the reading.
+              {/* ── 为什么是你 — the quiet lift that closes the reading.
                   Deliberately chrome-less: the reading above already owns the
                   mascot and the paper, so a second bubble here read as a
                   sticker stack and flattened the hierarchy. ── */}
@@ -999,72 +1095,28 @@ export default function FinalStage({
                     style={{ background: visual.accent }}
                     aria-hidden='true'
                   />
-                  <Text className='personality-results__detail-insight-label'>悦仔的关键洞察</Text>
-                  <Text className='personality-results__detail-insight-text'>{pullQuote}</Text>
-                  {pullQuoteFooter && (
-                    <View className='personality-results__detail-insight-footer-wrap'>
-                      <View className='personality-results__detail-insight-footer-rule' />
-                      <Text className='personality-results__detail-insight-footer'>{pullQuoteFooter}</Text>
+                  <Text className='personality-results__detail-insight-label'>为什么是你</Text>
+                  {insightTags.length > 0 && (
+                    <View className='personality-results__detail-insight-tags'>
+                      {insightTags.map((tag) => (
+                        <View
+                          key={tag}
+                          className='personality-results__detail-insight-tag'
+                        >
+                          <View
+                            className='personality-results__detail-insight-tag-dot'
+                            style={{ background: visual.accent }}
+                            aria-hidden='true'
+                          />
+                          <Text className='personality-results__detail-insight-tag-text'>{tag}</Text>
+                        </View>
+                      ))}
                     </View>
                   )}
-                </View>
-              )}
-
-              {/* ── 氛围画像 — mascot intro + polished trait bars ── */}
-              {traitEntries.length > 0 && (
-                <View className='personality-results__detail-section'>
-                  <View className='personality-results__detail-section-head'>
-                    <Text className='personality-results__detail-section-label'>氛围画像</Text>
-                    <Text className='personality-results__detail-section-hint'>分数越高越突出</Text>
-                  </View>
-                  <View className='personality-results__trait-list'>
-                    {traitEntries.map((trait) => {
-                      const isTop = trait.key === topTraitKey
-                      return (
-                        <View
-                          key={trait.key}
-                          className={`personality-results__trait-row ${isTop ? 'personality-results__trait-row--top' : ''}`}
-                        >
-                          <View className='personality-results__trait-header'>
-                            <View className='personality-results__trait-label-wrap'>
-                              <Text className='personality-results__trait-label'>{trait.label}</Text>
-                              {isTop && (
-                                <View
-                                  className='personality-results__trait-top-badge'
-                                  style={{ background: visual.accentSoft, color: visual.accent }}
-                                >
-                                  <Text className='personality-results__trait-top-badge-text'>你最强</Text>
-                                </View>
-                              )}
-                            </View>
-                            <Text
-                              className='personality-results__trait-value'
-                              style={{ color: isTop ? visual.accent : undefined }}
-                            >
-                              {trait.value}
-                            </Text>
-                          </View>
-                          <View
-                            className='personality-results__trait-track'
-                            style={{ color: visual.accent }}
-                          >
-                            {Array.from({ length: 10 }, (_, i) => {
-                              const filled = (i + 1) * 10 <= trait.value
-                              return (
-                                <View
-                                  key={i}
-                                  className={`personality-results__trait-segment ${filled ? 'personality-results__trait-segment--filled' : 'personality-results__trait-segment--dim'}`}
-                                  style={filled && isTop && i === Math.min(9, Math.floor((trait.value - 1) / 10))
-                                    ? { boxShadow: `0 0 8rpx ${visual.accentGlow}` }
-                                    : undefined}
-                                />
-                              )
-                            })}
-                          </View>
-                        </View>
-                      )
-                    })}
-                  </View>
+                  <Text className='personality-results__detail-insight-text'>{pullQuote}</Text>
+                  {pullQuoteFooter && (
+                    <Text className='personality-results__detail-insight-blend'>{pullQuoteFooter}</Text>
+                  )}
                 </View>
               )}
 
@@ -1073,12 +1125,6 @@ export default function FinalStage({
                 <View className='personality-results__detail-section'>
                   <View className='personality-results__detail-section-head personality-results__detail-section-head--solo'>
                     <Text className='personality-results__detail-section-label'>默契搭档</Text>
-                    {/* Scroll hint only renders when the strip actually
-                        overflows (a 4th card peeking); with ≤3 cards the row
-                        fits flush and there is nothing more to see. */}
-                    {partnerData.length > 3 && (
-                      <Text className='personality-results__detail-section-hint'>右滑看更多 →</Text>
-                    )}
                   </View>
                   <ScrollView
                     className={`personality-results__detail-partner-scroll ${partnerData.length <= 2 ? 'personality-results__detail-partner-scroll--center' : ''}`}
@@ -1131,7 +1177,7 @@ export default function FinalStage({
                             {partner.chemistryLabel}
                           </Text>
                           <Text className='personality-results__detail-partner-score'>
-                            氛围契合{partner.score}%
+                            合拍度 {partner.score}%
                           </Text>
                         </View>
                       ))}
@@ -1154,7 +1200,7 @@ export default function FinalStage({
                 last section (which read as a dead zone). */}
             <View className='personality-results__detail-footer'>
               <View className='personality-results__detail-footer-meta'>
-                {aigcLabelsEnabled && readingBeats.length > 0 && shouldShowAIGCLabel(xiaoyueAnalysis?.meta?.aigc) && (
+                {aigcLabelsEnabled && (readingBeats.length > 0 || Boolean(pullQuote)) && shouldShowAIGCLabel(xiaoyueAnalysis?.meta?.aigc) && (
                   <AIContentReportButton
                     variant='text'
                     className='personality-results__detail-footer-report'
@@ -1168,6 +1214,8 @@ export default function FinalStage({
                 className='personality-results__detail-footer-close'
                 onClick={handleCloseDetail}
                 hoverClass='personality-results__detail-footer-close--active'
+                role='button'
+                aria-label='收起解读'
               >
                 <Text className='personality-results__detail-footer-close-text'>收起</Text>
               </View>

@@ -166,52 +166,112 @@ $color-skill-cool: #7c3aed;
     }
   }
 
-  /* P5a signal-quality retest prompt (2026-09-14): quiet secondary banner
-     below the result cards, near the bottom CTA stack. Muted surface + hairline
-     primary border keeps it visibly gentler than the primary CTAs — it must
-     read as an optional aside, never as a blocker. No entrance motion: the
-     banner is static so reduced-motion tiers need no override. */
-  &__signal-retest {
-    position: relative;
+  /* Tertiary restart action (2026-11-30): a quiet centred label, not a second
+     full-width pill. The closing stack keeps exactly one solid button (the
+     WeChat CTA); this stays an escape hatch with an 88rpx target. */
+  &__restart-link {
     display: flex;
-    align-items: flex-start;
-    gap: $spacing-sm;
-    margin: 0 $container-padding;
+    align-items: center;
+    justify-content: center;
+    min-height: $cta-min-tap;
+    font-size: $font-size-base;
+    font-weight: $font-weight-medium;
+    line-height: 1.6;
+    color: $color-text-secondary-warm;
+    transition: opacity 0.12s ease;
+
+    &--pressed {
+      opacity: 0.6;
+    }
+  }
+
+  /* P5a signal-quality retest prompt (2026-09-14; recomposed 2026-11-30):
+     quiet tinted aside below the result cards, near the bottom CTA stack.
+     It is a footnote to the result — not a third white card: no shadow, one
+     hairline, and one left edge (mascot badge + dismiss on a header row, then
+     copy and action). The dismiss target is 88rpx and sits in normal flow, so
+     the copy can never run beneath it. No entrance motion: the aside is static,
+     so reduced-motion tiers need no override. */
+  &__signal-retest {
+    display: flex;
+    flex-direction: column;
+    margin: $spacing-md $container-padding 0;
     padding: $spacing-md;
-    background: $color-surface;
-    border: 1rpx solid rgba($color-primary, 0.14);
-    border-radius: $card-radius;
-    box-shadow: 0 8rpx 32rpx rgba($color-text-primary, 0.05);
+    background: rgba($color-primary, 0.04);
+    border: 1rpx solid rgba($color-primary, 0.1);
+    border-radius: $card-radius-sm;
+  }
+
+  &__signal-retest-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: $spacing-sm;
   }
 
   &__signal-retest-avatar {
-    width: 72rpx;
-    height: 72rpx;
+    width: 64rpx;
+    height: 64rpx;
     flex-shrink: 0;
   }
 
-  &__signal-retest-body {
-    flex: 1;
-    min-width: 0;
-    display: flex;
-    flex-direction: column;
-    gap: $spacing-sm;
-  }
-
   &__signal-retest-copy {
-    font-size: $font-size-sm;
+    display: block;
+    font-size: $font-size-base;
     line-height: 1.6;
     color: $color-text-secondary;
-    word-break: break-word;
-    overflow-wrap: break-word;
+    // CJK copy: natural line breaks only. `overflow-wrap: anywhere` /
+    // `word-break: break-word` split glyph runs and strand orphan characters.
+    word-break: normal;
+  }
+
+  &__signal-retest-action {
+    align-self: flex-start;
+    display: flex;
+    align-items: center;
+    min-height: $cta-min-tap;
+    margin-top: $spacing-xs;
+  }
+
+  &__signal-retest-chip {
+    display: flex;
+    align-items: center;
+    gap: $spacing-xs;
+    height: 64rpx;
+    padding: 0 $spacing-md;
+    border: 1rpx solid rgba($color-primary, 0.1);
+    border-radius: 999rpx;
+    background: $color-surface;
+    transition: background 0.12s ease;
+  }
+
+  &__signal-retest-action--pressed &__signal-retest-chip {
+    background: rgba($color-primary, 0.1);
+  }
+
+  &__signal-retest-chip-label {
+    font-size: $font-size-base;
+    font-weight: $font-weight-semibold;
+    line-height: 1;
+    color: $color-primary-dark;
+  }
+
+  &__signal-retest-chip-chevron {
+    width: 10rpx;
+    height: 10rpx;
+    border-top: 2rpx solid rgba($color-primary-dark, 0.72);
+    border-right: 2rpx solid rgba($color-primary-dark, 0.72);
+    transform: rotate(45deg);
   }
 
   &__signal-retest-dismiss {
-    position: absolute;
-    top: $spacing-xs;
-    right: $spacing-xs;
-    width: 64rpx;
-    height: 64rpx;
+    width: 88rpx;
+    height: 88rpx;
+    /* The target box is 88rpx; pulling it into the card's padding places the
+       24rpx glyph 32rpx inside the top and right card edges while keeping the
+       header only as tall as the mascot badge. */
+    margin: -24rpx -24rpx 0 0;
+    flex-shrink: 0;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -219,12 +279,39 @@ $color-skill-cool: #7c3aed;
     transition: background 0.12s ease;
 
     &--pressed {
-      background: rgba($color-primary, 0.06);
+      background: rgba($color-primary, 0.08);
     }
   }
 
-  &__signal-retest-dismiss-icon {
-    opacity: 0.45;
+  /* Neutral CSS glyph rather than the shared CloseIcon: that icon resolves to
+     a coral faceted asset (status-close), which read as a destructive action on
+     this quiet lavender note. Two 2rpx bars keep it crisp at any DPR and let the
+     colour follow the text palette. */
+  &__signal-retest-dismiss-glyph {
+    position: relative;
+    width: 22rpx;
+    height: 22rpx;
+
+    &::before,
+    &::after {
+      content: '';
+      position: absolute;
+      top: 50%;
+      left: 0;
+      width: 100%;
+      height: 2rpx;
+      margin-top: -1rpx;
+      border-radius: 1rpx;
+      background: rgba($color-text-secondary, 0.9);
+    }
+
+    &::before {
+      transform: rotate(45deg);
+    }
+
+    &::after {
+      transform: rotate(-45deg);
+    }
   }
 
   &__retry-with-tooltip {
@@ -1234,12 +1321,10 @@ $color-skill-cool: #7c3aed;
     font-weight: 600;
     line-height: 1.5;
     color: $color-text-primary;
-    word-break: keep-all;
-
-    &--long {
-      font-size: $font-size-base;
-      line-height: 1.7;
-    }
+    // The headline can reach 24 chars (server cap) while ~20 fit per line, so
+    // `keep-all` pushed the overflow outside the card's rounded edge. CJK wraps
+    // by default — never suppress it here (2026-11-30 clipping fix).
+    word-break: normal;
 
     &--fallback {
       margin-bottom: $spacing-sm;
@@ -1252,7 +1337,7 @@ $color-skill-cool: #7c3aed;
     font-size: $font-size-xs;
     line-height: 1.8;
     color: $color-text-tertiary-on-light;
-    word-break: keep-all;
+    word-break: normal;
   }
 
   &__hero-quote-body {
@@ -1664,7 +1749,7 @@ $color-skill-cool: #7c3aed;
     display: flex;
     align-items: center;
     gap: 12rpx;
-    margin-bottom: 18rpx;
+    margin-bottom: $spacing-sm;
 
     &--solo {
       gap: 8rpx;
@@ -1673,43 +1758,20 @@ $color-skill-cool: #7c3aed;
 
   &__detail-section-hint {
     margin-left: auto;
-    font-size: $font-size-2xs;
+    font-size: $font-size-xs;
     color: $color-text-tertiary-on-light;
-    letter-spacing: 1rpx;
   }
 
   &__trait-list {
     display: flex;
     flex-direction: column;
-    gap: 20rpx;
+    gap: $spacing-sm;
   }
 
   &__trait-row {
     display: flex;
     flex-direction: column;
-    gap: 10rpx;
-    opacity: 0;
-    transform: translateY(8rpx);
-    animation: trait-row-in 0.4s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-
-    @for $i from 1 through 8 {
-      &:nth-of-type(#{$i}) {
-        animation-delay: #{40ms * $i};
-      }
-    }
-
-    &--top {
-      .personality-results__trait-track {
-        height: 18rpx;
-      }
-    }
-  }
-
-  @keyframes trait-row-in {
-    to {
-      opacity: 1;
-      transform: translateY(0);
-    }
+    gap: $spacing-xs;
   }
 
   &__trait-header {
@@ -1727,7 +1789,7 @@ $color-skill-cool: #7c3aed;
   }
 
   &__trait-label {
-    font-size: $font-size-sm;
+    font-size: $font-size-xs;
     color: $color-text-primary;
   }
 
@@ -1738,13 +1800,12 @@ $color-skill-cool: #7c3aed;
   }
 
   &__trait-top-badge-text {
-    font-size: $font-size-2xs;
+    font-size: $font-size-xs;
     font-weight: $font-weight-bold;
-    letter-spacing: 1rpx;
   }
 
   &__trait-value {
-    font-size: $font-size-sm;
+    font-size: $font-size-base;
     font-weight: $font-weight-bold;
     color: $color-primary-dark;
     font-family: $font-en-brand, system-ui, sans-serif;
@@ -1752,47 +1813,29 @@ $color-skill-cool: #7c3aed;
 
   &__trait-track {
     width: 100%;
-    height: 16rpx;
-    border-radius: 6rpx;
+    // 12rpx keeps six rows inside one screen without turning the bars into
+    // hairlines. All six rows share one height now: a 2rpx bump on the top
+    // track was invisible and double-counted the emphasis (2026-11-30).
+    height: 12rpx;
+    border-radius: 4rpx;
     background: rgba($color-primary, 0.06);
     display: flex;
-    gap: 4rpx;
-    padding: 3rpx;
+    gap: 3rpx;
+    padding: 2rpx;
   }
 
   &__trait-segment {
     flex: 1;
     height: 100%;
     border-radius: 2rpx;
-    transform-origin: left center;
-    opacity: 0;
-    animation: trait-segment-in 0.32s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-
-    @for $i from 1 through 10 {
-      &:nth-child(#{$i}) {
-        animation-delay: #{30ms * ($i - 1)};
-      }
-    }
-
-    &--filled {
-      background: currentColor;
-    }
-
-    &--dim {
-      background: rgba($color-primary, 0.12);
-    }
+    overflow: hidden;
+    background: rgba($color-primary, 0.12);
   }
 
-  @keyframes trait-segment-in {
-    from {
-      opacity: 0;
-      transform: scaleX(0.4);
-    }
-
-    to {
-      opacity: 1;
-      transform: scaleX(1);
-    }
+  &__trait-segment-fill {
+    height: 100%;
+    border-radius: inherit;
+    transform-origin: left center;
   }
 
   &__pokemon-card--tilt {
@@ -1966,7 +2009,7 @@ $color-skill-cool: #7c3aed;
   &__detail-overlay {
     position: fixed;
     top: 0; right: 0; bottom: 0; left: 0;
-    z-index: 100;
+    z-index: $z-modal;
     background: rgba(0, 0, 0, 0.45);
     animation: personality-results-detail-fade-in 0.32s ease-out both;
     display: flex;
@@ -2014,10 +2057,10 @@ $color-skill-cool: #7c3aed;
 
   &__detail-scroll-inner {
     // WeChat drops padding on the native ScrollView element in webview
-    // rendering mode — inner spacing lives here instead. The sheet head owns
-    // the top air now (the handle + header already clear the rounded edge),
-    // so this only needs to keep the last section off the bottom fade.
-    padding-top: $spacing-sm;
+    // rendering mode — inner spacing lives here instead. 40rpx clears the
+    // 32rpx top fade plus 8rpx of air, so the eyebrow is never veiled at rest
+    // (the bottom already matches its fade exactly).
+    padding-top: $spacing-lg;
     padding-bottom: $spacing-md;
   }
 
@@ -2066,11 +2109,15 @@ $color-skill-cool: #7c3aed;
   }
 
   &__detail-handle {
-    width: 64rpx;
-    height: 6rpx;
-    border-radius: 999rpx;
-    background: rgba($color-primary, 0.2);
-    margin: 0 auto $spacing-md;
+    // Canonical sheet handle (TablemateDetailSheet): 40×4 neutral ink. It is
+    // wired to pull-to-dismiss, so it must read as a grabber, not as a brand
+    // pill (2026-11-30 affordance pass).
+    flex-shrink: 0;
+    width: 40rpx;
+    height: 4rpx;
+    border-radius: 2rpx;
+    background: rgba($color-text-primary, 0.2);
+    margin: 16rpx auto 8rpx;
   }
 
   &__detail-header {
@@ -2094,15 +2141,17 @@ $color-skill-cool: #7c3aed;
     font-size: $font-size-xs;
     font-weight: $font-weight-bold;
     letter-spacing: 4rpx;
-    color: rgba($color-primary-dark, 0.62);
+    // 0.9 is the lightest purple that still clears 4.5:1 at 22rpx (the old
+    // 0.62 measured 2.77:1 — the first line of the sheet was the faintest).
+    color: rgba($color-primary-dark, 0.9);
   }
 
   &__detail-title {
     display: block;
-    font-size: $font-size-md;
+    font-size: $font-size-xl;
     font-weight: $font-weight-black;
     color: $color-text-primary;
-    line-height: 1.2;
+    line-height: 1.15;
     font-family: $font-cn-display, PingFang SC, -apple-system, sans-serif;
   }
 
@@ -2111,12 +2160,16 @@ $color-skill-cool: #7c3aed;
     font-size: $font-size-base;
     line-height: 1.7;
     color: $color-text-secondary-on-light;
-    word-break: keep-all;
+    // CJK wraps by default. `keep-all` refuses to break between Han glyphs,
+    // which pushed long subtitles into one clipped line (2026-11-30).
+    word-break: normal;
   }
 
   // ── The reading page (悦仔的完整解读) ──
   &__detail-reading {
-    margin-bottom: $spacing-lg;
+    // 64rpx, not 40: data → prose → lift are chapters, and the flat 40/40/40
+    // made them read as one list. No 64 token exists yet (40 → 60 → 80).
+    margin-bottom: 64rpx;
 
     // First open only: hold the whole reading invisible until the sheet has
     // finished sliding up, then rise once as a block (260ms). A per-sentence
@@ -2165,7 +2218,8 @@ $color-skill-cool: #7c3aed;
     font-size: $font-size-xs;
     font-weight: $font-weight-bold;
     letter-spacing: 2rpx;
-    color: rgba($color-primary-dark, 0.78);
+    // Full ink: 0.78 measured 3.73:1 at 22rpx, below the 4.5:1 floor.
+    color: $color-primary-dark;
   }
 
   &__detail-reading-rule {
@@ -2195,71 +2249,34 @@ $color-skill-cool: #7c3aed;
   &__detail-reading-lead {
     display: block;
     font-family: $font-cn-display, PingFang SC, -apple-system, sans-serif;
-    font-size: 36rpx;
+    // One fixed display size. The old 36→32 branch keyed hierarchy to how
+    // verbose the model happened to be, and the compact state landed on the
+    // insight card's exact size 40rpx below (2026-11-30 type pass).
+    font-size: $font-size-md;
     font-weight: 600;
-    line-height: 1.5;
+    line-height: 1.55;
     color: $color-text-primary;
     margin-bottom: $spacing-md;
-
-    // Only a genuinely long lead steps down; 32rpx keeps it above body copy
-    // while avoiding a five-line display block on narrow screens.
-    &--compact {
-      font-size: $font-size-md;
-      line-height: 1.55;
-    }
   }
 
   &__detail-reading-beat {
     display: block;
     font-size: $font-size-base;
-    line-height: 1.85;
+    // 1.72 reads as continuous prose without stacking a card per sentence;
+    // 16rpx between beats is half a line — enough to breathe, not enough to
+    // break the through-line (2026-11-30 density pass).
+    line-height: 1.72;
     color: $color-text-secondary-on-light;
-    word-break: keep-all;
+    // Never `keep-all` here: Han glyphs then refuse to break, so the line
+    // overflows and the sheet's overflow:hidden clips it mid-glyph.
+    word-break: normal;
 
     & + & {
-      margin-top: $spacing-md;
+      margin-top: $spacing-sm;
     }
   }
 
-  &__detail-reading-toggle {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    width: 100%;
-    min-height: $cta-min-tap;
-    margin-top: $spacing-sm;
-    padding: 0;
-    border-top: 1rpx solid rgba($color-text-primary, 0.1);
-    -webkit-tap-highlight-color: transparent;
-    transition: background-color 0.15s ease;
-
-    &--active {
-      background: rgba($color-primary, 0.04);
-    }
-  }
-
-  &__detail-reading-toggle-text {
-    font-size: $font-size-xs;
-    font-weight: $font-weight-semibold;
-    color: $color-text-secondary-on-light;
-  }
-
-  &__detail-reading-toggle-chevron {
-    width: 12rpx;
-    height: 12rpx;
-    border-right: 2rpx solid rgba($color-text-primary, 0.5);
-    border-bottom: 2rpx solid rgba($color-text-primary, 0.5);
-    transform: rotate(45deg) translateY(-3rpx);
-    margin-right: 6rpx;
-    flex: 0 0 auto;
-    transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
-
-    .personality-results__detail-reading-toggle--expanded & {
-      transform: rotate(-135deg) translateY(-3rpx);
-    }
-  }
-
-  // ── The quiet lift that closes the reading (悦仔的关键洞察) ──
+  // ── The quiet lift that closes the reading (为什么是你) ──
   &__detail-insight {
     position: relative;
     margin-bottom: $spacing-lg;
@@ -2268,9 +2285,6 @@ $color-skill-cool: #7c3aed;
     border: 1rpx solid transparent;
     background-color: rgba($color-text-primary, 0.035);
     overflow: hidden;
-    opacity: 0;
-    transform: translateY(8rpx);
-    animation: detail-insight-in 0.4s cubic-bezier(0.22, 1, 0.36, 1) 0.15s forwards;
   }
 
   &__detail-insight-bar {
@@ -2286,51 +2300,85 @@ $color-skill-cool: #7c3aed;
     font-size: $font-size-xs;
     font-weight: $font-weight-bold;
     letter-spacing: 2rpx;
-    color: rgba($color-primary-dark, 0.78);
-    margin-bottom: 12rpx;
+    color: $color-primary-dark;
+    margin-bottom: $spacing-sm;
   }
 
-  @keyframes detail-insight-in {
-    to {
-      opacity: 1;
-      transform: translateY(0);
-    }
+  // The scan layer of the insight: 3–4 hairline pills, one accent dot each.
+  // The quote below is the payload; these are what a reader can take away at
+  // a glance (2026-11-30).
+  &__detail-insight-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: $spacing-xs;
+    margin-bottom: $spacing-md;
+  }
+
+  &__detail-insight-tag {
+    display: flex;
+    align-items: center;
+    gap: $spacing-xs;
+    min-height: 48rpx;
+    padding: 6rpx 16rpx;
+    border-radius: 999rpx;
+    // No outline: the card's own border and bar already spend the accent, and
+    // a third border at the same alpha read as holes punched in the card.
+    // The dot carries the accent; the fill carries the label (2026-11-30).
+    background: rgba(255, 255, 255, 0.92);
+  }
+
+  &__detail-insight-tag-dot {
+    flex: 0 0 auto;
+    width: 8rpx;
+    height: 8rpx;
+    border-radius: 50%;
+  }
+
+  &__detail-insight-tag-text {
+    font-size: $font-size-xs;
+    font-weight: $font-weight-semibold;
+    line-height: 1.4;
+    color: $color-text-primary;
   }
 
   &__detail-insight-text {
     display: block;
     font-family: $font-cn-display, PingFang SC, -apple-system, sans-serif;
-    font-size: 36rpx;
-    line-height: 1.5;
+    // One step down from the old 36rpx so the label row above is the card's
+    // crafted focal point, not a third competing headline (2026-11-30).
+    font-size: $font-size-md;
+    line-height: 1.55;
     color: $color-text-primary;
   }
 
-  &__detail-insight-footer-wrap {
-    margin-top: $spacing-md;
-  }
-
-  &__detail-insight-footer-rule {
-    height: 1rpx;
-    background: rgba($color-text-primary, 0.1);
-    margin-bottom: 12rpx;
-  }
-
-  &__detail-insight-footer {
+  // The blend line is a paragraph, not a citation: no rule, 28rpx secondary
+  // ink. It is the only "you are a mix" sentence in the report, so a 22rpx
+  // footnote under a hairline buried the thesis (2026-11-30).
+  &__detail-insight-blend {
     display: block;
-    font-size: $font-size-xs;
-    line-height: 1.6;
-    color: $color-text-tertiary-on-light;
+    margin-top: $spacing-md;
+    font-size: $font-size-base;
+    line-height: 1.72;
+    color: $color-text-secondary-on-light;
   }
 
   &__detail-section {
     margin-bottom: $spacing-md;
+
+    // The scorecard opens the report; a full step of air separates the data
+    // from the prose that follows.
+    &--scores {
+      // Data → prose is a chapter break, not another item in the list.
+      margin-bottom: 64rpx;
+    }
   }
 
   &__detail-section-label {
     display: block;
     font-size: $font-size-xs;
     font-weight: $font-weight-bold;
-    color: rgba($color-primary-dark, 0.78);
+    // 0.78 measured 3.73:1 at 22rpx — below the 4.5:1 floor.
+    color: $color-primary-dark;
     letter-spacing: 2rpx;
   }
 
@@ -2373,8 +2421,8 @@ $color-skill-cool: #7c3aed;
     display: flex;
     flex-direction: column;
     align-items: flex-start;
-    gap: 6rpx;
-    padding: 18rpx 20rpx;
+    gap: $spacing-xs;
+    padding: $spacing-sm;
     border-radius: 24rpx;
     background: rgba($color-primary, 0.03);
     border: 2rpx solid rgba($color-primary, 0.08);
@@ -2429,7 +2477,7 @@ $color-skill-cool: #7c3aed;
 
   &__detail-partner-name {
     display: block;
-    font-size: $font-size-sm;
+    font-size: $font-size-xs;
     font-weight: $font-weight-bold;
     color: $color-text-primary;
     line-height: 1.4;
@@ -2441,17 +2489,15 @@ $color-skill-cool: #7c3aed;
 
   &__detail-partner-tag {
     display: inline-block;
-    font-size: $font-size-2xs;
+    font-size: $font-size-xs;
     font-weight: $font-weight-bold;
-    letter-spacing: 1rpx;
-    margin-top: 2rpx;
   }
 
   &__detail-partner-score {
     display: block;
-    font-size: $font-size-2xs;
-    color: $color-text-tertiary;
-    margin-top: 4rpx;
+    font-size: $font-size-xs;
+    color: $color-text-secondary-on-light;
+    margin-top: $spacing-xs;
     font-family: $font-en-brand, system-ui, sans-serif;
   }
 
@@ -2461,9 +2507,9 @@ $color-skill-cool: #7c3aed;
     align-items: center;
     justify-content: space-between;
     gap: $spacing-sm;
-    padding-top: $spacing-sm;
+    padding-top: $spacing-md;
     border-top: 1rpx solid rgba($color-text-primary, 0.1);
-    @include safe-area-bottom-padding(padding-bottom, $spacing-sm);
+    @include safe-area-bottom-padding(padding-bottom, $spacing-md);
   }
 
   &__detail-footer-meta {
@@ -2639,6 +2685,12 @@ $color-skill-cool: #7c3aed;
     }
 
     &__detail-partner-art--deferred {
+      animation: none !important;
+      opacity: 1;
+      transform: none;
+    }
+
+    &__detail-reading--deferred {
       animation: none !important;
       opacity: 1;
       transform: none;
@@ -3327,22 +3379,10 @@ $color-skill-cool: #7c3aed;
     }
   }
 
-  .personality-results__trait-row {
-    animation: none !important;
-    opacity: 1;
-    transform: none;
-  }
-
-  .personality-results__trait-segment {
+  .personality-results__detail-reading--deferred {
     animation: none !important;
     opacity: 1 !important;
     transform: none !important;
-  }
-
-  .personality-results__detail-quote {
-    animation: none !important;
-    opacity: 1;
-    transform: none;
   }
 
   .personality-results__reveal-image {
@@ -3362,22 +3402,10 @@ $color-skill-cool: #7c3aed;
 
 /* JS-driven reduce-motion fallback — see FinalStage container class */
 .personality-results--reduce-motion {
-  .personality-results__trait-row {
-    animation: none !important;
-    opacity: 1;
-    transform: none;
-  }
-
-  .personality-results__trait-segment {
+  .personality-results__detail-reading--deferred {
     animation: none !important;
     opacity: 1 !important;
     transform: none !important;
-  }
-
-  .personality-results__detail-quote {
-    animation: none !important;
-    opacity: 1;
-    transform: none;
   }
 
   .personality-results__reveal-image {
@@ -3520,8 +3548,9 @@ $color-skill-cool: #7c3aed;
   text-align: center;
   font-size: 26rpx;
   line-height: 1.6;
-  color: rgba(76, 39, 146, 0.62);
-  margin-bottom: 20rpx;
+  // 82% keeps the warm aubergine hue readable on the warm gradient (≈5.9:1);
+  // the previous 62% measured ≈3.6:1 and failed for 13px text.
+  color: rgba(76, 39, 146, 0.82);
 }
 
 .personality-results__reveal-login {
