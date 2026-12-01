@@ -2231,12 +2231,43 @@ $color-skill-cool: #7c3aed;
     display: block;
     font-family: $font-cn-display, PingFang SC, -apple-system, sans-serif;
     // One fixed display size: hierarchy must not depend on how verbose the
-    // model happened to be (2026-11-30 type pass).
-    font-size: $font-size-md;
+    // model happened to be (2026-11-30 type pass). 36rpx since 2026-12-01 —
+    // the lead now carries the name's definition, the one paragraph a reader
+    // must finish for the rest of the card to make sense.
+    font-size: $font-size-lg;
     font-weight: 600;
     line-height: 1.55;
     color: $color-text-primary;
     margin-bottom: $spacing-md;
+  }
+
+  // Inline emphasis inside a beat (2026-12-01). The reading is delivered as
+  // prose, so the key takeaways are marked with weight, ink and a soft
+  // underline — never colour blocks, because the sheet already owns one accent
+  // zone (why-you card).
+  &__detail-reading-span {
+    // Untoned segments simply follow the paragraph; the declaration exists so
+    // the base class compiles (the class-coverage gate resolves it in source).
+    color: inherit;
+
+    &--key {
+      color: $color-text-primary;
+      font-weight: $font-weight-semibold;
+    }
+
+    // 靠前 / 中段 / 收着 — the user's own six-dimension results, so this is the
+    // one place the accent hue may appear in the reading body.
+    &--band {
+      color: $color-primary-dark;
+      font-weight: $font-weight-semibold;
+    }
+
+    &--name {
+      text-decoration: underline;
+      text-decoration-color: rgba($color-primary, 0.3);
+      text-decoration-thickness: 4rpx;
+      text-underline-offset: 6rpx;
+    }
   }
 
   // 1–2 beats have no highlights to number; they read as plain paragraphs.
@@ -2369,6 +2400,13 @@ $color-skill-cool: #7c3aed;
     // a third border at the same alpha read as holes punched in the card.
     // The dot carries the accent; the fill carries the label (2026-11-30).
     background: rgba(255, 255, 255, 0.92);
+
+    // The first tag is the headline reading; the rest qualify it. One tinted
+    // pill gives the row a reading order without turning it into a colour
+    // block (2026-12-01).
+    &--lead {
+      background: rgba($color-primary, 0.1);
+    }
   }
 
   &__detail-insight-tag-dot {

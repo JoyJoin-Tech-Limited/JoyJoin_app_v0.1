@@ -23,6 +23,7 @@ import AIContentReportButton from '../../../../components/ai-content/AIContentRe
 import { useAIGCLabelsEnabled } from '../../../../hooks/useAIGCLabelsEnabled'
 import type { ArchetypeCardVariant } from '../archetypeVariants'
 import { normalizeMatchScore, type TypicalityLabel } from './resultHelpers'
+import { buildReadingSegments } from './readingEmphasis'
 import SignalRetestPrompt from './SignalRetestPrompt'
 import GuestEventPreviewSection from '../../../../components/onboarding/GuestEventPreviewSection'
 
@@ -34,6 +35,26 @@ const CARD_GRADIENT_MID = '#fff8ee'
  *  `personality-results-detail-slide-up 0.35s` in index.scss. The mascot
  *  chat-bubble sentence stagger waits for this before starting on first open. */
 const DETAIL_SHEET_SLIDE_UP_MS = 350
+
+/**
+ * Renders one reading beat with its inline emphasis (frame clause, band word,
+ * archetype name). Module scope on purpose: it is pure markup, so the sheet can
+ * re-render on scroll without rebuilding the segmenter for every row.
+ */
+function renderReadingBeat(beat: string, index: number, frame: boolean) {
+  return buildReadingSegments(beat, { frame }).map((segment, segmentIndex) => (
+    <Text
+      key={`reading-${index}-${segmentIndex}`}
+      className={
+        segment.tone === 'text'
+          ? 'personality-results__detail-reading-span'
+          : `personality-results__detail-reading-span personality-results__detail-reading-span--${segment.tone}`
+      }
+    >
+      {segment.text}
+    </Text>
+  ))
+}
 
 interface FinalStageProps {
   displayArchetypeName: string
@@ -456,8 +477,8 @@ export default function FinalStage({
     return why && blend ? blend : ''
   }, [xiaoyueAnalysis])
 
-  // Split the four-layer reading into beats for the detail sheet. The server
-  // joins the four layers with newlines; a single-paragraph payload (older
+  // Split the seven-beat reading into beats for the detail sheet. The server
+  // joins the beats with newlines; a single-paragraph payload (older
   // cache entries) is split after its first sentence so the lead line still
   // carries display weight instead of degrading into a wall of body copy.
   const readingBeats = useMemo(() => {
@@ -468,14 +489,14 @@ export default function FinalStage({
       .map((part) => part.trim())
       .filter(Boolean)
     if (byParagraph.length > 1) return byParagraph
-    // The server separates the five beats with newlines; a single-paragraph
+    // The server separates the seven beats with newlines; a single-paragraph
     // reading (legacy cache, or a model that ignored the format rule) still
     // needs rhythm, so fall back to sentence beats rather than one wall of text.
     const bySentence =
       raw.match(/[^。！？]+[。！？]?/g)?.map((part) => part.trim()).filter(Boolean) ?? []
     return bySentence.length > 1 ? bySentence : [raw]
   }, [xiaoyueAnalysis])
-  // Honest extent rather than a duration: the server caps the reading at 400
+  // Honest extent rather than a duration: the server caps the reading at 640
   // characters, so a minute estimate could only ever print "1 分钟" — false
   // precision. The character count is a fact the reader can verify at a glance.
   const readingChars = readingBeats.join('').length
@@ -1038,7 +1059,7 @@ export default function FinalStage({
                       </View>
 
                       <Text className='personality-results__detail-reading-lead'>
-                        {readingBeats[0]}
+                        {renderReadingBeat(readingBeats[0], 0, false)}
                       </Text>
                       {readingBeats.length >= 3 ? (
                         <>
@@ -1054,7 +1075,9 @@ export default function FinalStage({
                                 <Text className='personality-results__detail-reading-point-index'>
                                   {String(index + 1).padStart(2, '0')}
                                 </Text>
-                                <Text className='personality-results__detail-reading-point-text'>{beat}</Text>
+                                <Text className='personality-results__detail-reading-point-text'>
+                                  {renderReadingBeat(beat, index + 1, true)}
+                                </Text>
                               </View>
                             ))}
                           </View>
@@ -1065,7 +1088,7 @@ export default function FinalStage({
                             key={`reading-beat-${index}`}
                             className='personality-results__detail-reading-beat'
                           >
-                            {beat}
+                            {renderReadingBeat(beat, index + 1, true)}
                           </Text>
                         ))
                       )}
@@ -1096,13 +1119,17 @@ export default function FinalStage({
                     style={{ background: visual.accent }}
                     aria-hidden='true'
                   />
-                  <Text className='personality-results__detail-insight-label'>为什么是你</Text>
+                  <Text className='personality-results__detail-insight-label'>判断依据</Text>
                   {insightTags.length > 0 && (
                     <View className='personality-results__detail-insight-tags'>
-                      {insightTags.map((tag) => (
+                      {insightTags.map((tag, index) => (
                         <View
                           key={tag}
-                          className='personality-results__detail-insight-tag'
+                          className={
+                            index === 0
+                              ? 'personality-results__detail-insight-tag personality-results__detail-insight-tag--lead'
+                              : 'personality-results__detail-insight-tag'
+                          }
                         >
                           <View
                             className='personality-results__detail-insight-tag-dot'

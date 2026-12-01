@@ -65,7 +65,7 @@ describe('personality results AIGC + reading chrome source-lock', () => {
   })
 
   it('labels the insight with expression tags above the quote', () => {
-    const labelIdx = source.indexOf('为什么是你')
+    const labelIdx = source.indexOf('判断依据')
     const tagsIdx = source.indexOf('personality-results__detail-insight-tags')
     const quoteIdx = source.indexOf('personality-results__detail-insight-text')
     expect(labelIdx).toBeGreaterThan(-1)

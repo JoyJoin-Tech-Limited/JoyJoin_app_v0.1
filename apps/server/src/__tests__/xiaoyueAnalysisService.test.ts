@@ -273,6 +273,7 @@ describe('xiaoyueAnalysisService', () => {
 
 
       for (const layer of [
+        snapshot.definitionLine,
         snapshot.verdictLine,
         snapshot.archetypeNoteLine,
         snapshot.sceneLens,
@@ -288,43 +289,44 @@ describe('xiaoyueAnalysisService', () => {
       const fallback = parseAnalysisResponse('not-json', input);
       expect(fallback.analysis).not.toMatch(TACTIC_TOKENS);
       expect(fallback.analysis.length).toBeGreaterThanOrEqual(30);
-      expect(fallback.analysis.length).toBeLessThanOrEqual(400);
+      expect(fallback.analysis.length).toBeLessThanOrEqual(760);
       // Legacy slot must carry the condition sentence, never an instruction.
-      expect(fallback.microAction).toBe(snapshot.conditionLine);
+      expect(fallback.microAction).toBe(snapshot.practiceLine);
     });
 
-    it.each(cases)('opens $state with the verdict beat', ({ input }) => {
+    it.each(cases)('opens $state with the definition beat', ({ input }) => {
       const snapshot = deriveSocialSnapshot(input);
       const beats = parseAnalysisResponse('not-json', input).analysis.split('\n');
       const expected = [
-        snapshot.verdictLine,
-        snapshot.archetypeNoteLine,
+        snapshot.definitionLine,
         snapshot.sceneLens,
         snapshot.mechanismLine,
         snapshot.misreadLine,
         snapshot.conditionLine,
+        snapshot.traitLens,
+        snapshot.tensionLine,
+        snapshot.practiceLine,
       ].filter(Boolean);
 
-      // The verdict is the first thing read: label first, reasoning after.
+      // The name is what the card is titled with, so it is explained first.
       expect(beats).toHaveLength(expected.length);
-      expect(beats[0]).toContain(snapshot.verdictLine);
-      expect(beats[0]).toMatch(/你是那种/);
+      expect(beats[0]).toContain(snapshot.definitionLine);
       expect(beats.slice(1)).toEqual(expected.slice(1));
     });
 
-    it('calibrates the verdict instead of the following beat', () => {
+    it('calibrates the definition instead of the following beat', () => {
       const lowConfidence = parseAnalysisResponse('not-json', {
         archetype: 'rabbit',
         confidence: 0.4,
         traitScores: traitScores({}),
       });
-      const verdict = deriveSocialSnapshot({
+      const definition = deriveSocialSnapshot({
         archetype: 'rabbit',
         confidence: 0.4,
         traitScores: traitScores({}),
-      }).verdictLine;
+      }).definitionLine;
 
-      expect(lowConfidence.analysis.split('\n')[0]).toBe(`这次更偏这一边——${verdict}`);
+      expect(lowConfidence.analysis.split('\n')[0]).toBe(`这次更偏这一边——${definition}`);
     });
 
     it('keeps bestScene in the "我更适合…" shape used by shareVariants', () => {
@@ -442,20 +444,92 @@ describe('per-archetype readings', () => {
     return { archetype, input, snapshot, beats: parseAnalysisResponse('not-json', input).analysis.split('\n') };
   });
 
-  it.each(fixtures)('$archetype reads its own six beats', ({ archetype, snapshot, beats }) => {
+  it.each(fixtures)('$archetype reads its own seven beats', ({ archetype, snapshot, beats }) => {
     expect(snapshot.stateLabel).toBe(DECLARED_STATE[archetype]);
-    // Verdict, the name's origin, then the four layers.
-    expect(beats).toHaveLength(6);
+    // The name's definition, the four layers, then the trait layer.
+    expect(beats).toHaveLength(8);
     expect(snapshot.archetypeNoteLine.length).toBeGreaterThan(0);
-    // The verdict is a judgement, not a maybe: it must open the reading.
-    expect(beats[0]).toMatch(/^你是那种/);
-    expect(beats[1]).toBe(snapshot.archetypeNoteLine);
+    // The card is titled with the archetype name, so beat 1 has to define it
+    // before saying anything else about the person.
+    expect(beats[0]).toBe(snapshot.definitionLine);
+    expect(beats[0]).toMatch(/^「[^」]+」/);
+    expect(beats[0]).toContain(snapshot.archetypeNoteLine);
+    // The reader answered a dozen-plus questions; the last two beats have to
+    // show that work: every dimension, then the gap that produced this name.
+    expect(beats[5]).toBe(snapshot.traitLens);
+    expect(beats[6]).toBe(snapshot.tensionLine);
+    expect(beats[7]).toBe(snapshot.practiceLine);
     for (const beat of beats) {
       expect(beat.length).toBeGreaterThan(0);
       expect(beat.endsWith('。')).toBe(true);
       expect(beat).not.toMatch(TACTIC_TOKENS);
     }
-    expect(beats.join('\n').length).toBeLessThanOrEqual(400);
+    expect(beats.join('\n').length).toBeLessThanOrEqual(760);
+  });
+
+  it('names all six dimensions whatever the profile looks like', () => {
+    const labels = ['亲和力', '开放性', '责任心', '情绪稳定性', '外向性', '正能量性'];
+    const profiles: Array<ArchetypeAnalysisInput['traitScores']> = [
+      { affinity: 88, openness: 72, conscientiousness: 95, emotionalStability: 80, extraversion: 90, positivity: 84 },
+      { affinity: 30, openness: 22, conscientiousness: 38, emotionalStability: 28, extraversion: 18, positivity: 25 },
+      { affinity: 50, openness: 50, conscientiousness: 50, emotionalStability: 50, extraversion: 50, positivity: 50 },
+    ];
+
+    for (const traitScores of profiles) {
+      const input: ArchetypeAnalysisInput = { archetype: 'elephant', confidence: 0.9, traitScores };
+      const snapshot = deriveSocialSnapshot(input);
+      const beats = parseAnalysisResponse('not-json', input).analysis.split('\n');
+
+      // All six, labelled with the words the test used, in one beat: the
+      // reading must not skip a dimension the reader paid a question for.
+      for (const label of labels) {
+        expect(snapshot.traitLens).toContain(label);
+      }
+      // The two ends are named against this person's own spread, and the
+      // wording has to match the shape of the profile.
+      const scores = Object.values(traitScores);
+      if (Math.min(...scores) >= 68) {
+        expect(snapshot.traitLens).toContain('这次六项都在高位');
+      } else if (Math.max(...scores) <= 45) {
+        expect(snapshot.traitLens).toContain('这次六项整体偏低');
+      } else {
+        expect(snapshot.traitLens).toContain('最省力');
+        expect(snapshot.traitLens).toContain('最费劲');
+      }
+      expect(beats).toContain(snapshot.traitLens);
+      // The order beat names the archetype it is explaining, and closes on the
+      // reader's own move rather than on the diagnosis.
+      expect(snapshot.tensionLine).toContain('「靠谱大象」');
+      expect(beats[beats.length - 2]).toBe(snapshot.tensionLine);
+      expect(beats[beats.length - 1]).toBe(snapshot.practiceLine);
+    }
+  });
+
+  it('still explains the printed name when the result is a blend', () => {
+    // A blended result keeps the threshold state's four layers, but the card is
+    // still titled with the primary archetype. Before 2026-12-01 the blend path
+    // dropped the name's definition, so the reading opened without ever saying
+    // what the title meant.
+    const input: ArchetypeAnalysisInput = {
+      archetype: 'elephant',
+      secondaryArchetype: 'octopus',
+      confidence: 0.9,
+      traitScores: {
+        affinity: 50,
+        openness: 50,
+        conscientiousness: 70,
+        emotionalStability: 70,
+        extraversion: 40,
+        positivity: 50,
+      },
+    };
+    const snapshot = deriveSocialSnapshot(input);
+    const beats = parseAnalysisResponse('not-json', input).analysis.split('\n');
+
+    expect(beats[0]).toMatch(/^「靠谱大象」/);
+    expect(beats[0]).toBe(snapshot.definitionLine);
+    // The four layers still come from the derived state, not from one animal.
+    expect(snapshot.sceneLens).toMatch(/^在人群里，你趋向于先让人安心/);
   });
 
   it('names the animal without letting the name explain the person', () => {
@@ -471,9 +545,11 @@ describe('per-archetype readings', () => {
   it('gives every archetype distinct copy, including those sharing a state', () => {
     const signals = new Set(fixtures.map(({ snapshot }) => snapshot.sceneLens));
     const verdicts = new Set(fixtures.map(({ snapshot }) => snapshot.verdictLine));
+    const definitions = new Set(fixtures.map(({ snapshot }) => snapshot.definitionLine));
 
     expect(signals.size).toBe(fixtures.length);
     expect(verdicts.size).toBe(fixtures.length);
+    expect(definitions.size).toBe(fixtures.length);
   });
 });
 });
