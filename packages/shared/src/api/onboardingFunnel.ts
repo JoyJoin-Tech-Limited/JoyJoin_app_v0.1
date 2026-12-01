@@ -115,3 +115,58 @@ export interface AdminOnboardingFunnelResponse {
   experiments: OnboardingFunnelExperimentBucket[]
   emotion: OnboardingEmotionMetrics
 }
+
+/**
+ * Terminal-step distribution (2026-12-01).
+ *
+ * One row per onboarding step a session can stall on. `total` is the number of
+ * sessions whose last uncompleted step in the window is this one; the three
+ * reachability buckets always sum to it. Sessions that never stalled (finished
+ * onboarding, or left between two completed steps) are reported separately on
+ * the response so the card can reconcile instead of implying they vanished.
+ */
+export interface OnboardingTerminalStepBucket {
+  step: string
+  reachable: number
+  unreachable: number
+  inProgress: number
+  total: number
+}
+
+export interface AdminOnboardingTerminalStepsResponse {
+  days: number
+  since: string
+  until: string | null
+  /** Sessions that stalled inside onboarding in the window. */
+  totalSessions: number
+  /** Sessions that finished profile-review in the window. */
+  completedSessions: number
+  /** Sessions that completed a step but never entered the next one. */
+  betweenStepsSessions: number
+  /** Sessions that started onboarding in the window (the honest denominator). */
+  enteredSessions: number
+  stitch: OnboardingFunnelStitchStats
+  steps: OnboardingTerminalStepBucket[]
+}
+
+/** One row of the 卡壳用户 work queue. Anonymous sessions can never appear. */
+export interface StalledOnboardingUser {
+  id: string
+  displayName: string | null
+  phone: string | null
+  terminalStep: string
+  /** Timestamp of the last `step_enter` for the stalled step (ISO). */
+  stalledSince: string
+  stalledDays: number
+  /** Step-level checklist, not a per-field diff. */
+  missingFields: string[]
+  hasPaid: boolean
+}
+
+export interface AdminStalledUsersResponse {
+  users: StalledOnboardingUser[]
+  pagination: { page: number; limit: number; total: number; totalPages: number }
+  /** Stalled longer than the window; counted, never listed. */
+  overWindowCount: number
+  windowDays: number
+}

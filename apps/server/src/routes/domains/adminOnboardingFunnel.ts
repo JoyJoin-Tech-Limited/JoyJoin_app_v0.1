@@ -4,6 +4,7 @@ import { z } from "zod";
 import { requireAdmin } from "../../adminAuth";
 import { logger } from "../../lib/logger";
 import { getOnboardingFunnelStats } from "../../repositories/onboardingFunnelRepo";
+import { getOnboardingTerminalStepStats } from "../../repositories/onboardingTerminalRepo";
 
 const isoDateParam = z
   .string()
@@ -50,6 +51,37 @@ export function registerAdminOnboardingFunnelRoutes(app: Express): void {
     } catch (error) {
       logger.error("Error fetching onboarding funnel analytics", { error: String(error) });
       res.status(500).json({ message: "Failed to fetch onboarding funnel analytics" });
+    }
+  });
+
+  /**
+   * GET /api/admin/analytics/onboarding-terminal-steps?days=30
+   * GET /api/admin/analytics/onboarding-terminal-steps?from=…&to=…
+   *
+   * Where sessions stopped for good, not just how many passed through. Per
+   * session this takes the last `step_enter` with no matching `step_completed`
+   * and buckets it by reachability: 可触达 (the session resolves to a users row
+   * with WeChat identity), 不可触达 (anonymous — no openid, cannot be contacted)
+   * and 进行中·未知 (entered inside the final 30 minutes of the window).
+   *
+   * Aggregate only, no user rows, so no audit entry is required.
+   */
+  app.get("/api/admin/analytics/onboarding-terminal-steps", requireAdmin, async (req, res) => {
+    try {
+      const parsed = onboardingFunnelQuerySchema.safeParse(req.query);
+      if (!parsed.success) {
+        return res.status(400).json({ message: "Invalid query parameters" });
+      }
+
+      const { days, from, to } = parsed.data;
+      const terminal = await getOnboardingTerminalStepStats(days, {
+        ...(from ? { from } : {}),
+        ...(to ? { to } : {}),
+      });
+      res.json(terminal);
+    } catch (error) {
+      logger.error("Error fetching onboarding terminal steps", { error: String(error) });
+      res.status(500).json({ message: "Failed to fetch onboarding terminal steps" });
     }
   });
 }

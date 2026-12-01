@@ -11,6 +11,7 @@ import { storage } from "../../storage";
 import { revokeUserSessions } from "../../lib/revokeUserSessions";
 import { clearUserBanCache } from "../../middleware/auth";
 import { getMatchingMetricsSnapshot } from "../../matchingMetrics";
+import { getStalledOnboardingUsers } from "../../repositories/onboardingTerminalRepo";
 import {
   countPendingRefunds,
   countPendingReports,
@@ -246,6 +247,27 @@ export function toAdminUserDto(
     profileCompleteness,
   };
 }
+
+/**
+ * Query contract for the 卡壳用户 support queue. `terminalStep` is restricted to
+ * the onboarding steps the repo can actually bucket; `discover` / `welcome-back`
+ * are post-onboarding surfaces and never terminal states for this queue.
+ */
+const stalledUsersQuerySchema = z.object({
+  days: z.coerce.number().int().min(1).max(365).default(30),
+  page: z.coerce.number().int().min(1).default(1),
+  limit: z.coerce.number().int().min(1).max(100).default(20),
+  terminalStep: z
+    .enum([
+      "login",
+      "personality-test",
+      "personality-test-results",
+      "essential-data",
+      "extended-data",
+      "profile-review",
+    ])
+    .optional(),
+});
 
 export function registerAdminUserRoutes(app: Express): void {
 
@@ -685,6 +707,38 @@ export function registerAdminUserRoutes(app: Express): void {
     } catch (error) {
       logger.error("Error fetching users", { error: String(error) });
       res.status(500).json({ message: "Failed to fetch users" });
+    }
+  });
+
+  /**
+   * GET /api/admin/users/stalled?days=30&page=1&limit=20&terminalStep=extended-data
+   *
+   * The support queue behind the terminal-step distribution: users whose last
+   * onboarding event in the window was a step they never completed. Only
+   * sessions that resolve to a users row appear here — an anonymous session has
+   * no openid, so there is nobody to call.
+   *
+   * Registered before `/api/admin/users/:id` on purpose: Express matches in
+   * registration order, and `stalled` would otherwise be read as a user id.
+   */
+  app.get("/api/admin/users/stalled", requireAdmin, async (req, res) => {
+    try {
+      const parsed = stalledUsersQuerySchema.safeParse(req.query);
+      if (!parsed.success) {
+        return res.status(400).json({ message: "Invalid query parameters" });
+      }
+
+      const { days, page, limit, terminalStep } = parsed.data;
+      const stalled = await getStalledOnboardingUsers({
+        days,
+        page,
+        limit,
+        ...(terminalStep ? { terminalStep } : {}),
+      });
+      res.json(stalled);
+    } catch (error) {
+      logger.error("Error fetching stalled onboarding users", { error: String(error) });
+      res.status(500).json({ message: "Failed to fetch stalled onboarding users" });
     }
   });
 

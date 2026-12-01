@@ -57,6 +57,10 @@ export {
   type OnboardingCommentaryReadStats,
   type OnboardingEmotionMetrics,
   type AdminOnboardingFunnelResponse,
+  type OnboardingTerminalStepBucket,
+  type AdminOnboardingTerminalStepsResponse,
+  type StalledOnboardingUser,
+  type AdminStalledUsersResponse,
 } from './api/onboardingFunnel.js'
 export {
   ContentFilterReviewStatuses,

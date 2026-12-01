@@ -6,6 +6,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { AlertCircle, Link2, Users, Flag, Heart } from "lucide-react";
+import TerminalStepDistribution from "@/components/admin/TerminalStepDistribution";
 
 const DAY_OPTIONS = [7, 30, 90] as const;
 
@@ -210,6 +211,16 @@ export default function OnboardingFunnelDashboard() {
           )}
         </CardContent>
       </Card>
+
+      {/* Terminal-step distribution: the funnel says how many entered each
+          step, this says how many sessions are still parked there. It reads
+          the same window control so the two cards can never disagree. */}
+      <TerminalStepDistribution
+        days={days}
+        fromDate={fromDate}
+        toDate={toDate}
+        rangeActive={rangeActive}
+      />
 
       {/* Emotion metrics (PR-2) */}
       <Card data-testid="card-emotion-metrics">

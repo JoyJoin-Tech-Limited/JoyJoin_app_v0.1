@@ -42,6 +42,9 @@ import { AdminUserStarRating } from "@/components/admin/AdminUserStarRating";
 import { AdminUserDetailSheet } from "./AdminUserDetailSheet";
 import { apiRequest, queryClient, resolveApiUrl } from "@/lib/queryClient";
 import { useAuth } from "@/hooks/auth/useAuth";
+import { Link } from "wouter";
+import { ONBOARDING_STEP_ORDER } from "@/lib/onboardingStepLabels";
+import StalledUsersTable from "@/pages/admin/StalledUsersTable";
 import { getCanonicalDisplayName, getGenderDisplay } from "@/lib/userFieldMappings";
 import { fmtDate } from "@/lib/dateUtils";
 import { useUrlFilters } from "@/lib/useUrlFilters";
@@ -75,12 +78,18 @@ const USER_FILTER_DEFAULTS: {
   archetype: string;
   maxCompleteness: string;
   page: string;
+  /** Terminal-step drill-down from the 数据洞察 distribution card. */
+  terminalStep: string;
+  /** Window for the 卡壳 queue; mirrors the funnel window by default. */
+  within: string;
 } = {
   status: "all",
   city: "",
   archetype: "",
   maxCompleteness: "",
   page: "1",
+  terminalStep: "",
+  within: "30",
 };
 
 type UserStatusFilter = "all" | "banned" | "stuck";
@@ -103,6 +112,8 @@ export default function AdminUsersPage() {
       status: USER_STATUS_VALUES,
       city: CURRENT_CITY_OPTIONS as readonly string[],
       maxCompleteness: ["35", "50", "75"],
+      terminalStep: ONBOARDING_STEP_ORDER,
+      within: ["7", "30", "90"],
     },
   });
 
@@ -110,6 +121,9 @@ export default function AdminUsersPage() {
   const cityFilter = filters.city;
   const archetypeFilter = filters.archetype;
   const maxCompleteness = filters.maxCompleteness;
+  const terminalStepFilter = filters.terminalStep;
+  const parsedWithin = Number.parseInt(filters.within, 10);
+  const withinDays = Number.isFinite(parsedWithin) && parsedWithin > 0 ? parsedWithin : 30;
   const parsedPage = Number.parseInt(filters.page, 10);
   const page = Number.isFinite(parsedPage) && parsedPage > 0 ? parsedPage : 1;
 
@@ -499,60 +513,26 @@ export default function AdminUsersPage() {
         )}
       </div>
 
-      {!isLoading && users.length > 0 && (
-        <Card className="mb-4" data-testid="card-onboarding-funnel">
-          <CardHeader className="pb-2">
-            <div className="flex items-baseline justify-between gap-2">
-              <CardTitle className="text-sm font-medium">Onboarding 漏斗</CardTitle>
-              {/* The list is paginated, so these bars are a page sample, not the
-                  population. Saying so out loud beats mixing denominators. */}
-              <span className="text-xs text-muted-foreground" data-testid="text-funnel-sample">
-                当前页样本 {users.length} 人 / 共 {total} 人
-              </span>
-            </div>
-          </CardHeader>
-          <CardContent>
-            {(() => {
-              const sampleSize = users.length;
-              const steps = [
-                { label: "注册开始", count: sampleSize, key: null },
-                { label: "完成注册", count: users.filter((u) => u.hasCompletedRegistration).length, key: "hasCompletedRegistration" },
-                { label: "性格测试", count: users.filter((u) => u.hasCompletedPersonalityTest).length, key: "hasCompletedPersonalityTest" },
-                { label: "兴趣选择", count: users.filter((u) => u.hasCompletedInterestsCarousel).length, key: "hasCompletedInterestsCarousel" },
-                { label: "资料回顾", count: users.filter((u) => u.hasSeenProfileReview).length, key: "hasSeenProfileReview" },
-              ];
-              const maxCount = Math.max(...steps.map((s) => s.count), 1);
-              return (
-                <div className="space-y-2">
-                  {steps.map((step, i) => {
-                    const widthPercent = Math.round((step.count / maxCount) * 100);
-                    const dropoff = i > 0 ? steps[i - 1].count - step.count : 0;
-                    return (
-                      <div key={step.label} className="flex items-center gap-3">
-                        <div className="w-20 text-xs text-muted-foreground text-right shrink-0">{step.label}</div>
-                        <div className="flex-1 h-6 bg-muted rounded overflow-hidden relative">
-                          <div
-                            className="h-full bg-primary/80 rounded transition-all"
-                            style={{ width: `${widthPercent}%` }}
-                          />
-                          <span className="absolute inset-0 flex items-center px-2 text-xs font-medium mix-blend-difference text-white">
-                            {step.count}
-                            {dropoff > 0 && i > 0 && (
-                              <span className="ml-1.5 text-[10px] opacity-70">↓{dropoff}</span>
-                            )}
-                          </span>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              );
-            })()}
-          </CardContent>
-        </Card>
-      )}
+      {/* The page-sample funnel used to sit here. It counted only the current
+          page while the total beside it counted the population, and the real
+          distribution now lives on 数据洞察 where the denominator can be whole. */}
+      <p className="mb-4 text-xs text-muted-foreground" data-testid="text-terminal-steps-link">
+        {authUser?.role === "super_admin" ? (
+          <Link href="/admin/insights?tab=funnel" className="text-primary hover:underline">
+            终端步骤分布见数据洞察
+          </Link>
+        ) : (
+          "终端步骤分布仅超级管理员可见"
+        )}
+      </p>
 
-      {isLoading ? (
+      {filterStatus === "stuck" ? (
+        <StalledUsersTable
+          days={withinDays}
+          terminalStep={terminalStepFilter || undefined}
+          onOpenUser={setSelectedUser}
+        />
+      ) : isLoading ? (
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
           {[1, 2, 3, 4, 5, 6].map((i) => (
             <Card key={i} className="animate-pulse">
