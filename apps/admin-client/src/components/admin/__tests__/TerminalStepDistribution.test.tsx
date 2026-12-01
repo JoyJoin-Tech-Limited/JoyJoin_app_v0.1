@@ -117,6 +117,20 @@ describe("TerminalStepDistribution", () => {
     expect(alert.textContent).toContain("不可触达");
   });
 
+  it("fetches the baseline window once and never re-requests it on re-render", async () => {
+    const { fetchMock } = renderCard();
+
+    await screen.findByTestId("alert-stitch-drop", undefined, { timeout: 10_000 });
+
+    // A relative window used to derive its span from Date.now(), so the query
+    // key moved on every render and the card refetched in a loop. Settling the
+    // count is what the alert depends on — not just that it appeared once.
+    const settled = fetchMock.mock.calls.length;
+    expect(settled).toBe(2);
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    expect(fetchMock.mock.calls.length).toBe(settled);
+  });
+
   it("stays quiet when the previous period has too few anonymous sessions", async () => {
     const { fetchMock } = renderCard({
       previous: { ...PREVIOUS, stitch: { anonymousSessions: 5, stitchedSessions: 5, stitchRate: 0.6 } },

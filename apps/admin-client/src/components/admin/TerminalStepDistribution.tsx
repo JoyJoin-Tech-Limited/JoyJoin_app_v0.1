@@ -13,6 +13,7 @@ import { resolveApiUrl } from "@/lib/queryClient";
 const MIN_SAMPLE = 20;
 /** A stitch-rate move smaller than this is noise, not a warning. */
 const STITCH_ALERT_POINTS = 2;
+const DAY_MS = 24 * 60 * 60 * 1000;
 
 const HATCH_STYLE: React.CSSProperties = {
   backgroundImage:
@@ -64,8 +65,11 @@ export default function TerminalStepDistribution({
   const previousQueryString = (() => {
     if (!since) return null;
     const from = new Date(since).getTime();
-    const to = until ? new Date(until).getTime() : Date.now();
-    const span = to - from;
+    // A relative window is exactly `days` long by definition, so the previous
+    // window ends where this one starts. `Date.now()` here made the query key
+    // move on every render: the clock advances, the key changes, the fetch
+    // restarts, and the drop alert flickers instead of settling.
+    const span = until ? new Date(until).getTime() - from : days * DAY_MS;
     if (!Number.isFinite(span) || span <= 0) return null;
     return `from=${new Date(from - span).toISOString()}&to=${since}`;
   })();
