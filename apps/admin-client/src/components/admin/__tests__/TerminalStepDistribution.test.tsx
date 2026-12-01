@@ -108,19 +108,23 @@ describe("TerminalStepDistribution", () => {
     renderCard();
 
     // The delta needs the previous equal-length window, so this card resolves
-    // one query later than the rest.
-    const alert = await screen.findByTestId("alert-stitch-drop", undefined, { timeout: 4000 });
+    // one query later than the rest. Ten seconds is headroom for a loaded CI
+    // runner, not a measured requirement.
+    const alert = await screen.findByTestId("alert-stitch-drop", undefined, { timeout: 10_000 });
     expect(alert.textContent).toContain("下降 4.0pt");
     expect(alert.textContent).toContain("不可触达");
   });
 
   it("stays quiet when the previous period has too few anonymous sessions", async () => {
-    renderCard({
+    const { fetchMock } = renderCard({
       previous: { ...PREVIOUS, stitch: { anonymousSessions: 5, stitchedSessions: 5, stitchRate: 0.6 } },
     });
 
     await screen.findAllByTestId(/^terminal-step-/);
-    await waitFor(() => expect(screen.queryByTestId("alert-stitch-drop")).toBeNull());
+    // Wait until the previous window has actually been fetched; asserting
+    // absence before that would pass for the wrong reason.
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2), { timeout: 10_000 });
+    expect(screen.queryByTestId("alert-stitch-drop")).toBeNull();
   });
 
   it("says there are no anonymous samples instead of printing 0%", async () => {

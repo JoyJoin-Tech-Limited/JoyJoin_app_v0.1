@@ -70,6 +70,13 @@ function resolveWindow(days: number, range?: TerminalStepRange) {
 
 function terminalCte(from: Date, to: Date | null): SQL {
   const upperBound = to ? sql`AND timestamp < ${to}` : sql``;
+  // sql.join, not a bare array: drizzle expands an array param element-wise,
+  // so `step = ANY(${[...]})` reaches Postgres as ANY($2, $3, …) and dies with
+  // 42809. Tests mock db.execute, so only a live run can catch this.
+  const stepList = sql.join(
+    ONBOARDING_STEPS.map((step) => sql`${step}`),
+    sql`, `
+  );
 
   return sql`
     windowed AS (
@@ -81,7 +88,7 @@ function terminalCte(from: Date, to: Date | null): SQL {
       SELECT session_id, step, MAX(timestamp) AS last_enter
       FROM windowed
       WHERE event_type IN ('step_enter', 'step_started')
-        AND step = ANY(${[...ONBOARDING_STEPS]})
+        AND step IN (${stepList})
       GROUP BY session_id, step
     ),
     completed AS (
@@ -205,7 +212,10 @@ export async function getOnboardingTerminalStepStats(
   const enteredResult = await db.execute(sql`
     WITH ${cte}
     SELECT
-      (SELECT COUNT(*) FROM entered) AS entered_sessions,
+      -- Sessions, not step-instances: the other two counters are session
+      -- counts, and betweenStepsSessions subtracts them. Counting rows here
+      -- made 5 sessions read as 16 and broke the reconciliation.
+      (SELECT COUNT(DISTINCT session_id) FROM entered) AS entered_sessions,
       (
         SELECT COUNT(DISTINCT c.session_id) FROM completed c
         WHERE c.step = 'profile-review'
@@ -259,6 +269,10 @@ export async function getStalledOnboardingUsers(params: {
   const cte = terminalCte(from, to);
   const stepFilter = terminalStep ?? null;
   const offset = (page - 1) * limit;
+  // Same grace as the distribution card: someone who entered the step minutes
+  // ago is 进行中, not a stalled lead. Without this the queue hands support a
+  // person who is still on the page.
+  const cutoff = new Date((to ?? new Date()).getTime() - IN_PROGRESS_GRACE_MS);
 
   const listResult = await db.execute(sql`
     WITH ${cte}
@@ -276,6 +290,7 @@ export async function getStalledOnboardingUsers(params: {
     JOIN identified i ON i.session_id = t.session_id
     JOIN users u ON u.id = i.user_id
     WHERE (${stepFilter}::text IS NULL OR t.step = ${stepFilter})
+      AND t.last_enter < ${cutoff}
     ORDER BY
       CASE
         WHEN t.step IN ('essential-data', 'extended-data') THEN 0
@@ -293,6 +308,7 @@ export async function getStalledOnboardingUsers(params: {
     JOIN identified i ON i.session_id = t.session_id
     JOIN users u ON u.id = i.user_id
     WHERE (${stepFilter}::text IS NULL OR t.step = ${stepFilter})
+      AND t.last_enter < ${cutoff}
   `);
 
   const overWindowResult = await db.execute(sql`

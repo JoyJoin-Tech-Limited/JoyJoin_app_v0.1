@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { AlertCircle, Link2, Users, Flag, Heart } from "lucide-react";
 import TerminalStepDistribution from "@/components/admin/TerminalStepDistribution";
+import { getOnboardingStepLabel } from "@/lib/onboardingStepLabels";
 
 const DAY_OPTIONS = [7, 30, 90] as const;
 
@@ -177,8 +178,7 @@ export default function OnboardingFunnelDashboard() {
                   <div key={step.step} className="space-y-1" data-testid={`funnel-step-${step.step}`}>
                     <div className="flex items-center justify-between text-sm">
                       <span className="font-medium">
-                        {step.stepIndex !== null ? `#${step.stepIndex} ` : ""}
-                        {step.step}
+                        {getOnboardingStepLabel(step.step)}
                       </span>
                       <span className="text-muted-foreground">
                         进入 {step.entered} · 完成 {step.completed} · 放弃 {step.abandoned}

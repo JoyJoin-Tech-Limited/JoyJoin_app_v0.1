@@ -502,6 +502,26 @@ export default function AdminUsersPage() {
                 </Select>
               </div>
 
+              {filterStatus === "stuck" && (
+                <div className="flex flex-col gap-1.5">
+                  <label className="text-xs text-muted-foreground">停在哪一步</label>
+                  <Select
+                    value={terminalStepFilter || ALL_FILTER_VALUE}
+                    onValueChange={(value) => setUserFilter("terminalStep", value === ALL_FILTER_VALUE ? "" : value)}
+                  >
+                    <SelectTrigger className="w-36" data-testid="select-terminal-step-filter">
+                      <SelectValue placeholder="全部停点" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value={ALL_FILTER_VALUE}>全部停点</SelectItem>
+                      {ONBOARDING_STEP_ORDER.map((step) => (
+                        <SelectItem key={step} value={step}>{getOnboardingStepLabel(step)}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              )}
+
               {hasActiveFilters && (
                 <Button variant="ghost" size="sm" onClick={clearFilters} data-testid="button-clear-filters">
                   <X className="h-4 w-4 mr-1" />
