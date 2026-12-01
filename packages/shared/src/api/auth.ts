@@ -45,6 +45,12 @@ export interface AuthUserResponse extends SanitizedAuthUser {
   profileEssentialComplete: boolean
   profileExtendedComplete: boolean
   activeAssessmentSessionId: string | null
+  /**
+   * Persisted ACOEXP trait scores (0–100, letter keys) from the newest role
+   * result. Sent on the auth payload so a results-page revisit can rebuild the
+   * scorecard without an assessment-session round-trip.
+   */
+  traitScores?: Record<string, number>
   paymentsEnabled: boolean
   birthYear?: number | string | null
   age?: number | string | null

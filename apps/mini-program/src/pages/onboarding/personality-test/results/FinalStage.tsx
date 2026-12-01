@@ -430,10 +430,16 @@ export default function FinalStage({
     })
   }, [topMatches, chemistryTierColors])
 
-  // Identify the dominant trait for the "你最强" highlight in the trait list.
-  const topTraitKey = useMemo(() => {
-    if (!traitEntries.length) return null
-    return traitEntries.reduce((best, t) => (t.value > best.value ? t : best), traitEntries[0]).key
+  // Identify the dominant trait for the score cover's accent dot. Ties are
+  // real — two dimensions can land on the same score — so every joint maximum
+  // is marked rather than letting array order pick a winner.
+  const topTraitKeys = useMemo(() => {
+    if (!traitEntries.length) return new Set<string>()
+    const peak = Math.max(...traitEntries.map((trait) => trait.value))
+    const leaders = traitEntries.filter((trait) => trait.value === peak)
+    // Six identical values mean there is no standout at all; mark none.
+    if (leaders.length === traitEntries.length) return new Set<string>()
+    return new Set(leaders.map((trait) => trait.key))
   }, [traitEntries])
 
   // Compose the pull-quote body: whyThisFits + blendLine, merged to reduce
@@ -934,6 +940,60 @@ export default function FinalStage({
               aria-hidden='true'
             />
 
+            {/* Fixed cover — identity and the six-dimension shape stay on
+                screen while the reading scrolls. The scorecard used to live
+                inside the ScrollView, so it left the viewport the moment the
+                reader began reading and looked like it had gone missing
+                (2026-12-01 report). */}
+            <View className='personality-results__detail-cover'>
+              <View className='personality-results__detail-cover-head'>
+                <Text className='personality-results__detail-eyebrow'>气场精读</Text>
+                <Text className='personality-results__detail-title'>{displayArchetypeName}</Text>
+                {/* The grid shows six numbers and no unit; without this the
+                    reader has to guess what 59 means (2026-12-01 review). */}
+                <Text className='personality-results__detail-cover-scale'>最强项带圆点 · 满分 100</Text>
+              </View>
+              {traitEntries.length > 0 && (
+                <View className='personality-results__detail-cover-traits'>
+                  {traitEntries.map((trait) => {
+                    const isTop = topTraitKeys.has(trait.key)
+                    return (
+                      <View
+                        key={trait.key}
+                        className='personality-results__detail-cover-trait'
+                      >
+                        <View className='personality-results__detail-cover-trait-head'>
+                          <View className='personality-results__detail-cover-trait-label-wrap'>
+                            {/* The gutter is reserved on every cell so the
+                                strongest row never shifts its label left edge;
+                                the dot itself is the single "strongest" mark. */}
+                            <View
+                              className='personality-results__detail-cover-trait-dot'
+                              style={{ background: isTop ? deepAccent : 'transparent' }}
+                              aria-hidden='true'
+                            />
+                            <Text className='personality-results__detail-cover-trait-label'>{trait.label}</Text>
+                          </View>
+                          <Text className='personality-results__detail-cover-trait-value'>
+                            {trait.value}
+                          </Text>
+                        </View>
+                        <View className='personality-results__detail-cover-trait-track'>
+                          <View
+                            className='personality-results__detail-cover-trait-fill'
+                            style={{
+                              width: `${trait.value}%`,
+                              background: visual.accent,
+                            }}
+                          />
+                        </View>
+                      </View>
+                    )
+                  })}
+                </View>
+              )}
+            </View>
+
             <View className='personality-results__detail-scroll-wrap'>
               <ScrollView
                 className='personality-results__detail-scroll'
@@ -944,98 +1004,18 @@ export default function FinalStage({
                     the top breathing room lives on this inner wrapper — the
                     first mascot line never touches the sheet's rounded edge. */}
                 <View className='personality-results__detail-scroll-inner'>
-                  {/* ── Sheet head — an editorial page head on one left axis.
-                      The eyebrow names what the reader is looking at, the
-                      title is the answer, the subtitle is the one-line gloss;
-                      the hairline closes the head so the reading below starts
-                      on a clean edge. ── */}
-                  <View className='personality-results__detail-header'>
-                    <View className='personality-results__detail-header-top'>
-                      <Text className='personality-results__detail-eyebrow'>气场精读</Text>
-                      <Text className='personality-results__detail-title'>{displayArchetypeName}</Text>
-                    </View>
-                    <Text className='personality-results__detail-subtitle'>{visual.tagline || visual.description}</Text>
-                  </View>
 
-                  {/* ── 氛围画像 — the six-dimension scorecard opens the report.
-                      Data before prose: the reader sees the shape of themselves
-                      first, then reads why it runs that way. ── */}
-                  {traitEntries.length > 0 && (
-                    <View className='personality-results__detail-section personality-results__detail-section--scores'>
-                      <View className='personality-results__detail-section-head'>
-                        <Text className='personality-results__detail-section-label'>氛围画像</Text>
-                        <Text className='personality-results__detail-section-hint'>六项同时存在，只有强弱差别</Text>
-                      </View>
-                      <View className='personality-results__trait-list'>
-                        {traitEntries.map((trait) => {
-                          const isTop = trait.key === topTraitKey
-                          return (
-                            <View
-                              key={trait.key}
-                              className={`personality-results__trait-row ${isTop ? 'personality-results__trait-row--top' : ''}`}
-                            >
-                              <View className='personality-results__trait-header'>
-                                <View className='personality-results__trait-label-wrap'>
-                                  <Text className='personality-results__trait-label'>{trait.label}</Text>
-                                  {isTop && (
-                                    <View
-                                      className='personality-results__trait-top-badge'
-                                      style={{ background: visual.accentSoft, color: deepAccent }}
-                                    >
-                                      <Text className='personality-results__trait-top-badge-text'>你最强</Text>
-                                    </View>
-                                  )}
-                                </View>
-                                <Text className='personality-results__trait-value'>
-                                  {trait.value}
-                                </Text>
-                              </View>
-                              <View className='personality-results__trait-track'>
-                                {Array.from({ length: 10 }, (_, i) => {
-                                  // Partial fill so the bar equals the number:
-                                  // floor(value/10) made 39 render as 30 next to
-                                  // a numeral that said 39 (2026-11-30 truth pass).
-                                  const segmentFill = Math.min(100, Math.max(0, (trait.value - i * 10) * 10))
-                                  const filledCount = Math.ceil(trait.value / 10)
-                                  const isLastFilled = i === filledCount - 1
-                                  return (
-                                    <View key={i} className='personality-results__trait-segment'>
-                                      <View
-                                        className='personality-results__trait-segment-fill'
-                                        style={{
-                                          width: `${segmentFill}%`,
-                                          background: visual.accent,
-                                          boxShadow: isTop && isLastFilled ? `0 0 8rpx ${visual.accentGlow}` : undefined,
-                                        }}
-                                      />
-                                    </View>
-                                  )
-                                })}
-                              </View>
-                            </View>
-                          )
-                        })}
-                      </View>
-                    </View>
-                  )}
+                  {/* ── 悦仔的完整解读 — one verdict, then numbered highlights.
+                      The lead states the verdict; every following beat becomes
+                      an indexed highlight row with its own hairline and room to
+                      breathe — an executive summary, not five identical
+                      paragraphs (2026-12-01 reading pass).
 
-                  {/* ── 悦仔的完整解读 — one reading page, signed by Xiaoyue.
-                      Six beats: the verdict (「你是那种…的人」), what others
-                      pick up first, why this person runs that way, what it
-                      costs them, and which relationship condition makes it
-                      work. Verdict first, reasoning after — the reader needs
-                      to recognise themselves before the explanation earns it.
-
-                      All six beats render (2026-11-30): the full reading is a
-                      few hundred characters, so a fold control that hid two of
-                      them cost a decision and saved nothing. The sheet scrolls.
-
-                      Layout history: the 200rpx avatar used to sit in the left
-                      column and cost 216rpx of measure — ~14 chars per line,
-                      which forced every beat to fold two or three extra times.
-                      It now signs the piece as a 56rpx masthead, so each line
-                      gets the full measure and the reading gets ~35% shorter
-                      without losing a word. ── */}
+                      All beats render: the full reading is a few hundred
+                      characters, so a fold control saved nothing. The sheet
+                      scrolls. The avatar signs the piece as a 56rpx masthead,
+                      which buys ~35% more measure per line than the old
+                      200rpx left column. ── */}
                   {readingBeats.length > 0 && (
                     <View
                       className={`personality-results__detail-reading ${detailDeferEntrance ? 'personality-results__detail-reading--deferred' : ''}`}
@@ -1057,25 +1037,46 @@ export default function FinalStage({
                         />
                       </View>
 
-                      <View
-                        className='personality-results__detail-reading-body'
-                        style={{ borderLeftColor: visual.accentBorder }}
-                      >
-                        <Text
-                          className='personality-results__detail-reading-lead'
-                        >
-                          {readingBeats[0]}
-                        </Text>
-                        {readingBeats.slice(1).map((beat, index) => (
+                      <Text className='personality-results__detail-reading-lead'>
+                        {readingBeats[0]}
+                      </Text>
+                      {readingBeats.length >= 3 ? (
+                        <>
+                          <View className='personality-results__detail-reading-points-head'>
+                            <Text className='personality-results__detail-reading-points-label'>精读要点</Text>
+                          </View>
+                          <View className='personality-results__detail-reading-points'>
+                            {readingBeats.slice(1).map((beat, index) => (
+                              <View
+                                key={`reading-beat-${index}`}
+                                className='personality-results__detail-reading-point'
+                              >
+                                <Text className='personality-results__detail-reading-point-index'>
+                                  {String(index + 1).padStart(2, '0')}
+                                </Text>
+                                <Text className='personality-results__detail-reading-point-text'>{beat}</Text>
+                              </View>
+                            ))}
+                          </View>
+                        </>
+                      ) : (
+                        readingBeats.slice(1).map((beat, index) => (
                           <Text
                             key={`reading-beat-${index}`}
                             className='personality-results__detail-reading-beat'
                           >
                             {beat}
                           </Text>
-                        ))}
-                      </View>
+                        ))
+                      )}
                     </View>
+                  )}
+                  {readingBeats.length === 0 && (
+                    <Text className='personality-results__detail-reading-empty'>
+                      {isLoadingAnalysis
+                        ? '悦仔正在整理你的这份解读…'
+                        : '这次的解读还没生成，先看六维和默契搭档。'}
+                    </Text>
                   )}
 
               {/* ── 为什么是你 — the quiet lift that closes the reading.
@@ -1123,7 +1124,7 @@ export default function FinalStage({
               {/* ── 默契搭档 — horizontal scroll of mini partner cards ── */}
               {partnerData.length > 0 && (
                 <View className='personality-results__detail-section'>
-                  <View className='personality-results__detail-section-head personality-results__detail-section-head--solo'>
+                  <View className='personality-results__detail-section-head'>
                     <Text className='personality-results__detail-section-label'>默契搭档</Text>
                   </View>
                   <ScrollView

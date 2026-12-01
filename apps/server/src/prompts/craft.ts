@@ -15,7 +15,7 @@
  *   Cache keys that include craft version will auto-invalidate.
  */
 
-export const XIAOYUE_CRAFT_PROMPT_VERSION = 'xiaoyue-craft-v3';
+export const XIAOYUE_CRAFT_PROMPT_VERSION = 'xiaoyue-craft-v4';
 
 /**
  * Axiom 7 has two landing shapes, decided by the writing context:

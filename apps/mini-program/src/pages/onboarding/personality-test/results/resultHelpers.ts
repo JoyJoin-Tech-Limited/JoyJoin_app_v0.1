@@ -279,14 +279,30 @@ export function resolveResultErrorMessage(error: unknown): string {
   return getErrorMessage('sync-failed')
 }
 
+const traitKeyAliases: Record<string, readonly string[]> = {
+  A: ['A', 'affinity'],
+  O: ['O', 'openness'],
+  C: ['C', 'conscientiousness'],
+  E: ['E', 'emotionalStability'],
+  X: ['X', 'extraversion'],
+  P: ['P', 'positivity'],
+}
+
 export function getTraitEntries(
   result: AnonymousAssessmentResult | null | undefined,
 ): Array<{ key: string; label: string; value: number }> {
   const traitScores = result?.traitScores ?? {}
 
   return TRAIT_LABELS.flatMap(({ key, label }) => {
-    const rawValue = traitScores[key]
-    if (typeof rawValue !== 'number' || !Number.isFinite(rawValue)) return []
+    // The V4 results payload ships long-form keys (`affinity`, `openness`, …)
+    // while older payloads and the assessment session use ACOEXP letters.
+    // They are the same six numbers; read either, or the whole scorecard
+    // silently disappears (2026-12-01).
+    const rawValue = (traitKeyAliases[key] ?? [key])
+      .map((alias) => traitScores[alias])
+      .find((value): value is number => typeof value === 'number' && Number.isFinite(value))
+
+    if (typeof rawValue !== 'number') return []
 
     return [{
       key,

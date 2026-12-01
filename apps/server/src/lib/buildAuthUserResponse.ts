@@ -76,10 +76,36 @@ export async function buildAuthUserResponse(userId: string): Promise<AuthUserRes
   };
 
   let xiaoyueAnalysis: NonNullable<AuthUserResponse['xiaoyueAnalysis']> | null = null;
+  // The results sheet rebuilds its six-dimension cover from this payload. The
+  // V4 result endpoint only carries traitScores while the session is fresh, so
+  // a returning user (auth hydration only) would otherwise render an empty
+  // cover. Deliver the persisted role result with the auth user instead.
+  let persistedTraitScores: Record<string, number> | undefined;
   if (user.primaryArchetype) {
     try {
       const roleResult = await storage.getRoleResult(userId);
       if (roleResult) {
+        // Legacy rows (testVersion 1) store the 0-10 scale; V2+ already stores
+        // 0-100. Normalize here so both shapes reach the client identically.
+        const normalizeTrait = (value: number | null | undefined): number | null => {
+          if (typeof value !== 'number' || !Number.isFinite(value)) return null;
+          const scaled = roleResult.testVersion === 1 ? value * 10 : value;
+          return Math.max(0, Math.min(100, Math.round(scaled)));
+        };
+        const deliveredTraits: Record<string, number | null> = {
+          A: normalizeTrait(roleResult.affinityScore),
+          O: normalizeTrait(roleResult.opennessScore),
+          C: normalizeTrait(roleResult.conscientiousnessScore),
+          E: normalizeTrait(roleResult.emotionalStabilityScore),
+          X: normalizeTrait(roleResult.extraversionScore),
+          P: normalizeTrait(roleResult.positivityScore),
+        };
+        const complete = Object.entries(deliveredTraits).every(([, value]) => value !== null);
+        if (complete) {
+          persistedTraitScores = Object.fromEntries(
+            Object.entries(deliveredTraits).map(([key, value]) => [key, value as number]),
+          );
+        }
         const analysisInput: ArchetypeAnalysisInput = {
           archetype: user.primaryArchetype,
           secondaryArchetype: user.secondaryArchetype ?? null,
@@ -310,6 +336,7 @@ const [
     mascotBackstory: mascotConfig.backstory,
     tierDisplayFlags,
     xiaoyueAnalysis,
+    traitScores: persistedTraitScores,
     restartsRemaining: Math.max(0, 5 - (user.onboardingRestartCount ?? 0)),
     features: {
       restartOnboarding,

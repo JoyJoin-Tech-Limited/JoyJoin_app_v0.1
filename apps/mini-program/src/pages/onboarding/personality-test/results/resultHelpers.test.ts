@@ -122,6 +122,28 @@ describe('personality result data truthfulness', () => {
     expect(getTraitEntries(undefined)).toEqual([])
   })
 
+  it('reads long-form V4 trait keys so the scorecard cannot vanish', () => {
+    const result = {
+      traitScores: {
+        affinity: 59,
+        openness: 44,
+        conscientiousness: 46,
+        emotionalStability: 52,
+        extraversion: 38,
+        positivity: 59,
+      },
+    } as unknown as Parameters<typeof getTraitEntries>[0]
+
+    expect(getTraitEntries(result)).toEqual([
+      { key: 'A', label: '亲和力', value: 59 },
+      { key: 'O', label: '开放性', value: 44 },
+      { key: 'C', label: '责任心', value: 46 },
+      { key: 'E', label: '稳定感', value: 52 },
+      { key: 'X', label: '外向度', value: 38 },
+      { key: 'P', label: '快乐值', value: 59 },
+    ])
+  })
+
   it('keeps a genuine numeric zero while omitting malformed sibling traits', () => {
     const result = {
       traitScores: {

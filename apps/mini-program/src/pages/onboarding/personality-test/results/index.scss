@@ -1762,81 +1762,6 @@ $color-skill-cool: #7c3aed;
     color: $color-text-tertiary-on-light;
   }
 
-  &__trait-list {
-    display: flex;
-    flex-direction: column;
-    gap: $spacing-sm;
-  }
-
-  &__trait-row {
-    display: flex;
-    flex-direction: column;
-    gap: $spacing-xs;
-  }
-
-  &__trait-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12rpx;
-  }
-
-  &__trait-label-wrap {
-    display: flex;
-    align-items: center;
-    gap: 10rpx;
-    min-width: 0;
-  }
-
-  &__trait-label {
-    font-size: $font-size-xs;
-    color: $color-text-primary;
-  }
-
-  &__trait-top-badge {
-    flex-shrink: 0;
-    padding: 4rpx 12rpx;
-    border-radius: 999rpx;
-  }
-
-  &__trait-top-badge-text {
-    font-size: $font-size-xs;
-    font-weight: $font-weight-bold;
-  }
-
-  &__trait-value {
-    font-size: $font-size-base;
-    font-weight: $font-weight-bold;
-    color: $color-primary-dark;
-    font-family: $font-en-brand, system-ui, sans-serif;
-  }
-
-  &__trait-track {
-    width: 100%;
-    // 12rpx keeps six rows inside one screen without turning the bars into
-    // hairlines. All six rows share one height now: a 2rpx bump on the top
-    // track was invisible and double-counted the emphasis (2026-11-30).
-    height: 12rpx;
-    border-radius: 4rpx;
-    background: rgba($color-primary, 0.06);
-    display: flex;
-    gap: 3rpx;
-    padding: 2rpx;
-  }
-
-  &__trait-segment {
-    flex: 1;
-    height: 100%;
-    border-radius: 2rpx;
-    overflow: hidden;
-    background: rgba($color-primary, 0.12);
-  }
-
-  &__trait-segment-fill {
-    height: 100%;
-    border-radius: inherit;
-    transform-origin: left center;
-  }
 
   &__pokemon-card--tilt {
     transition: transform 0.15s ease-out;
@@ -2120,20 +2045,97 @@ $color-skill-cool: #7c3aed;
     margin: 16rpx auto 8rpx;
   }
 
-  &__detail-header {
-    // Left axis, like a printed page. Centring the head above a left-aligned
-    // body gave the sheet four competing left edges (centred subtitle, label,
-    // bubble, report chip) — the eye never found a starting point.
+  &__detail-cover {
+    // Outside the ScrollView: identity and the six-dimension shape must stay
+    // on screen while the reading moves. When the scorecard sat in the scroll
+    // content it left the viewport immediately and looked missing
+    // (2026-12-01 report).
+    flex-shrink: 0;
     text-align: left;
-    margin-bottom: $spacing-md;
+    padding-bottom: $spacing-md;
   }
 
-  &__detail-header-top {
+  &__detail-cover-head {
     display: flex;
     align-items: center;
     flex-wrap: wrap;
     gap: $spacing-sm;
-    margin-bottom: 12rpx;
+  }
+
+  &__detail-cover-scale {
+    // Answers "59 out of what?" without adding a paragraph: the six numbers
+    // are the only data on this sheet and they carried no unit (2026-12-01).
+    margin-left: auto;
+    font-size: $font-size-xs;
+    line-height: 1.4;
+    color: $color-text-secondary-on-light;
+  }
+
+  &__detail-cover-traits {
+    display: flex;
+    flex-wrap: wrap;
+    gap: $spacing-sm;
+    margin-top: $spacing-md;
+  }
+
+  &__detail-cover-trait {
+    // Three per row, two rows: the shape reads at a glance without a 300rpx
+    // block pushing the reading below the fold.
+    width: calc((100% - #{$spacing-sm} * 2) / 3);
+    display: flex;
+    flex-direction: column;
+    gap: $spacing-xs;
+  }
+
+  &__detail-cover-trait-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: $spacing-xs;
+  }
+
+  &__detail-cover-trait-label-wrap {
+    display: flex;
+    align-items: center;
+    gap: $spacing-xs;
+    min-width: 0;
+  }
+
+  &__detail-cover-trait-dot {
+    // Rendered on all six cells (transparent when not the peak) so the dot
+    // gutter is identical everywhere and the strongest label never shifts.
+    flex: 0 0 auto;
+    width: 8rpx;
+    height: 8rpx;
+    border-radius: 50%;
+  }
+
+  &__detail-cover-trait-label {
+    font-size: $font-size-xs;
+    line-height: 1.4;
+    color: $color-text-secondary-on-light;
+  }
+
+  &__detail-cover-trait-value {
+    flex: 0 0 auto;
+    font-size: $font-size-xs;
+    font-weight: $font-weight-bold;
+    line-height: 1.4;
+    color: $color-text-primary;
+    font-family: $font-en-brand, system-ui, sans-serif;
+  }
+
+  &__detail-cover-trait-track {
+    width: 100%;
+    height: 4rpx;
+    border-radius: 2rpx;
+    background: rgba($color-primary, 0.08);
+    overflow: hidden;
+  }
+
+  &__detail-cover-trait-fill {
+    height: 100%;
+    border-radius: inherit;
   }
 
   &__detail-eyebrow {
@@ -2153,16 +2155,6 @@ $color-skill-cool: #7c3aed;
     color: $color-text-primary;
     line-height: 1.15;
     font-family: $font-cn-display, PingFang SC, -apple-system, sans-serif;
-  }
-
-  &__detail-subtitle {
-    display: block;
-    font-size: $font-size-base;
-    line-height: 1.7;
-    color: $color-text-secondary-on-light;
-    // CJK wraps by default. `keep-all` refuses to break between Han glyphs,
-    // which pushed long subtitles into one clipped line (2026-11-30).
-    word-break: normal;
   }
 
   // ── The reading page (悦仔的完整解读) ──
@@ -2225,7 +2217,7 @@ $color-skill-cool: #7c3aed;
   &__detail-reading-rule {
     flex: 1;
     height: 1rpx;
-    background: rgba($color-text-primary, 0.1);
+    background: rgba($color-text-primary, 0.08);
   }
 
   &__detail-reading-time {
@@ -2235,23 +2227,11 @@ $color-skill-cool: #7c3aed;
     color: $color-text-tertiary-on-light;
   }
 
-  &__detail-reading-body {
-    display: flex;
-    flex-direction: column;
-    // The rail is decorative, so compensate its width with an equal negative
-    // margin: lead and body text stay on the 40rpx container edge instead of
-    // inheriting a 2rpx indent from the chrome.
-    margin-left: calc(-#{$spacing-md} - 2rpx);
-    padding-left: $spacing-md;
-    border-left: 2rpx solid transparent;
-  }
-
   &__detail-reading-lead {
     display: block;
     font-family: $font-cn-display, PingFang SC, -apple-system, sans-serif;
-    // One fixed display size. The old 36→32 branch keyed hierarchy to how
-    // verbose the model happened to be, and the compact state landed on the
-    // insight card's exact size 40rpx below (2026-11-30 type pass).
+    // One fixed display size: hierarchy must not depend on how verbose the
+    // model happened to be (2026-11-30 type pass).
     font-size: $font-size-md;
     font-weight: 600;
     line-height: 1.55;
@@ -2259,21 +2239,85 @@ $color-skill-cool: #7c3aed;
     margin-bottom: $spacing-md;
   }
 
+  // 1–2 beats have no highlights to number; they read as plain paragraphs.
   &__detail-reading-beat {
     display: block;
     font-size: $font-size-base;
-    // 1.72 reads as continuous prose without stacking a card per sentence;
-    // 16rpx between beats is half a line — enough to breathe, not enough to
-    // break the through-line (2026-11-30 density pass).
     line-height: 1.72;
     color: $color-text-secondary-on-light;
-    // Never `keep-all` here: Han glyphs then refuse to break, so the line
-    // overflows and the sheet's overflow:hidden clips it mid-glyph.
     word-break: normal;
 
     & + & {
       margin-top: $spacing-sm;
     }
+  }
+
+  // The reading can be absent (still generating, or the provider failed).
+  // Leaving the sheet silent made the cover look like the whole report.
+  &__detail-reading-empty {
+    display: block;
+    margin-bottom: $spacing-lg;
+    font-size: $font-size-base;
+    line-height: 1.72;
+    color: $color-text-secondary-on-light;
+    word-break: normal;
+  }
+
+  &__detail-reading-points {
+    display: flex;
+    flex-direction: column;
+  }
+
+  &__detail-reading-points-head {
+    display: flex;
+    align-items: center;
+    gap: $spacing-sm;
+    margin-bottom: $spacing-xs;
+    padding-bottom: $spacing-sm;
+    border-bottom: 1rpx solid rgba($color-text-primary, 0.08);
+  }
+
+  &__detail-reading-points-label {
+    font-size: $font-size-xs;
+    font-weight: $font-weight-bold;
+    color: $color-primary-dark;
+    letter-spacing: 2rpx;
+  }
+
+  &__detail-reading-point {
+    display: flex;
+    // Baseline alignment keeps the numeral on the paragraph's first baseline;
+    // a unitless line-height resolved against 22rpx instead of 28rpx and rode
+    // ~7rpx high (2026-12-01 design review).
+    align-items: baseline;
+    gap: $spacing-sm;
+    padding: $spacing-md 0;
+
+    // One hairline weight per surface — 0.06 was invisible on the cream sheet,
+    // so the grouping it existed for never read.
+    & + & {
+      border-top: 1rpx solid rgba($color-text-primary, 0.08);
+    }
+  }
+
+  &__detail-reading-point-index {
+    flex: 0 0 48rpx;
+    font-family: $font-en-brand, system-ui, sans-serif;
+    font-size: $font-size-xs;
+    font-weight: $font-weight-bold;
+    // Quiet structure, not emphasis: the archetype hue belongs to the cover
+    // chart, and the reading should have one accent zone (why-you card).
+    color: $color-text-secondary-on-light;
+    line-height: 1;
+  }
+
+  &__detail-reading-point-text {
+    flex: 1;
+    min-width: 0;
+    font-size: $font-size-base;
+    line-height: 1.72;
+    color: $color-text-secondary-on-light;
+    word-break: normal;
   }
 
   // ── The quiet lift that closes the reading (为什么是你) ──
@@ -2364,13 +2408,6 @@ $color-skill-cool: #7c3aed;
 
   &__detail-section {
     margin-bottom: $spacing-md;
-
-    // The scorecard opens the report; a full step of air separates the data
-    // from the prose that follows.
-    &--scores {
-      // Data → prose is a chapter break, not another item in the list.
-      margin-bottom: 64rpx;
-    }
   }
 
   &__detail-section-label {
@@ -2508,7 +2545,7 @@ $color-skill-cool: #7c3aed;
     justify-content: space-between;
     gap: $spacing-sm;
     padding-top: $spacing-md;
-    border-top: 1rpx solid rgba($color-text-primary, 0.1);
+    border-top: 1rpx solid rgba($color-text-primary, 0.08);
     @include safe-area-bottom-padding(padding-bottom, $spacing-md);
   }
 

@@ -742,7 +742,7 @@ ${traitSummary}
 
 六拍参考（这是这段文字要承载的事实，用你的话把它们缝起来，不必逐句照抄；顺序不能变）：
 ① 定调，第一句就要把结论给出来：${snapshot.verdictLine}
-② 为什么叫这个名字（先说来历，再说它指向哪一类行为；名字是个把手，不是原因，不要写成「因为是 X 型所以你…」）：${snapshot.archetypeNoteLine || '（这次是混合原型，没有单独的名字，跳过这一拍）'}
+② 为什么叫这个名字（先说来历，再说它指向哪一类行为；名字是个把手，不是原因，不要写成「因为是 X 型所以你…」）：${snapshot.archetypeNoteLine || '你身上同时有两三种气质，遇到不同的人会露出不同的一面。只写这个事实落在哪一次具体相处上。'}
 ③ 别人先感知到你什么：${snapshot.sceneLens}
 ④ 你为什么会长成这样：${snapshot.mechanismLine}
 ⑤ 代价，或别人容易误读你的地方：${snapshot.misreadLine}
@@ -785,7 +785,8 @@ ${traitSummary}
 6. analysis 结尾落在关系条件上（什么样的关系、什么样的相处才让它成立），不要落到下一步动作，不要给建议
 7. expressionTags 要像人会拿去发内容平台的标签，不要写“人格分析”“MBTI感”这种空词
 8. shareVariants 三句不能互相重复，要明显对应“自我介绍 / 朋友互动 / 轻邀约”三种传播场景
-9. 不出现这些词：社交、局、进局、活动、破冰、下次、第一轮、开场。也不要“但是/不过/然而”接否定，需要转折时用“只是”`;
+9. 不出现这些词：社交、局、进局、活动、破冰、下次、第一轮、开场。也不要“但是/不过/然而”接否定，需要转折时用“只是”
+10. 只写读者能直接读到的人和事。不要出现“这一拍”“跳过”“混合原型”“没有单独的名字”“创作备注”这类写作过程说明，也不要解释你为什么这样写、为什么这里不展开`;
 }
 
 function extractJsonPayload(content: string): string {
@@ -858,6 +859,61 @@ function buildFallbackAnalysisPayload(input: ArchetypeAnalysisInput): Omit<Xiaoy
   };
 }
 
+// The model occasionally echoes a parenthetical writing note into `analysis`
+// (for blends it used to read 「（这一拍跳过，因为你是混合原型…）」) because the
+// six-beat reference carried one. A reader must never see the workshop, so such
+// asides are removed before the payload leaves this module.
+const STAGE_DIRECTION_TOKENS = /跳过|这一拍|混合原型|单独的名字|创作备注|此处略|占位|不展开|这一层|写成一句|不要解释/;
+
+function tidyAsideResidue(line: string): string {
+  return line
+    // An aside between two clauses leaves a doubled separator.
+    .replace(/([，、；：])\s*(?:[，、；：])+/g, '$1')
+    // An aside at the head or tail leaves a dangling separator.
+    .replace(/^[，、；：,;:]+\s*/, '')
+    .replace(/[，、；：]+\s*。/, '。')
+    .replace(/。\s*[，、；：]+/, '。')
+    .replace(/[（(]\s*[）)]/g, '')
+    .trim()
+}
+
+function stripStageDirections(analysis: string): string {
+  const kept: string[] = [];
+
+  for (const rawLine of analysis.split(/\r?\n/)) {
+    let line = rawLine.trim();
+    if (!line) continue;
+
+    // A line that is nothing but an aside is a note to the writer, not copy.
+    // startsWith/endsWith rather than a regex so nested brackets still match.
+    const isWholeAside =
+      (line.startsWith('（') && line.endsWith('）')) ||
+      (line.startsWith('(') && line.endsWith(')'));
+    if (isWholeAside && STAGE_DIRECTION_TOKENS.test(line)) continue;
+
+    // Inside a real sentence, drop only the offending aside. Nested brackets
+    // fall through to the token sweep below.
+    line = tidyAsideResidue(
+      line.replace(
+        /[（(][^（）()]*[）)]/g,
+        (aside) => (STAGE_DIRECTION_TOKENS.test(aside) ? '' : aside)
+      )
+    );
+
+    // Whatever survived still carries the workshop. A sentence is not worth
+    // salvaging if it means shipping stage language.
+    if (STAGE_DIRECTION_TOKENS.test(line)) continue;
+
+    // Removing an aside can leave a bare 「。」 behind — punctuation is not a
+    // reading beat.
+    if (!/[\u4e00-\u9fffA-Za-z0-9]/.test(line)) continue;
+
+    kept.push(line);
+  }
+
+  return kept.join('\n');
+}
+
 export function parseAnalysisResponse(
   content: string,
   input: ArchetypeAnalysisInput
@@ -872,8 +928,17 @@ export function parseAnalysisResponse(
       return fallback;
     }
 
+    const cleanedAnalysis = stripStageDirections(result.data.analysis);
+
+    // If stripping removed most of the body, the model wrote notes instead of a
+    // reading; the curated fallback is the better payload.
+    if (cleanedAnalysis.length < ANALYSIS_MIN_LENGTH) {
+      return fallback;
+    }
+
     return {
       ...result.data,
+      analysis: cleanedAnalysis,
       stateLabel: deriveSocialSnapshot(input).stateLabel,
       meta: buildLiveAIMeta('deepseek', XIAOYUE_CRAFT_PROMPT_VERSION),
     };

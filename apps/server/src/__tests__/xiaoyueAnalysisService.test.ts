@@ -52,6 +52,97 @@ describe('xiaoyueAnalysisService', () => {
     expect(parsed.shareVariants.socialInvite).toContain('轻松热场局');
   });
 
+  it('drops writing notes that leak into the reading', () => {
+    const parsed = parseAnalysisResponse(
+      JSON.stringify({
+        headline: '你不是慢，你是在等一个对的人',
+        analysis: [
+          '你是那种越坐越稳的人。',
+          '（这一拍跳过，因为你是混合原型，没有单独的名字可讲。）',
+          '别人先记住的是你的分寸感。',
+          '你习惯先看清谁值得接话，再决定把节奏交出去。',
+          '代价是，别人有时会以为你慢热。',
+          '能留住你的关系，几乎都跨过了第一次。',
+        ].join('\n'),
+        socialRole: '你更像那个让话题落地的人。',
+        bestScene: '更适合人少一点、能聊深的场合。',
+        microAction: '有人愿意多问一句时，你这套节奏最顺。',
+        shareLine: '我是那种越坐越稳的人。',
+        whyThisFits: '这次更偏这一边，是因为你的分寸感先于热闹出现，别人往往先感到你稳，再慢慢发现你也会松下来。',
+        blendLine: '你身上同时有稳和松两面，遇到不同的人会露出不同的一面。',
+        expressionTags: ['慢热但后劲足', '相处越久越舒服', '树洞型陪伴'],
+        shareVariants: {
+          selfIntro: '我是那种越坐越稳的人。',
+          friendCallout: '认识我的人会懂，我不是冷，是在等人对。',
+          socialInvite: '人少一点、能聊深的场合，我更容易进入状态。',
+        },
+      }),
+      baseInput
+    );
+
+    expect(parsed.analysis).not.toContain('跳过');
+    expect(parsed.analysis).not.toContain('混合原型');
+    expect(parsed.analysis.split('\n')).toHaveLength(5);
+    expect(parsed.analysis.split('\n').every((line) => line.trim().length > 0)).toBe(true);
+  });
+
+  it('strips an inline aside while keeping the sentence around it', () => {
+    const parsed = parseAnalysisResponse(
+      JSON.stringify({
+        headline: '你不是慢，你是在等一个对的人',
+        analysis: '你是那种越坐越稳的人（这一拍没有名字）。别人先记住的是你的分寸感。你习惯先看清谁值得接话，再决定把节奏交出去。',
+        socialRole: '你更像那个让话题落地的人。',
+        bestScene: '更适合人少一点、能聊深的场合。',
+        microAction: '有人愿意多问一句时，你这套节奏最顺。',
+        shareLine: '我是那种越坐越稳的人。',
+        whyThisFits: '这次更偏这一边，是因为你的分寸感先于热闹出现，别人往往先感到你稳，再慢慢发现你也会松下来。',
+        blendLine: '你身上同时有稳和松两面，遇到不同的人会露出不同的一面。',
+        expressionTags: ['慢热但后劲足', '相处越久越舒服', '树洞型陪伴'],
+        shareVariants: {
+          selfIntro: '我是那种越坐越稳的人。',
+          friendCallout: '认识我的人会懂，我不是冷，是在等人对。',
+          socialInvite: '人少一点、能聊深的场合，我更容易进入状态。',
+        },
+      }),
+      baseInput
+    );
+
+    expect(parsed.analysis).not.toContain('这一拍');
+    expect(parsed.analysis).toContain('你是那种越坐越稳的人。');
+  });
+
+  it('removes nested asides without leaving punctuation debris', () => {
+    const parsed = parseAnalysisResponse(
+      JSON.stringify({
+        headline: '你不是慢，你是在等一个对的人',
+        analysis: [
+          '你是那种越坐越稳的人。',
+          '（这一拍跳过（混合原型），没有单独的名字，。）',
+          '别人先记住的是你的分寸感。',
+          '你习惯先看清谁值得接话，再决定把节奏交出去。',
+          '能留住你的关系，几乎都跨过了第一次。',
+        ].join('\n'),
+        socialRole: '你更像那个让话题落地的人。',
+        bestScene: '更适合人少一点、能聊深的场合。',
+        microAction: '有人愿意多问一句时，你这套节奏最顺。',
+        shareLine: '我是那种越坐越稳的人。',
+        whyThisFits: '这次更偏这一边，是因为你的分寸感先于热闹出现，别人往往先感到你稳，再慢慢发现你也会松下来。',
+        blendLine: '你身上同时有稳和松两面，遇到不同的人会露出不同的一面。',
+        expressionTags: ['慢热但后劲足', '相处越久越舒服', '树洞型陪伴'],
+        shareVariants: {
+          selfIntro: '我是那种越坐越稳的人。',
+          friendCallout: '认识我的人会懂，我不是冷，是在等人对。',
+          socialInvite: '人少一点、能聊深的场合，我更容易进入状态。',
+        },
+      }),
+      baseInput
+    );
+
+    expect(parsed.analysis).not.toMatch(/跳过|混合原型|这一拍/);
+    expect(parsed.analysis).not.toMatch(/^[，、；：。]+$/m);
+    expect(parsed.analysis.split('\n')).toHaveLength(4);
+  });
+
   it('falls back to confidence-aware copy when model output is invalid', () => {
     const fallback = parseAnalysisResponse('not-json', {
       ...baseInput,
