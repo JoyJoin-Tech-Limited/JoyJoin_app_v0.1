@@ -1258,6 +1258,28 @@ export const insertOnboardingAnalyticsSchema = createInsertSchema(onboardingAnal
 export type OnboardingAnalytics = typeof onboardingAnalytics.$inferSelect;
 export type InsertOnboardingAnalytics = z.infer<typeof insertOnboardingAnalyticsSchema>;
 
+// ============================================
+// Profession persona vetoes (P4)
+// ============================================
+// A veto is the user saying "这不是我" about one persona claim. The key is the
+// trait+band pair behind the sentence (e.g. `extraversion:high`), not the pool
+// or the wording, so rewording the copy cannot resurrect a rejected claim.
+// `occupationKey` records what the prior was matched on at veto time — it is the
+// denominator for the operational veto-rate check, never used in matching.
+export const userPersonaVetoes = pgTable("user_persona_vetoes", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull().references(() => users.id, { onDelete: 'cascade' }),
+  personaKey: varchar("persona_key", { length: 64 }).notNull(),
+  occupationKey: varchar("occupation_key", { length: 64 }),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+}, (table) => [
+  uniqueIndex("user_persona_vetoes_user_persona_uidx").on(table.userId, table.personaKey),
+  index("idx_user_persona_vetoes_occupation").on(table.occupationKey),
+]);
+
+export type UserPersonaVeto = typeof userPersonaVetoes.$inferSelect;
+export type InsertUserPersonaVeto = typeof userPersonaVetoes.$inferInsert;
+
 // ================================
 // Wave 2 Participation Experiment Analytics
 // ================================

@@ -3,11 +3,12 @@ import {
   INVALID_PROFESSION_MESSAGE,
   OPENING_MESSAGES_ARCHETYPE,
   OPENING_MESSAGES_GENERIC,
-  PROFESSION_REACTION_ENTRIES,
+  PROFESSION_ACK_LINES,
   ROTATING_PLACEHOLDERS,
   SKIP_RESPONSE_GENERIC,
   SKIP_RESPONSE_MEMORY,
 } from './professionOverlayCopy'
+import { getReactionForProfession } from './professionOverlayHelpers'
 
 // WeChat review posture (2026-08-18, 🔴): visible copy must carry zero emoji
 // and zero 匹配/社交/灵魂/撮合/AI wording. This deck renders verbatim as 悦仔
@@ -34,12 +35,23 @@ describe('professionOverlayCopy — banned-vocab + emoji cleanliness', () => {
     for (const line of ROTATING_PLACEHOLDERS) expectCleanCopy(line)
   })
 
-  it('keeps every reaction-deck entry clean (keyword + reaction)', () => {
-    expect(PROFESSION_REACTION_ENTRIES.length).toBeGreaterThan(0)
-    for (const [keyword, reaction] of PROFESSION_REACTION_ENTRIES) {
-      expectCleanCopy(keyword)
-      expectCleanCopy(reaction)
+  it('keeps every acknowledgement line clean and claim-free', () => {
+    // P3: professions are acknowledged, never turned into a personality or
+    // social-outcome claim. These strings render verbatim as 悦仔 bubbles.
+    expect(PROFESSION_ACK_LINES.length).toBeGreaterThan(0)
+    const CLAIM_VOCAB = /吃香|适合|大概率|一定会|在局里|特质|同行/
+    for (const line of PROFESSION_ACK_LINES) {
+      expectCleanCopy(line)
+      expect(CLAIM_VOCAB.test(line)).toBe(false)
     }
+  })
+
+  it('picks an acknowledgement deterministically from the user text', () => {
+    const first = getReactionForProfession('投行')
+    const second = getReactionForProfession('投行')
+    expect(first).toBe(second)
+    expect(PROFESSION_ACK_LINES).toContain(first)
+    expect(getReactionForProfession('   ').length).toBeGreaterThan(0)
   })
 })
 

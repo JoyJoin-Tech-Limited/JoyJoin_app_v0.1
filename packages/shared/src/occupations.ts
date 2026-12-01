@@ -824,6 +824,43 @@ export function getOccupationDisplayLabel(
   return occupationName;
 }
 
+export interface ResolveOccupationDisplayLabelInput {
+  standardizedOccupationId?: string | null;
+  occupationId?: string | null;
+  workMode?: string | null;
+  showWorkMode?: boolean;
+}
+
+/**
+ * 职业展示标签的唯一回退链：canonical display name → 用户原话 → ''。
+ *
+ * `occupationId` 在 onboarding 里可能落的是用户原话（例如「投行」），
+ * 而 `getOccupationDisplayLabel` 只接受目录 id。过去入场卡直接传
+ * `occupationId`，原话查不到就返回 ''，于是职业行被行业顶替。行业永远
+ * 不是职业的回退项。
+ */
+export function resolveOccupationDisplayLabel(
+  input: ResolveOccupationDisplayLabelInput
+): string {
+  const { standardizedOccupationId, occupationId, workMode, showWorkMode = false } =
+    input;
+
+  const canonicalId =
+    (standardizedOccupationId && getOccupationById(standardizedOccupationId)
+      ? standardizedOccupationId
+      : null) ??
+    (occupationId && getOccupationById(occupationId) ? occupationId : null);
+
+  if (canonicalId) {
+    return getOccupationDisplayLabel(canonicalId, workMode, {
+      showWorkMode,
+      fallback: "",
+    });
+  }
+
+  return typeof occupationId === "string" ? occupationId.trim() : "";
+}
+
 // 获取用户行业显示标签
 export function getIndustryDisplayLabel(
   occupationId: string | null | undefined,

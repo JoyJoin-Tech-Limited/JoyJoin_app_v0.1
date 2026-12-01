@@ -5,6 +5,7 @@ export {
   userEngagementMetrics,
   eventSatisfactionSummary,
   onboardingAnalytics,
+  userPersonaVetoes,
   insertNotificationSchema,
   insertKpiSnapshotSchema,
   insertUserEngagementMetricsSchema,
@@ -25,4 +26,6 @@ export type {
   InsertEventSatisfactionSummary,
   OnboardingAnalytics,
   InsertOnboardingAnalytics,
+  UserPersonaVeto,
+  InsertUserPersonaVeto,
 } from './_definitions_extended.js';

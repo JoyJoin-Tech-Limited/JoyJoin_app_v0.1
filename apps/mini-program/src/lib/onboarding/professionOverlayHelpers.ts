@@ -1,14 +1,15 @@
 /**
  * Profession overlay pure helpers — expression mapping, ambient ids and the
- * legacy keyword→reaction lookup.
+ * deterministic acknowledgement picker.
  *
- * Extracted from `ProfessionChatOverlay.tsx` during a no-behavior-change
- * refactor. These functions are deterministic and side-effect free; the overlay
- * imports them and calls them at the exact same call sites as before.
+ * P3 (profession-persona spec): the old 120-entry keyword→“你适合什么” deck was
+ * deleted. Profession text may only be acknowledged, never turned into a
+ * personality or social-outcome claim, so the picker rotates neutral lines by a
+ * stable hash of the user's text (same text → same ack, no randomness).
  */
 
 import type { XiaoyueExpressionId } from '../mascot/xiaoyueExpressions'
-import { PROFESSION_REACTION_ENTRIES } from './professionOverlayCopy'
+import { PROFESSION_ACK_LINES } from './professionOverlayCopy'
 
 export interface ChatMessage {
   id: string
@@ -30,20 +31,20 @@ export const API_TIMEOUT_MS = 14000
 export const SKIP_ARM_REVERT_MS = 3000
 
 export function getReactionForProfession(text: string): string {
-  const lower = text.toLowerCase()
-  for (const [keyword, reaction] of PROFESSION_REACTION_ENTRIES) {
-    if (lower.includes(keyword.toLowerCase())) {
-      return reaction
-    }
+  if (PROFESSION_ACK_LINES.length === 0) return ''
+  // Stable hash → same input always gets the same acknowledgement, so a retry
+  // never looks like the app changed its mind about the user.
+  let hash = 0
+  for (let i = 0; i < text.length; i += 1) {
+    hash = (hash * 31 + text.charCodeAt(i)) % 1_000_003
   }
-  return `「${text.trim()}」——这个背景挺有意思的，我先帮你收进档案了。等会儿让悦仔再仔细品一品，看看能挖出什么有趣的连接～`
+  return PROFESSION_ACK_LINES[Math.abs(hash) % PROFESSION_ACK_LINES.length] ?? ''
 }
 
-export function mapFallbackExpression(reaction: string): XiaoyueExpressionId {
-  if (reaction.includes('洞察力') || reaction.includes('逻辑')) return 'testCurious'
-  if (reaction.includes('倾听') || reaction.includes('细腻')) return 'testListening'
-  if (reaction.includes('故事') || reaction.includes('共鸣')) return 'matchSuccess'
-  return 'homeWelcome'
+export function mapFallbackExpression(_reaction?: string): XiaoyueExpressionId {
+  // Acknowledgements are neutral by construction — there is no keyword→mood
+  // inference left to do, so the fallback face is a stable listening face.
+  return 'testListening'
 }
 
 export function mapSuccessExpression(reaction: string): XiaoyueExpressionId {

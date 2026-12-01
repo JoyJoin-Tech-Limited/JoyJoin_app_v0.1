@@ -3,11 +3,6 @@ import Taro from '@tarojs/taro'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { ARCHETYPE_BY_ID } from '@shared/personality/archetypeNames'
-import {
-  formatHSLAsRGBA,
-  getArchetypeHSL,
-  getContrastSafeArchetypeColor,
-} from '@shared/archetypeColors'
 import type { AIGCMeta, AIResponseMeta } from '@shared/types/aiMeta'
 import type { EventPoolSummary } from '@shared/api'
 import Chip from './ui/Chip'
@@ -122,9 +117,10 @@ const LADDER_CASCADE_COPY: Record<'category' | 'segment', string> = {
   segment: '角色这行也要再确认一下',
 }
 const CORRECTION_ACK_DURATION_MS = 2400
-/** Read-only tag section group labels (no banned words; 特质 = registry content,
-    印象 = AI-only, gated by meta.aigc.aiGenerated). */
-const TRAIT_ARCHETYPE_GROUP_LABEL = '你的特质'
+/** Read-only tag section group label. The deterministic 特质 group was removed
+    with the profession-persona P1 pass (spec D1): the chips were constants from
+    the archetype registry, so they read as a judgement about the occupation.
+    印象 stays — it is AI-only and gated by meta.aigc.aiGenerated. */
 const TRAIT_IMPRESSION_GROUP_LABEL = '悦仔的印象'
 
 export interface ProfessionChatOverlayProps {
@@ -973,8 +969,9 @@ export default function ProfessionChatOverlay({
   const canSubmit = inputValue.trim().length > 0 || hasSent
   const canShowFooterConfirm = !smartProfession && canSubmit
 
-  // Read-only tag section — 特质 chips (deterministic) + 印象 chips (AIGC-gated,
-  // filtered against the visible ladder rows so the card never restates itself).
+  // Read-only tag section — 印象 chips only (AIGC-gated, filtered against the
+  // visible ladder rows so the card never restates itself). The deterministic
+  // 特质 group was deleted with the profession-persona P1 pass.
   const traitTagGroups = useMemo(
     () =>
       deriveProfessionTraitTagGroups({
@@ -990,14 +987,14 @@ export default function ProfessionChatOverlay({
   )
 
   // One-shot tag-section impression — counts only, never tag text (§11).
+  // `archetypeCount` was dropped with the 特质 group; the event keeps its name
+  // so the funnel stays continuous.
   useEffect(() => {
     if (showRevealCard && !traitTagsShownRef.current) {
-      const archetypeCount = traitTagGroups.archetypeTraits.length
       const impressionCount = traitTagGroups.impressions.length
-      if (archetypeCount + impressionCount > 0) {
+      if (impressionCount > 0) {
         traitTagsShownRef.current = true
         analytics.interaction('profession_chat_trait_tags_shown', {
-          archetypeCount,
           impressionCount,
         })
       }
@@ -1008,33 +1005,14 @@ export default function ProfessionChatOverlay({
   const hasUnresolvedTier = ladderRows.some((row) => !row.value)
   // Truthful 同城排桌线 (fail-closed): render ONLY when the pools feed is
   // already cached AND the city is known AND N ≥ 1 — never a fabricated 0
-  // (Discover precedent). Otherwise the generic bridge line renders.
+  // (Discover precedent). There is no generic fallback sentence any more: the
+  // old「还有很多 X 方向的小伙伴」was an unqualified population claim (spec D8).
   const cityPoolCount = useMemo(
     () => countCityPoolsWithinWeek(poolsCache ?? [], userCity ?? ''),
     [poolsCache, userCity],
   )
   const showCityPoolLine = poolsCache !== undefined && !!userCity && cityPoolCount >= 1
   const cityPoolLine = showCityPoolLine ? buildCityPoolLine(userCity as string, cityPoolCount) : ''
-  // PM R5 — the archetype chemistry line is promoted from the bridge block into
-  // the card's emotional centrepiece: an accent-tinted banner above the
-  // read-only tag section. It needs a known archetype + industry category;
-  // otherwise the plain bridge block stays exactly as before (no fabricated
-  // chemistry). Fallback-source cards keep the line suppressed (as today) so
-  // the warning-tinted card never overclaims.
-  const chemistryArchetypeName = userArchetype
-    ? ARCHETYPE_BY_ID[userArchetype]?.nameCn ?? ''
-    : ''
-  const showChemistryBanner =
-    !isFallbackSource && !!classificationData?.industryCategoryLabel && chemistryArchetypeName !== ''
-  const chemistryBannerStyle = useMemo(() => {
-    if (chemistryArchetypeName === '' || !userArchetype) return undefined
-    // Low-alpha archetype wash + contrast-safe accent rail. WeChat WXSS
-    // silently drops `hsla()` — both values are rgba() (formatHSLAsRGBA contract).
-    return {
-      background: formatHSLAsRGBA(getArchetypeHSL(userArchetype), 0.12),
-      borderLeftColor: getContrastSafeArchetypeColor(userArchetype),
-    }
-  }, [chemistryArchetypeName, userArchetype])
   // A row is fillable only when it is unresolved AND the tray has candidates —
   // otherwise the benefit hint invites an action the UI cannot complete.
   const hasFillableTier = ladderRows.some(
@@ -1231,83 +1209,34 @@ export default function ProfessionChatOverlay({
                 </Text>
               )}
 
-              {/* PM R5 — the archetype chemistry line promoted from the bridge
-                  block into the card's emotional centrepiece: accent-tinted
-                  banner (soft archetype wash + contrast-safe accent rail) with
-                  the matchSuccess mascot. Typography stays one notch above the
-                  muted bridge line so it never competes with the ladder values
-                  or the CTA. Only renders when a known archetype + industry
-                  category exist — never fabricated chemistry. */}
-              {showChemistryBanner && (
-                <View
-                  className='profession-overlay__reveal-chemistry'
-                  style={chemistryBannerStyle}
-                >
-                  <Image
-                    className='profession-overlay__reveal-chemistry-mascot'
-                    src={getXiaoyueExpressionAsset('matchSuccess')}
-                    mode='aspectFill'
-                    aria-hidden='true'
-                  />
-                  <Text className='profession-overlay__reveal-chemistry-text'>
-                    {`你的「${chemistryArchetypeName}」特质 + ${classificationData?.industryCategoryLabel ?? ''}背景，在局里会很吃香`}
-                  </Text>
-                </View>
-              )}
-
-              {/* Read-only tag section — visually subordinate to the ladder.
-                  特质 = deterministic registry traits (AIGC-exempt); 印象 = AI
-                  displayTags, fail-closed behind meta.aigc.aiGenerated. No tap
-                  affordance: the 2026-09-15 tag soup sinned by being remove-only. */}
-              {(traitTagGroups.archetypeTraits.length > 0 || traitTagGroups.impressions.length > 0) && (
+              {/* Read-only 印象 chips — visually subordinate to the ladder.
+                  印象 = AI displayTags, fail-closed behind meta.aigc.aiGenerated.
+                  No tap affordance: the 2026-09-15 tag soup sinned by being
+                  remove-only. The deterministic 特质 group (「你的特质」) was
+                  deleted with the profession-persona P1 pass. */}
+              {traitTagGroups.impressions.length > 0 && (
                 <View className='profession-overlay__trait-section'>
-                  {traitTagGroups.archetypeTraits.length > 0 && (
-                    <View className='profession-overlay__trait-group'>
-                      <View className='profession-overlay__trait-group-head'>
-                        <View
-                          className='profession-overlay__trait-group-mark profession-overlay__trait-group-mark--archetype'
-                          aria-hidden='true'
-                        />
-                        <Text className='profession-overlay__trait-group-label'>{TRAIT_ARCHETYPE_GROUP_LABEL}</Text>
-                      </View>
-                      <View className='profession-overlay__trait-row'>
-                        {traitTagGroups.archetypeTraits.map((trait) => (
-                          <View
-                            key={trait}
-                            className='profession-overlay__trait-pill profession-overlay__trait-pill--archetype'
-                          >
-                            <View className='profession-overlay__trait-pill-dot' aria-hidden='true' />
-                            <Text className='profession-overlay__trait-pill-text profession-overlay__trait-pill-text--archetype'>
-                              {trait}
-                            </Text>
-                          </View>
-                        ))}
-                      </View>
+                  <View className='profession-overlay__trait-group'>
+                    <View className='profession-overlay__trait-group-head'>
+                      <View
+                        className='profession-overlay__trait-group-mark profession-overlay__trait-group-mark--impression'
+                        aria-hidden='true'
+                      />
+                      <Text className='profession-overlay__trait-group-label'>{TRAIT_IMPRESSION_GROUP_LABEL}</Text>
                     </View>
-                  )}
-                  {traitTagGroups.impressions.length > 0 && (
-                    <View className='profession-overlay__trait-group'>
-                      <View className='profession-overlay__trait-group-head'>
+                    <View className='profession-overlay__trait-row profession-overlay__trait-row--impressions'>
+                      {traitTagGroups.impressions.map((tag) => (
                         <View
-                          className='profession-overlay__trait-group-mark profession-overlay__trait-group-mark--impression'
-                          aria-hidden='true'
-                        />
-                        <Text className='profession-overlay__trait-group-label'>{TRAIT_IMPRESSION_GROUP_LABEL}</Text>
-                      </View>
-                      <View className='profession-overlay__trait-row profession-overlay__trait-row--impressions'>
-                        {traitTagGroups.impressions.map((tag) => (
-                          <View
-                            key={tag}
-                            className='profession-overlay__trait-pill profession-overlay__trait-pill--impression'
-                          >
-                            <Text className='profession-overlay__trait-pill-text profession-overlay__trait-pill-text--impression'>
-                              {tag}
-                            </Text>
-                          </View>
-                        ))}
-                      </View>
+                          key={tag}
+                          className='profession-overlay__trait-pill profession-overlay__trait-pill--impression'
+                        >
+                          <Text className='profession-overlay__trait-pill-text profession-overlay__trait-pill-text--impression'>
+                            {tag}
+                          </Text>
+                        </View>
+                      ))}
                     </View>
-                  )}
+                  </View>
                 </View>
               )}
 
@@ -1316,16 +1245,12 @@ export default function ProfessionChatOverlay({
                   {LADDER_FALLBACK_HINT}
                 </Text>
               )}
-              {/* Social-proof bridge line — the archetype chemistry line moved
-                  up into the accent banner (PM R5); the bridge keeps only the
-                  truthful 同城排桌线 / generic social-proof fallback. */}
-              {!isFallbackSource && classificationData?.industryCategoryLabel && (
+              {/* Truthful 同城排桌线 — the only bridge line left. The generic
+                  「还有很多 X 方向的小伙伴」claim was removed: it was an
+                  unqualified population statement (spec D8). No data → no row. */}
+              {!isFallbackSource && showCityPoolLine && (
                 <View className='profession-overlay__reveal-bridge'>
-                  <Text className='profession-overlay__reveal-bridge-line'>
-                    {showCityPoolLine
-                      ? cityPoolLine
-                      : `JoyJoin 里还有很多${classificationData.industryCategoryLabel}方向的小伙伴，你们应该很有共鸣～`}
-                  </Text>
+                  <Text className='profession-overlay__reveal-bridge-line'>{cityPoolLine}</Text>
                 </View>
               )}
               {/* AC-13 — the card's confirm is the only primary CTA while the ladder shows

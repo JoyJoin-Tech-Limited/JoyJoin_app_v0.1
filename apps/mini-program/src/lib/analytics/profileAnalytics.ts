@@ -35,6 +35,10 @@ const ProfileAnalyticsEventSchema = z.object({
     'profile_next_event_tap',
     'profile_streak_capsule_tap',
     'profile_poster_glow_tap',
+    // Profession-persona P4 (2026-12-01): persona line view / "这不是我".
+    // Server whitelist parity lives in routes/domains/analytics.ts.
+    'persona_line_view',
+    'persona_line_veto',
   ]),
   metadata: z.record(z.string(), z.unknown()).optional(),
   timestamp: z.number(),

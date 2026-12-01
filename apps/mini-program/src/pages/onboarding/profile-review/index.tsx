@@ -17,7 +17,10 @@ import {
   type MacroCategory,
 } from '@shared/interests'
 import { getOnboardingVoiceLine } from '@shared/copy/onboardingVoice'
-import { getIndustryDisplayLabel, getOccupationDisplayLabel } from '@shared/occupations'
+import {
+  getIndustryDisplayLabel,
+  resolveOccupationDisplayLabel,
+} from '@shared/occupations'
 import { STALE_TIME_PROFILE_TAGLINE_MS } from '../../../lib/utils/uiConstants'
 import AnalyzingAnimation from '../../../components/loading/AnalyzingAnimation'
 import { useMiniRevealMotion } from '../../../hooks/useMiniRevealMotion'
@@ -28,6 +31,7 @@ import { useInvalidateAuth } from '../../../hooks/useAuth'
 import { apiRequest, fetchDiscoverShell, getUserState } from '../../../lib/api/api'
 import { getPrefetchEngine, injectDiscoverShellIntoCache } from '../../../lib/prefetchEngine'
 import { useOnboardingAnalytics } from '../../../hooks/onboarding/useOnboardingAnalytics'
+import { profileAnalytics } from '../../../lib/analytics/profileAnalytics'
 import { useStepAbandonGuard } from '../../../hooks/onboarding/useStepAbandonGuard'
 import { navigateToMiniProgramNextStep } from '../../../lib/onboarding/onboardingNavigation'
 import { MINI_PROGRAM_ROUTES, ONBOARDING_MASCOT_SIZE } from '../../../lib/onboarding/onboardingRoutes'
@@ -63,6 +67,11 @@ import {
   type EntryCardTraitScores,
 } from '../../../lib/onboarding/entryCardPersonality'
 import ProfileArchiveSheet from '../../../components/onboarding/ProfileArchiveSheet'
+import EntryCardThesisLine from '../../../components/onboarding/EntryCardThesisLine'
+import { acoexpToPersonaScores, buildPersonaKey, buildPersonaLine } from '@shared/occupations/personaCopy'
+import { resolvePersonaPrior } from '@shared/occupations/personaPrior'
+import { selectConversationHook } from '@shared/occupations/conversationHooks'
+import { buildEntryCardFace } from '../../../lib/onboarding/entryCardFace'
 import { getArchetypeVisual, getXiaoyueAsset } from '../personality-test/visuals'
 import { getDeepContrastArchetypeColor } from '@shared/archetypeColors'
 import './index.scss'
@@ -554,33 +563,49 @@ export default function ProfileReviewPage() {
   const relationshipStatus =
     typeof user?.relationshipStatus === 'string' ? user.relationshipStatus : ''
   const educationLevel = typeof user?.educationLevel === 'string' ? user.educationLevel : ''
-  const occupationLabel = getOccupationDisplayLabel(
-    user?.occupationId as string | undefined,
-    user?.workMode as string | undefined,
-    { showWorkMode: true, fallback: '' },
-  )
+  const canonicalOccupationId =
+    typeof user?.standardizedOccupationId === 'string' && user.standardizedOccupationId
+      ? user.standardizedOccupationId
+      : null
+  // 职业主行只能来自职业本身：canonical → 用户原话 → 待补充。
+  // 行业永不顶替职业（0.1.x 的 `金融服务` 顶替事故）。
+  const occupationLabel = resolveOccupationDisplayLabel({
+    standardizedOccupationId: canonicalOccupationId,
+    occupationId: user?.occupationId as string | undefined,
+    workMode: user?.workMode as string | undefined,
+    showWorkMode: true,
+  })
   const industryLabel = getIndustryDisplayLabel(
-    user?.occupationId as string | undefined,
+    canonicalOccupationId ?? (user?.occupationId as string | undefined),
     typeof user?.industryCategoryLabel === 'string' ? user.industryCategoryLabel : '',
   )
   const lifeStage = typeof user?.lifeStage === 'string' ? user.lifeStage : ''
   const industryNicheLabel =
     typeof user?.industryNicheLabel === 'string' ? user.industryNicheLabel : ''
-  const profileIndustryLabel = industryNicheLabel || industryLabel
+  const industrySegmentLabel =
+    typeof user?.industrySegmentLabel === 'string' ? user.industrySegmentLabel : ''
+  // 副行 = 最具体的一个行业层级 + 大类，最多两段，避免同一事实重复三次。
+  const profileIndustryLabel = [
+    industryNicheLabel || industrySegmentLabel,
+    industryLabel,
+  ]
+    .filter((item, index, all): item is string => Boolean(item) && all.indexOf(item) === index)
+    .join(' · ')
   // The card face is screenshot-safe: it may carry the public-facing role +
   // industry line, but never the hometown/education/relationship values. Those
   // stay on the card back (ProfileArchiveSheet).
-  const identityMeta = [
-    getGenderLabel(user?.gender as string | undefined),
-    ageLabel,
-    currentCity,
-  ].filter((item): item is string => Boolean(item))
+  const genderLabel = getGenderLabel(user?.gender as string | undefined)
   const isStudentProfile = occupationLabel === '学生' || lifeStage === '学生党'
-  const profileRolePrimary =
-    occupationLabel || (isStudentProfile ? '' : profileIndustryLabel) || lifeStage
-  const profileRoleSecondary =
-    occupationLabel && !isStudentProfile ? profileIndustryLabel : ''
-  const profileMeta = lifeStage && lifeStage !== profileRolePrimary ? lifeStage : ''
+  // D3: the thesis line already states the occupation, so 小档案 owns the
+  // industry instead of repeating it. A missing occupation surfaces here as a
+  // prompt only — 行业 and 人生阶段 are never fallbacks for it (D2/P0).
+  const archiveRolePrimary = isStudentProfile
+    ? ''
+    : occupationLabel
+      ? profileIndustryLabel
+      : '职业待补充'
+  const archiveRoleSecondary =
+    !isStudentProfile && !occupationLabel ? profileIndustryLabel : ''
   const entryCardTraits = useMemo<EntryCardTraitScores | null>(() => {
     if (!assessmentResult) {
       return null
@@ -595,13 +620,94 @@ export default function ProfileReviewPage() {
     }
   }, [assessmentResult])
 
+  // P2/P4: the work-structure prior may speak only when the measured assessment
+  // either agrees (typical) or clearly disagrees (difference). A vetoed claim
+  // stays silent across pools — the key is trait+band, so rewording the copy
+  // cannot resurrect a claim the user rejected.
+  const personaVetoQuery = useQuery<{ personaKeys: string[] }>({
+    queryKey: ['mini-program', 'profile-review', 'persona-vetoes'],
+    queryFn: () =>
+      withTimeout(
+        apiRequest<{ personaKeys: string[] }>({ path: '/api/profile/persona-vetoes' }),
+        QUERY_TIMEOUT_MS,
+      ),
+    staleTime: 5 * 60 * 1000,
+  })
+  const [localPersonaVetoes, setLocalPersonaVetoes] = useState<Set<string>>(() => new Set())
+  const vetoedPersonaKeys = useMemo(() => {
+    const keys = new Set(personaVetoQuery.data?.personaKeys ?? [])
+    localPersonaVetoes.forEach((key) => keys.add(key))
+    return keys
+  }, [personaVetoQuery.data, localPersonaVetoes])
+
+  const personaClaim = useMemo(() => {
+    const verdict = resolvePersonaPrior({
+      standardizedOccupationId: canonicalOccupationId,
+      occupationId: (user?.occupationId as string | undefined) ?? null,
+      industryCategory: (user?.industryCategory as string | undefined) ?? null,
+      scores: acoexpToPersonaScores(entryCardTraits),
+    })
+    return { line: buildPersonaLine(verdict), key: buildPersonaKey(verdict) }
+  }, [canonicalOccupationId, user?.occupationId, user?.industryCategory, entryCardTraits])
+
+  const personaLine = useMemo(() => {
+    if (!personaClaim.line) return null
+    if (personaClaim.key && vetoedPersonaKeys.has(personaClaim.key)) return null
+    return personaClaim.line
+  }, [personaClaim, vetoedPersonaKeys])
+
+  // C7: both lines describe the same measured traits. The decision keys off the
+  // claim that *would* render, not the visible one — vetoing a claim must not
+  // silently swap in a second description of the same person.
   const personalityLine = useMemo(
-    () => buildEntryCardPersonalityLine(entryCardTraits),
-    [entryCardTraits],
+    () => (personaClaim.line ? null : buildEntryCardPersonalityLine(entryCardTraits)),
+    [entryCardTraits, personaClaim.line],
+  )
+
+  const personaViewTrackedRef = useRef<string | null>(null)
+  useEffect(() => {
+    const key = personaClaim.key
+    if (!personaLine || !key || personaViewTrackedRef.current === key) return
+    personaViewTrackedRef.current = key
+    profileAnalytics.track('persona_line_view', { personaKey: key })
+  }, [personaLine, personaClaim.key])
+
+  const handlePersonaVeto = useCallback(() => {
+    const key = personaClaim.key
+    if (!key) return
+    setLocalPersonaVetoes((previous) => {
+      if (previous.has(key)) return previous
+      const next = new Set(previous)
+      next.add(key)
+      return next
+    })
+    profileAnalytics.track('persona_line_veto', { personaKey: key })
+    void apiRequest({
+      path: '/api/profile/persona-vetoes',
+      method: 'POST',
+      data: { personaKey: key, occupationKey: canonicalOccupationId ?? null },
+    }).catch(() => {
+      // Fail-open: the local hide already happened; a retry on the next mount
+      // re-reads the server list, so a lost write only costs one re-ask.
+    })
+  }, [personaClaim.key, canonicalOccupationId])
+
+  // P3: an opener a tablemate could actually say. Display-only, deterministic
+  // per (user, pool) — never feeds matching (spec §5.3).
+  const conversationHook = useMemo(
+    () =>
+      selectConversationHook({
+        standardizedOccupationId: canonicalOccupationId,
+        occupationId: (user?.occupationId as string | undefined) ?? null,
+        industryCategory: (user?.industryCategory as string | undefined) ?? null,
+        userId: (user?.id as string | undefined) ?? null,
+        poolId: null,
+      }),
+    [canonicalOccupationId, user?.occupationId, user?.industryCategory, user?.id],
   )
 
   const hasProfileChapter = Boolean(
-    profileRolePrimary || profileRoleSecondary || profileMeta || personalityLine,
+    archiveRolePrimary || archiveRoleSecondary || personalityLine,
   )
   const archiveHint = [
     hometownRegionCity ? '家乡' : '',
@@ -625,6 +731,21 @@ export default function ProfileReviewPage() {
   const topInterestLabels = useMemo(
     () => entryCardInterestFacts.all.map((item) => item.label),
     [entryCardInterestFacts],
+  )
+
+  // Entry-card face (profession-persona spec §9): three facts + one usage
+  // sentence, plus the heat rows that survive the promotion. Everything here
+  // comes from `buildEntryCardFace` so the fact line has exactly one owner.
+  const entryCardFace = useMemo(
+    () =>
+      buildEntryCardFace({
+        occupationLabel,
+        archetypeName: visual?.name,
+        interests: entryCardInterestFacts.items,
+        identityFacts: [genderLabel, ageLabel, currentCity],
+        lifeStage,
+      }),
+    [occupationLabel, visual?.name, entryCardInterestFacts, genderLabel, ageLabel, currentCity, lifeStage],
   )
 
   const interestLevels = useMemo(() => {
@@ -671,6 +792,11 @@ export default function ProfileReviewPage() {
 
   const showInterestSkeleton =
     shouldLoadInterests && !interestsData && !isInterestsError && (isInterestsLoading || isInterestsFetching)
+  // The promoted interest already sits in the fact line; if it was the only
+  // one, the chapter would be a head over an empty body (V3), so it drops out.
+  // Loading / error / genuinely-empty still render their own states.
+  const showHeatChapter =
+    showInterestSkeleton || isInterestsError || !entryCardFace.interestsFullyPromoted
 
   const pageClassName = [
     'profile-review',
@@ -749,11 +875,6 @@ export default function ProfileReviewPage() {
     haptics('light')
     queryClient.invalidateQueries({ queryKey: ['mini-program', 'profile-review-interests'] })
   }, [queryClient])
-
-  const rarityText =
-    typeof visual?.rarityPercentage === 'number' && visual.rarityPercentage > 0
-      ? `前${Math.round(visual.rarityPercentage)}%`
-      : ''
 
   if (isLoading || (shellRenderedRef.current && !shellDismissed)) {
     return (
@@ -836,43 +957,43 @@ export default function ProfileReviewPage() {
           >
             {!shouldReduceMotion ? <View className='profile-review__poster-shimmer' /> : null}
 
-            {/* Identity: name, one quiet meta run, archetype seal + rarity. */}
+            {/* Identity: the name, one quiet meta run, then the card's single
+                claim line (profession-persona spec §9). The archetype seal and
+                the rarity chip are gone: the archetype is already fact two, and
+                `前N%` was an unverifiable number. */}
             <View className='profile-review__identity'>
               <Text className='profile-review__poster-name'>{displayName}</Text>
-              {identityMeta.length > 0 ? (
+              {entryCardFace.identityLine ? (
                 <Text className='profile-review__identity-meta'>
-                  {identityMeta.join(' · ')}
+                  {entryCardFace.identityLine}
                 </Text>
               ) : null}
-              {(archetype && visual) || rarityText ? (
-                <View className='profile-review__identity-strip'>
-                  {archetype && visual ? (
-                    <View
-                      className='profile-review__archetype-seal'
-                      aria-label={`原型 ${visual.name}`}
-                      style={{
-                        background: visual.accentSoft,
-                        borderColor: visual.accentBorder,
-                      }}
-                    >
-                      <Text
-                        className='profile-review__archetype-seal-text'
-                        style={{ color: visual.accentText }}
+              <EntryCardThesisLine
+                thesis={entryCardFace.thesis}
+                className='profile-review__thesis'
+              />
+              {personaLine ? (
+                <>
+                  <Text className='profile-review__persona-line'>{personaLine}</Text>
+                  {personaClaim.key ? (
+                    <View className='profile-review__persona-veto-row'>
+                      <View
+                        className='profile-review__persona-veto'
+                        role='button'
+                        aria-label='这不是我'
+                        onClick={handlePersonaVeto}
                       >
-                        {visual.name}
-                      </Text>
+                        <Text className='profile-review__persona-veto-text'>这不是我</Text>
+                      </View>
                     </View>
                   ) : null}
-                  {rarityText ? (
-                    <View
-                      className='profile-review__rarity'
-                      aria-label={`稀有度 ${rarityText}`}
-                    >
-                      <Text className='profile-review__rarity-label'>稀有度</Text>
-                      <Text className='profile-review__rarity-value'>{rarityText}</Text>
-                    </View>
-                  ) : null}
-                </View>
+                </>
+              ) : null}
+              {conversationHook ? (
+                <Text className='profile-review__hook-line'>
+                  <Text className='profile-review__hook-label'>别人可以这样跟你开口</Text>
+                  {conversationHook.hook}
+                </Text>
               ) : null}
             </View>
 
@@ -899,23 +1020,20 @@ export default function ProfileReviewPage() {
                     <Text className='profile-review__chapter-action-text'>修改资料</Text>
                   </View>
                 </View>
-                {profileRolePrimary || profileRoleSecondary ? (
+                {archiveRolePrimary || archiveRoleSecondary ? (
                   <View className='profile-review__role-line'>
-                    {profileRolePrimary ? (
-                      <Text className='profile-review__role-primary'>{profileRolePrimary}</Text>
+                    {archiveRolePrimary ? (
+                      <Text className='profile-review__role-primary'>{archiveRolePrimary}</Text>
                     ) : null}
-                    {profileRolePrimary && profileRoleSecondary ? (
+                    {archiveRolePrimary && archiveRoleSecondary ? (
                       <Text className='profile-review__role-divider'>·</Text>
                     ) : null}
-                    {profileRoleSecondary ? (
+                    {archiveRoleSecondary ? (
                       <Text className='profile-review__role-secondary'>
-                        {profileRoleSecondary}
+                        {archiveRoleSecondary}
                       </Text>
                     ) : null}
                   </View>
-                ) : null}
-                {profileMeta ? (
-                  <Text className='profile-review__profile-meta'>{profileMeta}</Text>
                 ) : null}
                 {personalityLine ? (
                   <Text className='profile-review__personality-line'>{personalityLine}</Text>
@@ -943,88 +1061,83 @@ export default function ProfileReviewPage() {
               </View>
             ) : null}
 
-            <View
-              className={`profile-review__chapter ${getStageClassName(6)}`}
-              role='group'
-              aria-label='兴趣热量'
-            >
-              <View className='profile-review__chapter-head'>
-                <View
-                  className='profile-review__chapter-tick'
-                  aria-hidden='true'
-                  style={{ backgroundColor: archiveAccentText }}
-                />
-                <Text className='profile-review__chapter-title'>兴趣热量</Text>
-                {entryCardInterestFacts.total > entryCardInterestFacts.items.length ? (
-                  <Text className='profile-review__chapter-meta'>
-                    共 {entryCardInterestFacts.total} 个
+            {/* 兴趣热量: the promoted interest left the list (it is fact three),
+                the bars are gone (they encoded nothing), and the `共 N 个`
+                count is gone (it disagreed with what actually rendered). What
+                remains is the honest text label per row. */}
+            {showHeatChapter ? (
+              <View
+                className={`profile-review__chapter ${getStageClassName(6)}`}
+                role='group'
+                aria-label='兴趣热量'
+              >
+                <View className='profile-review__chapter-head'>
+                  <View
+                    className='profile-review__chapter-tick'
+                    aria-hidden='true'
+                    style={{ backgroundColor: archiveAccentText }}
+                  />
+                  <Text className='profile-review__chapter-title'>兴趣热量</Text>
+                </View>
+
+                {showInterestSkeleton ? (
+                  <View
+                    className='profile-review__heat-skeleton'
+                    role='status'
+                    aria-live='polite'
+                    aria-busy='true'
+                    aria-label='兴趣数据加载中'
+                  >
+                    {[0, 1].map((row) => (
+                      <View
+                        key={row}
+                        className='profile-review__heat-skeleton-row'
+                        aria-hidden='true'
+                      >
+                        <View className='profile-review__heat-skeleton-label' />
+                        <View className='profile-review__heat-skeleton-level' />
+                      </View>
+                    ))}
+                  </View>
+                ) : isInterestsError ? (
+                  <View className='profile-review__heat-state' role='alert'>
+                    <Text className='profile-review__heat-state-text'>兴趣暂时没读到</Text>
+                    <View
+                      className='profile-review__heat-retry'
+                      role='button'
+                      aria-label='重试加载兴趣'
+                      hoverClass='profile-review__heat-retry--pressed'
+                      onClick={handleArchiveInterestRetry}
+                    >
+                      <Text className='profile-review__heat-retry-text'>重试</Text>
+                    </View>
+                  </View>
+                ) : entryCardFace.heatRows.length > 0 ? (
+                  <View className='profile-review__heat-list' role='list'>
+                    {entryCardFace.heatRows.map((item) => (
+                      <View
+                        key={item.topicId}
+                        className='profile-review__heat-row'
+                        role='listitem'
+                        aria-label={`${item.label}，${INTEREST_LEVEL_LABELS[item.level]}`}
+                      >
+                        <Text className='profile-review__heat-label'>{item.label}</Text>
+                        <Text className='profile-review__heat-level'>
+                          {INTEREST_LEVEL_LABELS[item.level]}
+                        </Text>
+                      </View>
+                    ))}
+                  </View>
+                ) : (
+                  <Text className='profile-review__heat-empty'>
+                    兴趣还没标，之后可以在「我的」补充
                   </Text>
+                )}
+                {entryCardFace.heatRows.length > 0 && interestCategoryLine ? (
+                  <Text className='profile-review__heat-category'>{interestCategoryLine}</Text>
                 ) : null}
               </View>
-
-              {showInterestSkeleton ? (
-                <View
-                  className='profile-review__heat-skeleton'
-                  role='status'
-                  aria-live='polite'
-                  aria-busy='true'
-                  aria-label='兴趣数据加载中'
-                >
-                  {[0, 1].map((row) => (
-                    <View
-                      key={row}
-                      className='profile-review__heat-skeleton-row'
-                      aria-hidden='true'
-                    >
-                      <View className='profile-review__heat-skeleton-label' />
-                      <View className='profile-review__heat-skeleton-track' />
-                    </View>
-                  ))}
-                </View>
-              ) : isInterestsError ? (
-                <View className='profile-review__heat-state' role='alert'>
-                  <Text className='profile-review__heat-state-text'>兴趣暂时没读到</Text>
-                  <View
-                    className='profile-review__heat-retry'
-                    role='button'
-                    aria-label='重试加载兴趣'
-                    hoverClass='profile-review__heat-retry--pressed'
-                    onClick={handleArchiveInterestRetry}
-                  >
-                    <Text className='profile-review__heat-retry-text'>重试</Text>
-                  </View>
-                </View>
-              ) : entryCardInterestFacts.items.length > 0 ? (
-                <View className='profile-review__heat-list' role='list'>
-                  {entryCardInterestFacts.items.map((item, index) => (
-                    <View
-                      key={item.topicId}
-                      className='profile-review__heat-row'
-                      role='listitem'
-                      aria-label={`${item.label}，${INTEREST_LEVEL_LABELS[item.level]}`}
-                    >
-                      <Text className='profile-review__heat-label'>{item.label}</Text>
-                      <View className='profile-review__heat-track' aria-hidden='true'>
-                        <View
-                          className={`profile-review__heat-fill profile-review__heat-fill--level-${item.level}${shouldReduceMotion ? ' profile-review__heat-fill--static' : ''}`}
-                          style={{ animationDelay: `${index * 60}ms` }}
-                        />
-                      </View>
-                      <Text className='profile-review__heat-level'>
-                        {INTEREST_LEVEL_LABELS[item.level]}
-                      </Text>
-                    </View>
-                  ))}
-                </View>
-              ) : (
-                <Text className='profile-review__heat-empty'>
-                  兴趣还没标，之后可以在「我的」补充
-                </Text>
-              )}
-              {entryCardInterestFacts.items.length > 0 && interestCategoryLine ? (
-                <Text className='profile-review__heat-category'>{interestCategoryLine}</Text>
-              ) : null}
-            </View>
+            ) : null}
 
             {/* AI Social Tag — the first wow moment (v2: staged 3-row reveal
                 + evidence pills; legacy shape renders the single-line UI) */}

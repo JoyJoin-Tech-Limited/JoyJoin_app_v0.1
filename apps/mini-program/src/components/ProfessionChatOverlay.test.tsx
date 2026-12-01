@@ -4,11 +4,6 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { shouldShowAIGCLabel } from '@joyjoin/shared/api'
-import {
-  formatHSLAsRGBA,
-  getArchetypeHSL,
-  getContrastSafeArchetypeColor,
-} from '@shared/archetypeColors'
 import ProfessionChatOverlay from './ProfessionChatOverlay'
 import { sanitizeIndustrySource } from '../lib/onboarding/professionSubmissionGuard'
 import { POOLS_QUERY_KEY } from '../lib/prefetchEngine'
@@ -597,8 +592,10 @@ describe('ProfessionChatOverlay · read-only trait tag section', () => {
     expect(OVERLAY_SOURCE).toContain("from '../lib/onboarding/professionTraitTags'")
     expect(OVERLAY_SOURCE).toContain('deriveProfessionTraitTagGroups(')
     expect(OVERLAY_SOURCE).toContain('profession_chat_trait_tags_shown')
-    // counts only, never tag text (§11 metadata discipline)
-    expect(OVERLAY_SOURCE).toContain('archetypeCount')
+    // counts only, never tag text (§11 metadata discipline). The retired 特质
+    // count (profession-persona P1) must not come back as a field; the
+    // surviving group still reports its own count.
+    expect(OVERLAY_SOURCE).not.toContain('archetypeCount,')
     expect(OVERLAY_SOURCE).toContain('impressionCount')
   })
 
@@ -628,11 +625,13 @@ describe('ProfessionChatOverlay · read-only trait tag section', () => {
       '&__trait-group-label',
       '&__trait-row',
       '&__trait-pill',
-      '&__trait-pill-dot',
       '&__trait-pill-text',
     ]) {
       expect(OVERLAY_STYLES).toContain(klass)
     }
+    // The 特质 group's styles left with its JSX — no dormant modifier block.
+    expect(OVERLAY_STYLES).not.toContain('&__trait-pill-dot')
+    expect(OVERLAY_STYLES).not.toContain('&--archetype')
     expect(OVERLAY_STYLES).toContain('@keyframes profession-trait-pill-pop-in')
     // static fallback in all three degradation blocks (low-end + media + class)
     expect(
@@ -652,7 +651,7 @@ describe('ProfessionChatOverlay · trait tag behaviour', () => {
     apiRequestMock.mockReset()
   })
 
-  it('renders 特质 chips from archetypeContext and AIGC-gated 印象 chips (ladder-filtered)', async () => {
+  it('renders AIGC-gated 印象 chips and never the retired 特质 group', async () => {
     apiRequestMock.mockResolvedValue({
       ...CLASSIFY_RESPONSE,
       displayTags: ['后端工程师', '逻辑清晰', '靠谱'],
@@ -661,12 +660,16 @@ describe('ProfessionChatOverlay · trait tag behaviour', () => {
     })
     const { view } = await reachRevealCard()
 
-    // 特质 group — server traits render under 「你的特质」
-    expect(screen.getByText('你的特质')).toBeTruthy()
-    expect(screen.getByText('能量充沛')).toBeTruthy()
-    expect(screen.getByText('幽默感强')).toBeTruthy()
+    // 特质 group deleted (spec D1): the archetype registry constants used to
+    // render as if the occupation had produced them.
+    expect(screen.queryByText('你的特质')).toBeNull()
+    expect(screen.queryByText('能量充沛')).toBeNull()
+    expect(screen.queryByText('幽默感强')).toBeNull()
+    expect(
+      view.container.querySelector('.profession-overlay__trait-pill--archetype'),
+    ).toBeNull()
 
-    // 印象 group — 「后端工程师」 duplicates the 角色 row and must be filtered
+    // 印象 group survives — 「后端工程师」 duplicates the 角色 row and is filtered
     expect(screen.getByText('悦仔的印象')).toBeTruthy()
     const impressions = Array.from(
       view.container.querySelectorAll('.profession-overlay__trait-pill--impression'),
@@ -678,17 +681,19 @@ describe('ProfessionChatOverlay · trait tag behaviour', () => {
     expect(pill?.tagName).toBe('DIV')
   })
 
-  it('renders no 印象 chips when meta.aigc.aiGenerated is not true (fail-closed)', async () => {
+  it('renders no tag section at all when meta.aigc.aiGenerated is not true (fail-closed)', async () => {
     apiRequestMock.mockResolvedValue({
       ...CLASSIFY_RESPONSE,
       displayTags: ['逻辑清晰'],
       archetypeContext: { primaryArchetype: 'corgi', traits: ['能量充沛'] },
       meta: { aigc: { aiGenerated: false } },
     })
-    await reachRevealCard()
+    const { view } = await reachRevealCard()
 
-    expect(screen.getByText('你的特质')).toBeTruthy()
-    expect(screen.getByText('能量充沛')).toBeTruthy()
+    // With the 特质 group gone there is nothing deterministic left to show, so
+    // an un-gated AIGC payload leaves no section behind (no empty shell).
+    expect(view.container.querySelector('.profession-overlay__trait-section')).toBeNull()
+    expect(screen.queryByText('你的特质')).toBeNull()
     expect(screen.queryByText('悦仔的印象')).toBeNull()
     expect(screen.queryByText('逻辑清晰')).toBeNull()
   })
@@ -1122,29 +1127,33 @@ describe('ProfessionChatOverlay · truthful 同城排桌线 (WS4)', () => {
       ],
     })
     expect(screen.getByText('本周深圳有 2 场局在排桌')).toBeTruthy()
-    expect(screen.queryByText(/JoyJoin 里还有很多/)).toBeNull()
+    expect(screen.queryByText(/小伙伴/)).toBeNull()
   })
 
-  it('falls back to the generic line when the pools cache is cold', async () => {
-    await reachRevealCard({ userCity: '深圳' })
-    expect(screen.getByText(/JoyJoin 里还有很多科技互联网方向的小伙伴/)).toBeTruthy()
+  it('renders no bridge row when the pools cache is cold (no fallback claim)', async () => {
+    const { view } = await reachRevealCard({ userCity: '深圳' })
+    // The generic「还有很多 X 方向的小伙伴」sentence was an unqualified
+    // population claim (spec D8). Without cached data there is nothing true to
+    // say, so the row disappears instead of degrading into a fabricated one.
+    expect(view.container.querySelector('.profession-overlay__reveal-bridge')).toBeNull()
+    expect(screen.queryByText(/小伙伴/)).toBeNull()
     expect(screen.queryByText(/场局在排桌/)).toBeNull()
   })
 
-  it('falls back to the generic line when the city is unknown', async () => {
-    await reachRevealCard({
+  it('renders no bridge row when the city is unknown', async () => {
+    const { view } = await reachRevealCard({
       pools: [{ id: 'p1', city: '深圳', dateTime: inDays(2) }],
     })
-    expect(screen.getByText(/JoyJoin 里还有很多科技互联网方向的小伙伴/)).toBeTruthy()
+    expect(view.container.querySelector('.profession-overlay__reveal-bridge')).toBeNull()
     expect(screen.queryByText(/场局在排桌/)).toBeNull()
   })
 
-  it('falls back to the generic line when N = 0 (never a fabricated 0)', async () => {
-    await reachRevealCard({
+  it('renders no bridge row when N = 0 (never a fabricated 0)', async () => {
+    const { view } = await reachRevealCard({
       userCity: '深圳',
       pools: [{ id: 'p1', city: '广州', dateTime: inDays(2) }],
     })
-    expect(screen.getByText(/JoyJoin 里还有很多科技互联网方向的小伙伴/)).toBeTruthy()
+    expect(view.container.querySelector('.profession-overlay__reveal-bridge')).toBeNull()
     expect(screen.queryByText(/场局在排桌/)).toBeNull()
   })
 
@@ -1157,13 +1166,13 @@ describe('ProfessionChatOverlay · truthful 同城排桌线 (WS4)', () => {
   })
 })
 
-// ── Chemistry banner (PM audit R5, 2026-10-15) ──────────────────────────────
-// The archetype chemistry line is promoted from the demoted bridge block into
-// the card's emotional centrepiece: an accent-tinted banner above the trait
-// section (±the matchSuccess mascot). Plain bridge rendering is the fallback
-// whenever the archetype is absent/unknown — never fabricated chemistry.
+// ── Deleted claim blocks (profession-persona P1, 2026-12-01) ────────────────
+// The chemistry banner, the 特质 chip group and the unqualified social-proof
+// sentence are gone. They were the three blocks the design doc names (D1/D3/D8):
+// each one asserted something the app could not source. These tests exist so a
+// future "nice banner" refactor cannot quietly bring them back.
 
-describe('ProfessionChatOverlay · chemistry banner (PM R5)', () => {
+describe('ProfessionChatOverlay · deleted claim blocks (P1)', () => {
   const TRAIT_RESPONSE = {
     ...CLASSIFY_RESPONSE,
     archetypeContext: { primaryArchetype: 'corgi', traits: ['能量充沛'] },
@@ -1175,105 +1184,43 @@ describe('ProfessionChatOverlay · chemistry banner (PM R5)', () => {
     analyticsMock.interaction.mockClear()
   })
 
-  it('renders the banner above the trait section when the archetype is known', async () => {
+  it('renders no chemistry banner even when archetype + industry are both known', async () => {
     const { view } = await reachRevealCard({ userArchetype: 'corgi' })
-
-    const banner = view.container.querySelector('.profession-overlay__reveal-chemistry')
-    const traitSection = view.container.querySelector('.profession-overlay__trait-section')
-
-    expect(banner).toBeTruthy()
-    expect(traitSection).toBeTruthy()
-    // DOM order: chemistry banner → read-only tag section
-    expect(
-      Boolean(
-        banner!.compareDocumentPosition(traitSection!) & Node.DOCUMENT_POSITION_FOLLOWING,
-      ),
-    ).toBe(true)
-    // copy unchanged — the exact sentence that lived in the bridge block
-    expect(banner!.textContent).toContain('你的「社牛柯基」特质 + 科技互联网背景，在局里会很吃香')
-  })
-
-  it('tints the banner with the archetype accent and mounts the matchSuccess mascot', async () => {
-    const { view } = await reachRevealCard({ userArchetype: 'corgi' })
-    const banner = view.container.querySelector(
-      '.profession-overlay__reveal-chemistry',
-    ) as HTMLElement
-
-    const styleAttr = banner.getAttribute('style') ?? ''
-    // low-alpha archetype wash — rgba because WeChat WXSS drops hsla()
-    expect(styleAttr).toContain(formatHSLAsRGBA(getArchetypeHSL('corgi'), 0.12))
-    // contrast-safe accent rail (jsdom normalizes alpha-1 rgba → rgb; match the triple)
-    const railTriple = getContrastSafeArchetypeColor('corgi').match(/rgba\((\d+, \d+, \d+)/)?.[1]
-    expect(railTriple).toBeTruthy()
-    expect(styleAttr).toContain(railTriple as string)
-
-    const mascot = banner.querySelector(
-      'img.profession-overlay__reveal-chemistry-mascot',
-    ) as HTMLImageElement
-    expect(mascot).toBeTruthy()
-    expect(mascot.getAttribute('src')).toContain('xiaoyue-match-success.webp')
-  })
-
-  it('derives the accent from the user\u2019s archetype (two archetypes → two tints)', async () => {
-    const corgi = await reachRevealCard({ userArchetype: 'corgi' })
-    const corgiStyle = corgi.view.container
-      .querySelector('.profession-overlay__reveal-chemistry')
-      ?.getAttribute('style')
-    corgi.view.unmount()
-
-    const dolphin = await reachRevealCard({ userArchetype: 'dolphin_calm' })
-    const dolphinStyle = dolphin.view.container
-      .querySelector('.profession-overlay__reveal-chemistry')
-      ?.getAttribute('style')
-
-    expect(corgiStyle).toBeTruthy()
-    expect(dolphinStyle).toBeTruthy()
-    expect(corgiStyle).not.toBe(dolphinStyle)
-  })
-
-  it('falls back to the plain bridge line when the archetype is absent — no banner, no fabricated chemistry', async () => {
-    const { view } = await reachRevealCard()
-
-    expect(view.container.querySelector('.profession-overlay__reveal-chemistry')).toBeNull()
-    expect(screen.getByText(/JoyJoin 里还有很多科技互联网方向的小伙伴/)).toBeTruthy()
-    expect(screen.queryByText(/在局里会很吃香/)).toBeNull()
-  })
-
-  it('treats an unknown archetype id as absent (fail-closed)', async () => {
-    const { view } = await reachRevealCard({ userArchetype: 'mystery_species' })
 
     expect(view.container.querySelector('.profession-overlay__reveal-chemistry')).toBeNull()
     expect(screen.queryByText(/在局里会很吃香/)).toBeNull()
+    expect(screen.queryByText(/你的「社牛柯基」特质/)).toBeNull()
   })
 
-  it('ships the new BEM classes, the shared fade-rise entrance, and all three degradation blocks', () => {
-    for (const klass of [
-      '&__reveal-chemistry',
-      '&__reveal-chemistry-mascot',
-      '&__reveal-chemistry-text',
-    ]) {
-      expect(OVERLAY_STYLES).toContain(klass)
+  it('ships no chemistry styles, no archetype trait styles, and no social-proof copy', () => {
+    expect(OVERLAY_SOURCE).not.toContain('showChemistryBanner')
+    expect(OVERLAY_SOURCE).not.toContain('reveal-chemistry')
+    expect(OVERLAY_SOURCE).not.toContain('TRAIT_ARCHETYPE_GROUP_LABEL')
+    expect(OVERLAY_SOURCE).not.toContain('方向的小伙伴，你们应该很有共鸣')
+    expect(OVERLAY_STYLES).not.toContain('&__reveal-chemistry')
+    expect(OVERLAY_STYLES).not.toContain('&__trait-pill-dot')
+  })
+
+  it('keeps the three-row ladder and the 换一个 correction affordance intact', async () => {
+    const { view } = await reachRevealCard({ userArchetype: 'corgi' })
+
+    for (const tier of ['category', 'segment', 'occupation']) {
+      expect(view.container.querySelector(`#ladder-row-${tier}`)).toBeTruthy()
     }
-    // reuses the shared transform/opacity-only keyframes — no new motion primitive
-    expect(OVERLAY_STYLES).toMatch(
-      /&__reveal-chemistry\s*\{[\s\S]*?animation: profession-fade-rise 0\.35s cubic-bezier\(0\.22, 1, 0\.36, 1\) 0\.5s backwards;/,
-    )
-    // static end-state in low-end + prefers-reduced-motion + --reduce-motion
-    expect(OVERLAY_STYLES.match(/\.profession-overlay__reveal-chemistry,/g)?.length ?? 0).toBe(3)
-    // no permanent will-change anywhere
-    expect(OVERLAY_STYLES).not.toMatch(/will-change:\s*(?!auto\b)[a-z-]+/)
+    expect(
+      view.container.querySelectorAll('.profession-overlay__ladder-change').length,
+    ).toBe(3)
+    expect(screen.getAllByText('换一个')).toHaveLength(3)
   })
 
-  it('keeps the render order: benefit hint → chemistry → traits → social proof', () => {
+  it('keeps the render order: benefit hint → 印象 chips → truthful city line', () => {
     const hintIndex = OVERLAY_SOURCE.indexOf('{showBenefitHint && (')
-    const chemistryIndex = OVERLAY_SOURCE.indexOf('{showChemistryBanner && (')
     const traitIndex = OVERLAY_SOURCE.indexOf('profession-overlay__trait-section')
     const bridgeIndex = OVERLAY_SOURCE.indexOf(
-      '{!isFallbackSource && classificationData?.industryCategoryLabel && (',
+      '{!isFallbackSource && showCityPoolLine && (',
     )
     expect(hintIndex).toBeGreaterThan(-1)
-    expect(chemistryIndex).toBeGreaterThan(hintIndex)
-    expect(traitIndex).toBeGreaterThan(chemistryIndex)
+    expect(traitIndex).toBeGreaterThan(hintIndex)
     expect(bridgeIndex).toBeGreaterThan(traitIndex)
   })
 })

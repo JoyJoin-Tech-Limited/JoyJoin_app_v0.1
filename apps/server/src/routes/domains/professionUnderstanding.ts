@@ -159,7 +159,6 @@ async function buildReactionHint(
   classification: IndustryClassificationResult,
   confidence: number,
   source: string,
-  archetype: ArchetypeTraitContext,
   signal?: AbortSignal
 ): Promise<string> {
   // High confidence or non-AI source → skip follow-up entirely
@@ -169,7 +168,7 @@ async function buildReactionHint(
 
   // Low confidence AI match → generate ONE warm clarifying question
   try {
-    return await generateClarifyingQuestion(rawText, classification, confidence, archetype, signal);
+    return await generateClarifyingQuestion(rawText, classification, confidence, signal);
   } catch {
     return "";
   }
@@ -184,13 +183,8 @@ async function generateClarifyingQuestion(
   rawText: string,
   classification: IndustryClassificationResult,
   confidence: number,
-  archetype: ArchetypeTraitContext,
   signal?: AbortSignal
 ): Promise<string> {
-  const traitContext = archetype.traits.length > 0
-    ? `用户的社交人格特质包含：${archetype.traits.join("、")}。`
-    : "";
-
   const classificationContext = classification.niche
     ? `${classification.niche.label}（${classification.segment?.label} → ${classification.category?.label}）`
     : classification.segment
@@ -200,7 +194,6 @@ async function generateClarifyingQuestion(
   const prompt = `你是温暖有趣的社交App助手"悦仔"。用户说TA的职业是"${rawText}"。
 
 系统初步判断：${classificationContext}
-${traitContext}
 但系统对这个判断只有 ${Math.round(confidence * 100)}% 的把握，不够确定。
 
 请帮悦仔问用户一个**简短的、温暖的澄清问题**（不超过20字），帮助确认TA的真实职业方向。
@@ -280,7 +273,7 @@ ${XIAOYUE_CRAFT_PRINCIPLES}
   }
 }
 
-const REACTION_PROMPT_VERSION = "profession-reaction-v1";
+const REACTION_PROMPT_VERSION = "profession-reaction-v2";
 const CLARIFYING_QUESTION_PROMPT_VERSION = "profession-clarify-v1";
 
 interface ArchetypeTraitContext {
@@ -312,13 +305,11 @@ async function getArchetypeContext(userId: string): Promise<ArchetypeTraitContex
 async function generateAIReaction(
   rawText: string,
   classification: IndustryClassificationResult,
-  archetype: ArchetypeTraitContext,
   signal?: AbortSignal
 ): Promise<{ reaction: string; displayTags: string[]; fallbackUsed: boolean }> {
-  const traitContext = archetype.traits.length > 0
-    ? `用户的社交人格特质包含：${archetype.traits.join("、")}。请在回复中自然地融入这些特质，但不要直接说出人格类型的名称。`
-    : "";
-
+  // D1/D4 (profession-persona spec): profession must never be turned into a
+  // personality or social-outcome claim. The archetype traits are deliberately
+  // NOT passed here — the reaction acknowledges the classification only.
   const classificationContext = classification.niche
     ? `行业细分：${classification.niche.label}（${classification.segment.label} → ${classification.category.label}）`
     : classification.segment
@@ -328,18 +319,17 @@ async function generateAIReaction(
   const prompt = `你是一个温暖、有趣的社交App助手角色，叫做"悦仔"。你正在和一位新用户聊天，用户刚刚告诉你TA的职业是"${rawText}"。
 
 系统分析后认为：${classificationContext}
-${traitContext}
 
 请做两件事：
 
-1. 写一段50-100字的回复。要求：
-   - 先肯定用户的职业（1句话）
-   - 结合TA的特质，预判TA在社交局里的表现（1-2句话）
-   - 用鼓励的语气结尾，表示已把信息放入匹配画像（1句话）
-   - 语言自然、温暖、有趣，不要出现emoji，用文字的趣味性替代
-   - 不要说出人格类型的具体名称（如"冒险家型""探索者型"等）
+1. 写一段30-60字的回复。要求：
+   - 用一句话复述你听到的职业方向，让用户确认归类是否正确
+   - 只用事实性表述（职业/职能/行业），不要评价用户的人格
+   - 不预测TA在任何场合的表现，不说"吃香/适合/一定会/大概率/在局里"这类话
+   - 不要提及社交人格、性格类型或匹配结果
+   - 语言自然、温暖，不要出现emoji
 
-2. 生成3-5个"印象标签"（中文，2-6个字），类似小红书上的标签风格。这些标签应反映该职业的核心特质，例如：户外运动、教育培训、冒险精神、逻辑派、好奇心。
+2. 生成3-5个"印象标签"（中文，2-6个字）。标签必须是行业、职能或工作内容词（例如：并购顾问、一级市场、尽调），不得是性格词（例如：稳重、外向、靠谱）。
 
 请以JSON格式返回：
 {
@@ -380,7 +370,7 @@ ${traitContext}
     const reactionIsAi = typeof parsed.reaction === "string";
     const tagsAreAi = Array.isArray(parsed.displayTags);
     return {
-      reaction: reactionIsAi ? parsed.reaction : buildFallbackReaction(rawText, classification, archetype.traits),
+      reaction: reactionIsAi ? parsed.reaction : buildFallbackReaction(rawText, classification),
       displayTags: tagsAreAi ? parsed.displayTags.slice(0, 5) : buildFallbackTags(classification),
       fallbackUsed: !reactionIsAi || !tagsAreAi,
     };
@@ -390,8 +380,8 @@ ${traitContext}
       promptVersion: REACTION_PROMPT_VERSION,
     });
       return {
-        reaction: buildFallbackReaction(rawText, classification, archetype.traits),
-        displayTags: buildFallbackTags(classification, archetype.traits),
+        reaction: buildFallbackReaction(rawText, classification),
+        displayTags: buildFallbackTags(classification),
         fallbackUsed: true,
       };
   }
@@ -418,26 +408,21 @@ function withTimeout<T>(
 
 function buildFallbackReaction(
   rawText: string,
-  classification: IndustryClassificationResult,
-  archetypeTraits?: string[]
+  classification: IndustryClassificationResult
 ): string {
   const label = classification.niche?.label
     || classification.segment?.label
     || classification.category?.label
-    || "你的领域";
+    || null;
 
-  const traitBridge = archetypeTraits && archetypeTraits.length > 0
-    ? `你身上${archetypeTraits.slice(0, 2).join("、")}的特质，在${label}圈子里其实很吃香。`
-    : "";
-
-  return `「${rawText.trim()}」收到！${traitBridge}悦仔已经把它收进你的匹配档案，帮你找最对味的人～`;
+  // D1: acknowledge only. No archetype traits, no "吃香", no social forecast.
+  return label
+    ? `「${rawText.trim()}」收到，我先按${label}记下来，你看看归类对不对。`
+    : `「${rawText.trim()}」收到，我先记下来，等下再对一下类别和细分。`;
 }
 
-function buildFallbackTags(classification: IndustryClassificationResult, archetypeTraits?: string[]): string[] {
+function buildFallbackTags(classification: IndustryClassificationResult): string[] {
   const tags: string[] = [];
-  if (archetypeTraits && archetypeTraits.length > 0) {
-    tags.push(...archetypeTraits);
-  }
   if (classification.niche?.label) tags.push(classification.niche.label);
   if (classification.segment?.label && !tags.includes(classification.segment.label)) tags.push(classification.segment.label);
   if (classification.category?.label && !tags.includes(classification.category.label)) tags.push(classification.category.label);
@@ -635,15 +620,15 @@ export function registerProfessionUnderstandingRoutes(app: Express): void {
           elapsedMs,
           reactionBudgetMs,
         });
-        reaction = buildFallbackReaction(description, classification, archetypeContext.traits);
-        displayTags = buildFallbackTags(classification, archetypeContext.traits);
+        reaction = buildFallbackReaction(description, classification);
+        displayTags = buildFallbackTags(classification);
         reactionFallbackUsed = true;
         reactionProvider = null;
       } else {
         const reactionAbort = new AbortController();
         try {
           const aiReaction = await withTimeout(
-            generateAIReaction(description, classification, archetypeContext, reactionAbort.signal),
+            generateAIReaction(description, classification, reactionAbort.signal),
             reactionBudgetMs,
             "AI reaction",
             reactionAbort
@@ -663,8 +648,8 @@ export function registerProfessionUnderstandingRoutes(app: Express): void {
             reactionBudgetMs,
             error: timeoutError instanceof Error ? timeoutError.message : String(timeoutError),
           });
-          reaction = buildFallbackReaction(description, classification, archetypeContext.traits);
-          displayTags = buildFallbackTags(classification, archetypeContext.traits);
+          reaction = buildFallbackReaction(description, classification);
+          displayTags = buildFallbackTags(classification);
           reactionFallbackUsed = true;
           reactionProvider = null;
         }
@@ -674,8 +659,7 @@ export function registerProfessionUnderstandingRoutes(app: Express): void {
         description,
         classification,
         classification.confidence,
-        source,
-        archetypeContext
+        source
       );
 
       // Post-generation content safety moderation on AI-generated reaction and hint.
@@ -698,8 +682,8 @@ export function registerProfessionUnderstandingRoutes(app: Express): void {
         logger.warn('[understand-profession] Content safety moderation failed, using fallback reaction', {
           field: moderation.field,
         });
-        reaction = buildFallbackReaction(description, classification, archetypeContext.traits);
-        displayTags = buildFallbackTags(classification, archetypeContext.traits);
+        reaction = buildFallbackReaction(description, classification);
+        displayTags = buildFallbackTags(classification);
         reactionFallbackUsed = true;
         reactionProvider = null;
       }

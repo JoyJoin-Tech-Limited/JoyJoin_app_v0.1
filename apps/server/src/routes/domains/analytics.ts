@@ -574,6 +574,11 @@ const PROFILE_EVENT_TYPES = [
   "profile_next_event_tap",
   "profile_streak_capsule_tap",
   "profile_poster_glow_tap",
+  // Profession-persona P4 (2026-12-01): the persona line's own funnel. `view`
+  // fires once per rendered claim, `veto` only after a persisted "这不是我".
+  // Whitelist parity only — no aggregation, no tables, no routes.
+  "persona_line_view",
+  "persona_line_veto",
 ] as const;
 
 type ProfileEventType = (typeof PROFILE_EVENT_TYPES)[number];

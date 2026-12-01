@@ -1,0 +1,62 @@
+@use '../../styles/variables' as *;
+
+// EntryCardThesisLine — the entry card's one claim line (profession-persona
+// spec §9). Consumed via `@use` in pages/onboarding/profile-review/index.scss;
+// the component has no TSX side-effect import (subpackage style-split guard).
+
+.entry-card-thesis {
+  display: flex;
+  flex-direction: column;
+  // No outer rhythm here: the consuming page owns the space above the line
+  // (`profile-review__thesis`). A component that sets its own margin fights
+  // the page's 8rpx grid the moment the two differ.
+
+  &__facts {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+  }
+
+  // Separator + fact travel together, so a wrap moves both to the next line
+  // instead of stranding a `·` at the end of the previous one.
+  &__group {
+    display: flex;
+    align-items: baseline;
+    max-width: 100%;
+    min-width: 0;
+  }
+
+  &__fact {
+    // Spec §9: 32rpx / 600.
+    font-size: $font-size-md;
+    font-weight: $font-weight-semibold;
+    color: $color-text-primary;
+    line-height: 1.4;
+    // V4: a 12-character occupation + 8-character interest must wrap, never
+    // overflow the poster. `break-word` only — CJK must not be broken anywhere.
+    overflow-wrap: break-word;
+  }
+
+  &__separator {
+    // Spec §9: `·` in tertiary, 12rpx either side. The 12rpx is deliberately
+    // off the 8rpx grid — the spec value wins over the default rhythm.
+    flex-shrink: 0;
+    margin: 0 12rpx;
+    font-size: $font-size-md;
+    font-weight: $font-weight-normal;
+    color: $color-text-tertiary;
+    line-height: 1.4;
+  }
+
+  &__usage {
+    display: block;
+    // Spec §9: 8rpx above the usage sentence.
+    margin-top: $spacing-xs;
+    // Spec §9 asks for 26rpx with no token at this size. The colour is the
+    // measured twin of $color-text-secondary: on the tinted poster surface the
+    // plain token measures 4.29:1 (< 4.5), its on-light sibling is AA-safe.
+    font-size: 26rpx;
+    color: $color-text-secondary-on-light;
+    line-height: 1.5;
+  }
+}

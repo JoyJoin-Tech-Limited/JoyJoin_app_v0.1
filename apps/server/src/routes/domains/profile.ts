@@ -3,7 +3,7 @@ import { z } from "zod";
 import { getAuthenticatedUserId } from "../../lib/requestAuth";
 import { storage } from "../../storage";
 import { db } from "../../db";
-import { userInterests, connections, eventAttendance, events, users, interestsTopicsSchema } from "@shared/schema";
+import { userInterests, connections, eventAttendance, events, users, interestsTopicsSchema, userPersonaVetoes } from "@shared/schema";
 import * as schema from "@shared/schema";
 import { eq, and, or, sql } from "drizzle-orm";
 import type { NodePgDatabase } from "drizzle-orm/node-postgres";
@@ -17,6 +17,7 @@ import { computeOnboardingNextStep } from "../../lib/computeOnboardingNextStep";
 import { getFeatureFlag } from "../../lib/featureFlags";
 import { getErrorMessage } from "@shared/copy/errorBaselines";
 import { validateWechatContactId } from "@shared/wechatContactId";
+import { PERSONA_TRAITS } from "@shared/occupations/traitRules";
 
 const interestSelectionSchema = z.object({
   topicId: z.string(),
@@ -653,6 +654,59 @@ export function registerProfileRoutes(app: Express): void {
     } catch (error: any) {
       logger.error("Update industry error:", { error: error instanceof Error ? error.message : String(error) });
       res.status(500).json({ error: "Update failed", message: error.message });
+    }
+  });
+
+  // ── Persona vetoes (profession-persona P4, 2026-12-01) ──────────────────
+  // "这不是我" on one persona claim. The key is trait+band, so the same claim
+  // stays silent across pools and survives a copy edit. Read-back is a single
+  // small list on an onboarding-only screen; no matching path reads this table.
+  const PERSONA_KEY_PATTERN = /^([a-zA-Z]{3,32}):(high|low)$/;
+  const personaVetoSchema = z.object({
+    personaKey: z.string().trim().max(64),
+    occupationKey: z.string().trim().max(64).nullish(),
+  });
+
+  /** A veto key must name a trait the product actually measures. */
+  function isValidPersonaKey(key: string): boolean {
+    const match = PERSONA_KEY_PATTERN.exec(key);
+    return Boolean(match && (PERSONA_TRAITS as readonly string[]).includes(match[1]));
+  }
+
+  app.get('/api/profile/persona-vetoes', requireAuth, async (req: any, res) => {
+    try {
+      const rows = await db
+        .select({ personaKey: userPersonaVetoes.personaKey })
+        .from(userPersonaVetoes)
+        .where(eq(userPersonaVetoes.userId, req.session.userId));
+      res.json({ personaKeys: rows.map((row: { personaKey: string }) => row.personaKey) });
+    } catch (error) {
+      logger.error('List persona vetoes error:', { error: error instanceof Error ? error.message : String(error) });
+      res.status(500).json({ code: 'PERSONA_VETO_LIST_FAILED', message: '读取失败' });
+    }
+  });
+
+  app.post('/api/profile/persona-vetoes', requireAuth, async (req: any, res) => {
+    const parsed = personaVetoSchema.safeParse(req.body ?? {});
+    if (!parsed.success || !isValidPersonaKey(parsed.data.personaKey)) {
+      return res.status(400).json({ code: 'INVALID_PERSONA_KEY', message: '无效的特质标记' });
+    }
+    const occupationKey = parsed.data.occupationKey?.trim() || null;
+    try {
+      // Idempotent: a double tap or a retry must not create a second row.
+      await db
+        .insert(userPersonaVetoes)
+        .values({ userId: req.session.userId, personaKey: parsed.data.personaKey, occupationKey })
+        .onConflictDoNothing({ target: [userPersonaVetoes.userId, userPersonaVetoes.personaKey] });
+      logger.info('Persona claim vetoed', {
+        request_id: req.requestId,
+        persona_key: parsed.data.personaKey,
+        occupation_key: occupationKey,
+      });
+      res.json({ success: true, personaKey: parsed.data.personaKey });
+    } catch (error) {
+      logger.error('Create persona veto error:', { error: error instanceof Error ? error.message : String(error) });
+      res.status(500).json({ code: 'PERSONA_VETO_WRITE_FAILED', message: '保存失败' });
     }
   });
 

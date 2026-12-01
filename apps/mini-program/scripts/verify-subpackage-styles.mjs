@@ -443,6 +443,12 @@ const REQUIREMENTS = [
       'interest-chip-cloud__chip{',
       // insight-share-poster (2026-10-15): quiet entry + hidden canvas host.
       'insight-share-entry__button{',
+      // profession-persona P1 (2026-12-01): the three-fact claim line is the
+      // card's primary claim. EntryCardThesisLine has no TSX-side SCSS import,
+      // so a dropped @use would leave the line unstyled on device.
+      'entry-card-thesis__fact{',
+      'entry-card-thesis__separator{',
+      'entry-card-thesis__usage{',
       'profile-review__insight-poster-canvas{',
     ],
   },

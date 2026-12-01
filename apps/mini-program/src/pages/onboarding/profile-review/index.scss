@@ -12,6 +12,9 @@
 @use '../../../components/onboarding/ProfileArchiveSheet.scss' as *;
 // insight-share-poster: InsightShareEntry — same pattern, page-level @use.
 @use '../../../components/onboarding/InsightShareEntry.scss' as *;
+// profession-persona P1: the three-fact claim line. Component has no TSX-side
+// SCSS import — its rules compile into this page's WXSS through this @use.
+@use '../../../components/onboarding/EntryCardThesisLine.scss' as *;
 // PR-8: XiaoyueInlineError renders in this page's error surface — co-compile
 // its rules into this page's WXSS.
 @use '../../../components/mascot/XiaoyueInlineError.scss' as *;
@@ -253,7 +256,10 @@
     animation-delay: 2.6s;
   }
 
-  // ─── Identity (name, one meta run, archetype seal + rarity) ───────────────
+  // ─── Identity (name, one meta run, the three-fact claim line) ──────────────
+  // The archetype seal + rarity chip were removed with the profession-persona
+  // P1 pass: the archetype is fact two of the claim line, and `前N%` was a
+  // registry constant dressed as data.
   &__identity {
     position: relative;
     z-index: 2;
@@ -280,53 +286,58 @@
     line-height: 1.5;
   }
 
-  &__identity-strip {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: $spacing-sm;
-    min-height: 40rpx;
+  // The claim line owns its own rhythm (EntryCardThesisLine.scss); the page only
+  // owns its position inside the identity block.
+  &__thesis {
     margin-top: $spacing-sm;
   }
 
-  &__archetype-seal {
-    display: inline-flex;
+  // The persona line is a comparison, not a headline: it sits under the fact
+  // line at a quieter size so the three facts stay the first read.
+  &__persona-line {
+    display: block;
+    margin-top: $spacing-xs;
+    font-size: 26rpx;
+    line-height: 1.5;
+    color: $color-text-secondary-on-light;
+  }
+
+  // The hook is an offer, not a verdict: a quiet label plus one line someone
+  // could actually say out loud. Same quiet tier as the persona line.
+  &__hook-line {
+    display: block;
+    margin-top: $spacing-xs;
+    font-size: 26rpx;
+    line-height: 1.5;
+    color: $color-text-secondary-on-light;
+  }
+
+  &__hook-label {
+    margin-right: $spacing-xs;
+    font-size: 24rpx;
+    // The plain tertiary token measures ~3.0:1 on the card floor; 24rpx small
+    // print needs the on-light variant (≈5.3:1). Same reason the token exists.
+    color: $color-text-tertiary-on-light;
+  }
+
+  // "这不是我" is a correction, not a CTA: right-aligned, quiet, and padded to a
+  // 48rpx tap target so it is reachable without competing with the facts above.
+  &__persona-veto-row {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: $spacing-xs;
+  }
+
+  &__persona-veto {
+    display: flex;
     align-items: center;
-    max-width: 60%;
-    padding: 4rpx $spacing-sm;
-    border-radius: $radius-pill;
-    border: 2rpx solid transparent;
-    overflow: hidden;
+    min-height: 48rpx;
+    padding: 0 $spacing-xs;
   }
 
-  &__archetype-seal-text {
-    font-size: $font-size-sm;
-    font-weight: $font-weight-semibold;
-    line-height: 1.3;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  &__rarity {
-    display: inline-flex;
-    align-items: baseline;
-    gap: 6rpx;
-    flex-shrink: 0;
-    margin-left: auto;
-  }
-
-  &__rarity-label {
-    font-size: $font-size-2xs;
-    color: $color-text-secondary-on-light;
-    line-height: 1.4;
-  }
-
-  &__rarity-value {
-    font-size: $font-size-xs;
-    font-weight: $font-weight-semibold;
-    color: $color-text-secondary-on-light;
-    line-height: 1.4;
+  &__persona-veto-text {
+    font-size: 24rpx;
+    color: $color-text-tertiary-on-light;
   }
 
   // ─── Chapters (小档案 / 想找 / 兴趣热量) ─────────────────────────────────
@@ -387,13 +398,6 @@
     line-height: 1.4;
   }
 
-  &__chapter-meta {
-    margin-left: auto;
-    font-size: $font-size-xs;
-    color: $color-text-secondary-on-light;
-    line-height: 1.4;
-  }
-
   &__role-line {
     display: flex;
     flex-wrap: wrap;
@@ -421,14 +425,6 @@
     color: $color-text-secondary-on-light;
     line-height: 1.4;
     overflow-wrap: break-word;
-  }
-
-  &__profile-meta {
-    display: block;
-    margin-top: $spacing-xs;
-    font-size: $font-size-xs;
-    color: $color-text-secondary-on-light;
-    line-height: 1.5;
   }
 
   &__intent-line {
@@ -468,44 +464,8 @@
     text-overflow: ellipsis;
   }
 
-  &__heat-track {
-    position: relative;
-    width: 120rpx;
-    height: 8rpx;
-    flex-shrink: 0;
-    border-radius: 4rpx;
-    background: rgba($color-text-primary, 0.08);
-    overflow: hidden;
-  }
-
-  &__heat-fill {
-    position: absolute;
-    inset: 0;
-    border-radius: 4rpx;
-    transform-origin: left center;
-    animation: profile-review-heat-grow 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
-
-    &--level-1 {
-      width: 33.333%;
-      background: #a78bfa;
-    }
-
-    &--level-2 {
-      width: 66.666%;
-      background: #8b5cf6;
-    }
-
-    &--level-3 {
-      width: 100%;
-      background: #f97316;
-    }
-
-    &--static {
-      animation: none;
-      transform: none;
-    }
-  }
-
+  // The 120×8rpx bar is gone: the width encoded the tier but every row filled
+  // the same track, so it read as data without being any. The text label stays.
   &__heat-level {
     flex: 0 0 88rpx;
     font-size: $font-size-xs;
@@ -534,9 +494,10 @@
     background: rgba($color-text-primary, 0.06);
   }
 
-  &__heat-skeleton-track {
-    width: 120rpx;
-    height: 8rpx;
+  &__heat-skeleton-level {
+    width: 88rpx;
+    height: 20rpx;
+    margin-left: auto;
     border-radius: 4rpx;
     background: rgba($color-text-primary, 0.06);
   }
@@ -1358,16 +1319,6 @@
 
   100% {
     transform: translateX(150%);
-  }
-}
-
-@keyframes profile-review-heat-grow {
-  from {
-    transform: scaleX(0);
-  }
-
-  to {
-    transform: scaleX(1);
   }
 }
 

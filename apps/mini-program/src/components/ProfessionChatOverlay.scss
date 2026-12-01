@@ -751,10 +751,6 @@
     border-radius: 4rpx;
     transform: rotate(45deg);
 
-    &--archetype {
-      background: $color-primary;
-    }
-
     &--impression {
       background: transparent;
       border: 2rpx solid rgba($color-text-muted, 0.55);
@@ -806,25 +802,11 @@
     animation: profession-trait-pill-pop-in 0.3s cubic-bezier(0.22, 1, 0.36, 1) forwards;
     opacity: 0;
 
-    // 特质 — warm brand-forward: soft purple tint, subtle border, leading dot
-    &--archetype {
-      background: rgba($color-primary, 0.1);
-      border: 2rpx solid rgba($color-primary, 0.24);
-    }
-
     // 印象 — quiet neutral: clean surface, muted border, no dot
     &--impression {
       background: rgba($color-surface, 0.92);
       border: 2rpx solid rgba($color-text-muted, 0.26);
     }
-  }
-
-  &__trait-pill-dot {
-    width: 8rpx;
-    height: 8rpx;
-    flex-shrink: 0;
-    border-radius: 50%;
-    background: $color-primary;
   }
 
   &__trait-pill-text {
@@ -835,57 +817,10 @@
     word-break: keep-all;
     overflow-wrap: break-word;
 
-    &--archetype {
-      color: $color-primary-dark;
-      font-weight: $font-weight-medium;
-    }
-
     &--impression {
       color: $color-text-secondary;
       font-weight: $font-weight-normal;
     }
-  }
-
-  // ── PM R5 chemistry banner (2026-10-15) ───────────────────────────────
-  // The archetype chemistry line promoted from the bridge block into the
-  // card's emotional centrepiece. Per-archetype wash + rail colours are
-  // inline (rgba — WeChat WXSS drops hsla); this class owns layout, motion,
-  // and the static degradation fallback. Type stays one notch above the
-  // muted bridge line so it never competes with the ladder values or the CTA.
-  &__reveal-chemistry {
-    display: flex;
-    align-items: center;
-    gap: $spacing-sm;
-    margin-bottom: $spacing-md;
-    padding: $spacing-sm $spacing-md;
-    border-radius: $card-radius-sm;
-    // Transparent rail — recoloured inline to the contrast-safe archetype accent.
-    border-left: 4rpx solid transparent;
-    animation: profession-fade-rise 0.35s cubic-bezier(0.22, 1, 0.36, 1) 0.5s backwards;
-  }
-
-  &__reveal-chemistry-mascot {
-    // 36rpx optical pick inside the PM-specified 32–40rpx band.
-    width: 36rpx;
-    height: 36rpx;
-    flex-shrink: 0;
-    border-radius: 50%;
-    overflow: hidden;
-    // Opaque seat so the mascot never blends into the accent wash.
-    background: rgba($color-surface, 0.92);
-  }
-
-  &__reveal-chemistry-text {
-    flex: 1;
-    min-width: 0;
-    font-size: $font-size-sm;
-    font-weight: $font-weight-medium;
-    line-height: 1.5;
-    // Calm secondary tier — the on-light token stays readable on the tint.
-    color: $color-text-secondary-on-light;
-    display: block;
-    word-break: keep-all;
-    overflow-wrap: break-word;
   }
 
   &__reveal-bridge {
@@ -1075,7 +1010,6 @@
   .profession-overlay__trait-group-head,
   .profession-overlay__trait-pill,
   .profession-overlay__reveal-title,
-  .profession-overlay__reveal-chemistry,
   .profession-overlay__reveal-bridge,
   .profession-overlay__reveal-confirm {
     animation: none;
@@ -1157,7 +1091,6 @@
   .profession-overlay__trait-group-head,
   .profession-overlay__trait-pill,
   .profession-overlay__reveal-title,
-  .profession-overlay__reveal-chemistry,
   .profession-overlay__reveal-bridge,
   .profession-overlay__reveal-confirm {
     animation: none;
@@ -1207,7 +1140,6 @@
   .profession-overlay__trait-group-head,
   .profession-overlay__trait-pill,
   .profession-overlay__reveal-title,
-  .profession-overlay__reveal-chemistry,
   .profession-overlay__reveal-bridge,
   .profession-overlay__reveal-confirm {
     animation: none;
