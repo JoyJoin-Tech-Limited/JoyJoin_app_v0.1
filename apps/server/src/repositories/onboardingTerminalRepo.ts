@@ -80,7 +80,7 @@ function terminalCte(from: Date, to: Date | null): SQL {
 
   return sql`
     windowed AS (
-      SELECT session_id, step, event_type, timestamp, user_id
+      SELECT session_id, step, event_type, timestamp
       FROM onboarding_analytics
       WHERE timestamp >= ${from} ${upperBound}
     ),

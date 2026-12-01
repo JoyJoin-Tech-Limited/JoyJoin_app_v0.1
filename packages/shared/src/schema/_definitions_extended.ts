@@ -1238,6 +1238,16 @@ export const onboardingAnalytics = pgTable("onboarding_analytics", {
   index("idx_onboarding_analytics_step").on(table.step),
   index("idx_onboarding_analytics_event_type").on(table.eventType),
   index("idx_onboarding_analytics_timestamp").on(table.timestamp),
+  // Covering index for the terminal-step CTE (onboardingTerminalRepo.ts): it
+  // scans one time window and reads session_id / step / event_type, never
+  // user_id, so this lets that scan stay index-only instead of fetching the
+  // heap once per event.
+  index("idx_onboarding_analytics_terminal_window").on(
+    table.timestamp,
+    table.sessionId,
+    table.step,
+    table.eventType
+  ),
 ]);
 
 export const insertOnboardingAnalyticsSchema = createInsertSchema(onboardingAnalytics).omit({
