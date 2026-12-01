@@ -1500,6 +1500,18 @@ honest and are the reference when adding a new console page.
   5.1× before 2026-10-23.
 - **No chart ships before the number is right.** Charts are intentionally absent from
   `AdminDashboardV2` until each series has a correct source.
+- **A drop-off report states its denominator and never invents a reachable audience.**
+  终端步骤分布 (数据洞察 › 注册漏斗, `TerminalStepDistribution`) and the 卡壳用户 table
+  (用户管理, `StalledUsersTable`) read ONE CTE in
+  `apps/server/src/repositories/onboardingTerminalRepo.ts` — per session, the last
+  `step_enter` in the window with no matching `step_completed`. A second implementation will
+  drift, so the aggregate card and the person list must keep sharing it. Standing rules the
+  surfaces encode: the card permanently prints 分母：已进入 onboarding 的会话 · 不含打开小程序但未进入的人;
+  `discover` / `welcome-back` are excluded, or finished users get labelled churn; an enter in
+  the final 30 minutes is 进行中, never churn; anonymous sessions are counted but never listed,
+  because a session with no WeChat identity cannot be contacted and 不可触达 means "unreachable
+  now", not "not monetizable"; a custom date range does not deep-link into the day-windowed
+  list, because those are two different denominators.
 - **Rollback is a URL, not a flag.** `/admin/dashboard?v=1` renders the legacy dashboard
   (`AdminDashboardSwitch`). A feature flag was rejected because `GET /api/admin/feature-flags`
   is `requireSuperAdmin`, which would strand operator/viewer roles.

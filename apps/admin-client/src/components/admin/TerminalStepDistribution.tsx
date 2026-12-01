@@ -198,6 +198,8 @@ export default function TerminalStepDistribution({
                   key={step.step}
                   className="flex items-center gap-3"
                   data-testid={`terminal-step-${step.step}`}
+                  role="group"
+                  aria-label={`${getOnboardingStepLabel(step.step)}：共 ${step.total} 个会话，可触达 ${step.reachable}，不可触达 ${step.unreachable}，进行中 ${step.inProgress}`}
                 >
                   <span className="w-20 shrink-0 truncate text-xs text-muted-foreground">
                     {getOnboardingStepLabel(step.step)}
@@ -213,16 +215,16 @@ export default function TerminalStepDistribution({
                         {reachableShare > 0 && (
                           <div className="h-full bg-primary" style={{ width: `${reachableShare}%` }} />
                         )}
-                        {inProgressShare > 0 && (
-                          <div
-                            className="h-full bg-primary/30"
-                            style={{ width: `${inProgressShare}%` }}
-                          />
-                        )}
                         {unreachableShare > 0 && (
                           <div
-                            className="h-full rounded-r-sm border border-dashed border-muted-foreground/60"
+                            className="h-full border border-dashed border-muted-foreground/60"
                             style={{ width: `${unreachableShare}%`, ...HATCH_STYLE }}
+                          />
+                        )}
+                        {inProgressShare > 0 && (
+                          <div
+                            className="h-full rounded-r-sm bg-primary/30"
+                            style={{ width: `${inProgressShare}%` }}
                           />
                         )}
                       </div>
@@ -235,14 +237,16 @@ export default function TerminalStepDistribution({
                     {step.reachable}/{step.unreachable}/{step.inProgress}
                   </span>
 
-                  <Link
-                    href={`/admin/users?status=stuck&terminalStep=${step.step}&within=${days}`}
-                    className="inline-flex shrink-0 items-center gap-0.5 text-xs text-primary hover:underline"
-                    data-testid={`link-terminal-step-${step.step}`}
-                  >
-                    查看名单
-                    <ArrowRight className="h-3 w-3" />
-                  </Link>
+                  {!rangeActive && (
+                    <Link
+                      href={`/admin/users?status=stuck&terminalStep=${step.step}&within=${days}`}
+                      className="inline-flex shrink-0 items-center gap-0.5 text-xs text-primary hover:underline"
+                      data-testid={`link-terminal-step-${step.step}`}
+                    >
+                      查看名单
+                      <ArrowRight className="h-3 w-3" />
+                    </Link>
+                  )}
                 </div>
               );
             })}
@@ -251,6 +255,7 @@ export default function TerminalStepDistribution({
 
         <p className="text-[11px] text-muted-foreground">
           数字依次为 共 N · 可触达 / 不可触达 / 进行中；行序与漏斗一致，不按人数排序。
+          {rangeActive && " 名单按天窗口统计，自定义区间不提供跳转。"}
         </p>
       </CardContent>
     </Card>

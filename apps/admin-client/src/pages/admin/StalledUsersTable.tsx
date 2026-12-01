@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import type { AdminStalledUsersResponse } from "@shared/api";
 import { Badge } from "@/components/ui/badge";
@@ -25,6 +25,8 @@ interface StalledUsersTableProps {
   days: number;
   /** Optional terminal-step drill-down from the distribution card. */
   terminalStep?: string;
+  /** Clearing the drill-down filter, so an empty result is recoverable. */
+  onClearStep?: () => void;
   onOpenUser: (userId: string) => void;
 }
 
@@ -47,7 +49,7 @@ function formatStalledDate(iso: string): string {
   return `${month}-${day}`;
 }
 
-export default function StalledUsersTable({ days, terminalStep, onOpenUser }: StalledUsersTableProps) {
+export default function StalledUsersTable({ days, terminalStep, onClearStep, onOpenUser }: StalledUsersTableProps) {
   const [page, setPage] = useState(1);
 
   // A new window or a new drill-down is a different queue; keeping the page
@@ -68,6 +70,9 @@ export default function StalledUsersTable({ days, terminalStep, onOpenUser }: St
   const { data, isLoading, isError, error, refetch } = useQuery<AdminStalledUsersResponse>({
     queryKey: [`/api/admin/users/stalled?${queryString}`],
     queryFn: () => fetchStalledUsers(queryString),
+    // Paging keeps the last page on screen (and the real total with it) instead
+    // of flashing skeletons over an impossible 「共 0 人 · 第 2/1 页」.
+    placeholderData: keepPreviousData,
     retry: 2,
   });
 
@@ -106,11 +111,27 @@ export default function StalledUsersTable({ days, terminalStep, onOpenUser }: St
             ))}
           </div>
         ) : users.length === 0 ? (
-          <p className="py-8 text-center text-sm text-muted-foreground" data-testid="text-stalled-empty">
-            {terminalStep
-              ? `这个停点近 ${days} 天没有滞留用户，清除停点筛选看看全部`
-              : `近 ${days} 天没有滞留用户，换个时间窗试试`}
-          </p>
+          <div
+            className="flex flex-col items-center gap-2 py-8 text-center text-sm text-muted-foreground"
+            data-testid="text-stalled-empty"
+          >
+            <span>
+              {terminalStep
+                ? `这个停点近 ${days} 天没有滞留用户。`
+                : `近 ${days} 天没有滞留用户，换个时间窗试试`}
+            </span>
+            {terminalStep && onClearStep && (
+              <Button
+                variant="ghost"
+                size="sm"
+                className="h-auto p-0 text-xs underline underline-offset-2 hover:bg-transparent"
+                onClick={onClearStep}
+                data-testid="button-clear-terminal-step"
+              >
+                清除停点筛选，看全部
+              </Button>
+            )}
+          </div>
         ) : (
           <div className="rounded-md border">
             <Table>

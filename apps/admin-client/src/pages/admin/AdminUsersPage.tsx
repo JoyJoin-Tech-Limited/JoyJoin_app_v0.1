@@ -43,7 +43,7 @@ import { AdminUserDetailSheet } from "./AdminUserDetailSheet";
 import { apiRequest, queryClient, resolveApiUrl } from "@/lib/queryClient";
 import { useAuth } from "@/hooks/auth/useAuth";
 import { Link } from "wouter";
-import { ONBOARDING_STEP_ORDER } from "@/lib/onboardingStepLabels";
+import { ONBOARDING_STEP_ORDER, getOnboardingStepLabel } from "@/lib/onboardingStepLabels";
 import StalledUsersTable from "@/pages/admin/StalledUsersTable";
 import { getCanonicalDisplayName, getGenderDisplay } from "@/lib/userFieldMappings";
 import { fmtDate } from "@/lib/dateUtils";
@@ -526,10 +526,27 @@ export default function AdminUsersPage() {
         )}
       </p>
 
+      {filterStatus === "stuck" && terminalStepFilter && (
+        <div className="mb-3 flex items-center gap-2 text-xs" data-testid="row-terminal-step-chip">
+          <span className="text-muted-foreground">停点</span>
+          <button
+            type="button"
+            onClick={() => setUserFilter("terminalStep", "")}
+            className="inline-flex items-center gap-1 rounded-full border bg-muted/40 px-2 py-1 text-foreground transition-colors hover:bg-muted"
+            aria-label={`清除停点筛选：${getOnboardingStepLabel(terminalStepFilter)}`}
+            data-testid="chip-terminal-step"
+          >
+            {getOnboardingStepLabel(terminalStepFilter)}
+            <X className="h-3 w-3" />
+          </button>
+        </div>
+      )}
+
       {filterStatus === "stuck" ? (
         <StalledUsersTable
           days={withinDays}
           terminalStep={terminalStepFilter || undefined}
+          onClearStep={() => setUserFilter("terminalStep", "")}
           onOpenUser={setSelectedUser}
         />
       ) : isLoading ? (

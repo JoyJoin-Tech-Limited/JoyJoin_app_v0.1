@@ -38,20 +38,28 @@ const PREVIOUS = {
 function renderCard({
   current = CURRENT,
   previous = PREVIOUS,
+  rangeActive = false,
 }: {
   current?: AdminOnboardingTerminalStepsResponse;
   previous?: AdminOnboardingTerminalStepsResponse;
+  rangeActive?: boolean;
 } = {}) {
+  const currentMarker = rangeActive ? "from=2026-11-01" : "days=30";
   const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
     const url = String(input);
-    const body = url.includes("days=") ? current : previous;
+    const body = url.includes(currentMarker) ? current : previous;
     return { ok: true, json: async () => body } as Response;
   });
   vi.stubGlobal("fetch", fetchMock);
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const utils = render(
     <QueryClientProvider client={client}>
-      <TerminalStepDistribution days={30} fromDate="" toDate="" rangeActive={false} />
+      <TerminalStepDistribution
+        days={30}
+        fromDate={rangeActive ? "2026-11-01" : ""}
+        toDate={rangeActive ? "2026-11-30" : ""}
+        rangeActive={rangeActive}
+      />
     </QueryClientProvider>
   );
   return { ...utils, fetchMock };
@@ -124,5 +132,15 @@ describe("TerminalStepDistribution", () => {
       "textContent",
       "关联率 本期无匿名样本"
     );
+  });
+
+  it("does not deep-link a custom range into a day-windowed list", async () => {
+    // A custom range and the list's day window are two different denominators;
+    // sending the click through would silently swap one for the other.
+    renderCard({ rangeActive: true });
+
+    await screen.findAllByTestId(/^terminal-step-/);
+    expect(screen.queryByTestId("link-terminal-step-extended-data")).toBeNull();
+    expect(screen.getByText(/自定义区间不提供跳转/)).toBeTruthy();
   });
 });

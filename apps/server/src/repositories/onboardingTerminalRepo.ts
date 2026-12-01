@@ -48,8 +48,13 @@ const STEP_MISSING_FIELDS: Record<string, string[]> = {
 /** A session that entered a step less than this before the window end is still live. */
 const IN_PROGRESS_GRACE_MS = 30 * 60 * 1000;
 
-/** How far back the "stalled longer than the window" counter looks. */
-const OVER_WINDOW_LOOKBACK_DAYS = 180;
+/**
+ * How far back the "stalled longer than the window" counter looks. Wide on
+ * purpose: the footer promises a count of everyone who stalled beyond the
+ * window, and onboarding analytics reach back to the first session ever, so a
+ * shorter lookback would silently understate it while still reading as total.
+ */
+const OVER_WINDOW_LOOKBACK_DAYS = 3650;
 
 export interface TerminalStepRange {
   from?: string;
