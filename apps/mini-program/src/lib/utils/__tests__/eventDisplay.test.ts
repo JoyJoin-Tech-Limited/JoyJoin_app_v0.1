@@ -1,5 +1,5 @@
 import type { JoinedEventSummary } from '@shared/api'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import {
   formatEventDateParts,
   formatEventDateTime,
@@ -107,12 +107,19 @@ describe('eventDisplay', () => {
     })
 
     it('omits year and relative prefix when event is further out', () => {
-      const now = new Date()
-      const future = new Date(now.getFullYear(), now.getMonth() + 1, 15, 19, 30)
-      const date = future.toISOString()
-      const formatted = formatEventDateTime(date)
-      expect(formatted).not.toMatch(/^(今天|明天|后天) /)
-      expect(formatted).not.toContain(String(future.getFullYear()))
+      // Pin the clock: deriving "next month" from the real clock turns this
+      // into a year-boundary time bomb (on 2026-12-01 the event lands in 2027,
+      // where the formatter is supposed to print the year).
+      vi.useFakeTimers()
+      vi.setSystemTime(new Date('2026-03-10T12:00:00Z'))
+      try {
+        const future = new Date(2026, 3, 15, 19, 30)
+        const formatted = formatEventDateTime(future.toISOString())
+        expect(formatted).not.toMatch(/^(今天|明天|后天) /)
+        expect(formatted).not.toContain('2026')
+      } finally {
+        vi.useRealTimers()
+      }
     })
   })
 
