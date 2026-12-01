@@ -175,20 +175,18 @@
   &__category-header {
     display: flex;
     align-items: flex-start;
-    justify-content: space-between;
-    gap: $spacing-sm;
+    // One-quarter of the 72rpx emblem: reads as a media object, not a glyph
+    // crammed against the title.
+    gap: $spacing-md;
     margin-bottom: $spacing-md;
-  }
-
-  &__category-title-wrap {
-    display: flex;
-    align-items: flex-start;
-    gap: 16rpx;
   }
 
   &__category-icon {
     flex-shrink: 0;
-    margin-top: 2rpx;
+    // 4rpx optical nudge (not layout spacing): seats the emblem on the title's
+    // cap instead of its line box. At 72rpx it still ends inside the
+    // title + first-description-line block, so the header keeps its height.
+    margin-top: 4rpx;
     transition: transform 0.2s ease;
 
     &--active {
@@ -201,6 +199,15 @@
     flex-direction: column;
     // 4rpx micro-gap: title + description are a tight semantic pair.
     gap: 4rpx;
+    min-width: 0;
+    flex: 1;
+  }
+
+  &__category-title-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: $spacing-sm;
     min-width: 0;
   }
 

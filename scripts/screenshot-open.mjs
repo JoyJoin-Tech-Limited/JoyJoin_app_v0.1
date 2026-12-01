@@ -44,6 +44,10 @@ const PAGES = {
     url: 'http://localhost:9000/profile-review-welcome-coupon.png',
     altPort: 9003,
   },
+  'onboarding-extended-data': {
+    url: 'http://localhost:9000/onboarding-extended-data.png',
+    altPort: 9003,
+  },
   'invite-page': {
     url: 'http://localhost:9000/invite-page.png',
     altPort: 9003,

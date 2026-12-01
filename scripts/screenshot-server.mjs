@@ -1065,6 +1065,55 @@ async function captureWelcomeBack() {
   )
 }
 
+async function captureExtendedData({ index = 1, withPill = false } = {}) {
+  return withBrowserPage(
+    { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 },
+    async (page) => {
+      await page.goto(`${H5_BASE_URL}/#/pages/onboarding/extended-data/index`, {
+        waitUntil: 'domcontentloaded',
+        timeout: 60000,
+      })
+      await interceptAuthNextStep(page, 'extended-data')
+      await clearAndSeedStorage(page)
+      await page.reload({ waitUntil: 'domcontentloaded', timeout: 60000 })
+
+      await page.waitForSelector('.extended-data__category', { timeout: 15000 })
+      await page.waitForSelector('.extended-data__category-icon', { timeout: 10000 })
+      await page.waitForTimeout(600)
+
+      // The macro-category header is what is under review (emblem size +
+      // rhythm against the title, description and 已选 pill), so clip to a
+      // single category card instead of the whole tall page.
+      const cards = await page.$$('.extended-data__category')
+      const target = cards[index] || cards[0]
+
+      if (withPill && target) {
+        // Selecting one interest makes the header's 已选 pill render, which is
+        // the state that squeezes the description column the hardest.
+        const [firstInterest] = await target.$$('.extended-data__interest-card')
+        if (firstInterest) await firstInterest.click()
+        await page.waitForSelector('.extended-data__category-count', { timeout: 5000 })
+        await page.waitForTimeout(400)
+      }
+
+      if (target) {
+        const box = await target.boundingBox()
+        if (box) {
+          return page.screenshot({
+            clip: {
+              x: 0,
+              y: Math.max(0, box.y - 16),
+              width: 390,
+              height: Math.min(844, box.height + 32),
+            },
+          })
+        }
+      }
+      return screenshotViewport(page)
+    }
+  )
+}
+
 // ─── Gathering room (集结房间, 2026-08-15) ──────────────────────
 // Presence arrives over the mock WS endpoint (/ws on the mock server): after
 // USER_JOINED the mock replies ROOM_PRESENCE_STATE with five of the six fixture
@@ -1824,6 +1873,9 @@ register('onboarding-essential-step1', () => captureEssentialData())
 register('onboarding-essential-exit', () => captureEssentialData({ captureExitFrame: true }))
 register('onboarding-essential-step2', captureEssentialDataStep2)
 register('onboarding-welcome-back', captureWelcomeBack)
+register('onboarding-extended-data', captureExtendedData)
+register('onboarding-extended-data-pill', () => captureExtendedData({ withPill: true }))
+register('onboarding-extended-data-long', () => captureExtendedData({ index: 4, withPill: true }))
 register('matching-status-puzzle-prelude', captureMatchingStatusPuzzlePrelude)
 register('profile-v17', captureProfileV17)
 register('profile-fresh-badge', captureProfileFreshBadge)

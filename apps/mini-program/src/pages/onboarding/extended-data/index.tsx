@@ -113,13 +113,16 @@ const HEAT_NUM_COLORS = {
   3: '#FFFFFF',
 } as const
 
+// Every description has to hold one line beside the 72rpx emblem. A second
+// line is not a wrap, it is a different card: the header grows from 46px to
+// 64px and the six categories stop sharing a rhythm (measured 2026-12-01).
 const CATEGORY_META: Record<MacroCategory, { dotColor: string; description: string }> = {
-  food: { dotColor: CATEGORY_COLORS.food, description: '火锅、日料、咖啡、小酌——适合边吃边聊的场景。' },
-  play: { dotColor: CATEGORY_COLORS.play, description: '剧本杀、KTV、小酒馆——一群人一起玩最热闹。' },
-  sports: { dotColor: CATEGORY_COLORS.sports, description: '徒步、健身、露营、骑行——用身体认识新朋友。' },
-  culture: { dotColor: CATEGORY_COLORS.culture, description: '看展、电影、演唱会、追剧——一起去看点什么。' },
-  life: { dotColor: CATEGORY_COLORS.life, description: '摄影、穿搭、旅行、CityWalk——把日常过成喜欢的样子。' },
-  growth: { dotColor: CATEGORY_COLORS.growth, description: '阅读、科技、搞事业、语言搭子——聊得来也学得动。' },
+  food: { dotColor: CATEGORY_COLORS.food, description: '火锅、日料、咖啡、小酌——边吃边聊。' },
+  play: { dotColor: CATEGORY_COLORS.play, description: '剧本杀、KTV、小酒馆——越闹越自在。' },
+  sports: { dotColor: CATEGORY_COLORS.sports, description: '徒步、健身、露营——用身体认识朋友。' },
+  culture: { dotColor: CATEGORY_COLORS.culture, description: '看展、电影、演唱会——好内容一起看。' },
+  life: { dotColor: CATEGORY_COLORS.life, description: '摄影、穿搭、CityWalk——把日常过好看。' },
+  growth: { dotColor: CATEGORY_COLORS.growth, description: '阅读、科技、搞事业——聊得来也学得动。' },
 }
 
 const INTEREST_LEVEL_META: Array<{
@@ -858,33 +861,36 @@ export default function ExtendedDataPage() {
               return (
                 <Card key={category} className='extended-data__category'>
                   <View className='extended-data__category-header'>
-                    <View className='extended-data__category-title-wrap'>
-                      <JoyJoinIcon
-                        emoji={INTEREST_CATEGORY_EMOJIS[category]}
-                        tier='category'
-                        size={36}
-                        lazyLoad={false}
-                        className={[
-                          'extended-data__category-icon',
-                          selectedInCategory > 0 ? 'extended-data__category-icon--active' : '',
-                        ]
-                          .filter(Boolean)
-                          .join(' ')}
-                      />
-                      <View className='extended-data__category-title-group'>
+                    <JoyJoinIcon
+                      emoji={INTEREST_CATEGORY_EMOJIS[category]}
+                      tier='category'
+                      size={72}
+                      lazyLoad={false}
+                      className={[
+                        'extended-data__category-icon',
+                        selectedInCategory > 0 ? 'extended-data__category-icon--active' : '',
+                      ]
+                        .filter(Boolean)
+                        .join(' ')}
+                    />
+                    <View className='extended-data__category-title-group'>
+                      {/* The count sits on the title line, not the header line:
+                          in the header it stole ~60px from the description and
+                          pushed every selected category to a second line. */}
+                      <View className='extended-data__category-title-row'>
                         <Text className='extended-data__category-title'>
                           {MACRO_CATEGORY_LABELS[category]}
                         </Text>
-                        <Text className='extended-data__category-description'>
-                          {CATEGORY_META[category]?.description}
-                        </Text>
+                        {selectedInCategory > 0 ? (
+                          <Text className='extended-data__category-count'>
+                            {selectedInCategory} 已选
+                          </Text>
+                        ) : null}
                       </View>
-                    </View>
-                    {selectedInCategory > 0 ? (
-                      <Text className='extended-data__category-count'>
-                        {selectedInCategory} 已选
+                      <Text className='extended-data__category-description'>
+                        {CATEGORY_META[category]?.description}
                       </Text>
-                    ) : null}
+                    </View>
                   </View>
 
                   <View className='extended-data__interest-grid'>
