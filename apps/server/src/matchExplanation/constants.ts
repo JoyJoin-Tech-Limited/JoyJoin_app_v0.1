@@ -13,6 +13,6 @@ export const GROUP_ICEBREAKERS_PROMPT_VERSION = 'group-icebreakers-v1';
 // Cache expiry: 7 days
 export const CACHE_EXPIRY_MS = 7 * 24 * 60 * 60 * 1000;
 
-/** 必聊项档位：三档兴趣（heat=25，见 INTEREST_HEAT_BY_LEVEL）。heatLevel 字段承载的是档位 1–3。 */
+/** 热衷档位：三档兴趣（heat=25，见 INTEREST_HEAT_BY_LEVEL）。heatLevel 字段承载的是档位 1–3。 */
 export const MUST_CHAT_HEAT_LEVEL = 3;
 export const MAX_SHARED_HIGHLIGHTS = 3;

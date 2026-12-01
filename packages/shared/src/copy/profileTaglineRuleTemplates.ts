@@ -112,12 +112,12 @@ export function renderRuleTemplate(
 export const OBSERVATION_INTEREST_TEMPLATES: RuleTemplate[] = [
   {
     role: 'observation',
-    text: '{interest}和{interest2}——你舍得为这两件事花时间',
+    text: '{interest}和{interest2}，是你最近点得最多的两项',
     requiredSlots: ['interest', 'interest2'],
   },
   {
     role: 'observation',
-    text: '悦仔注意到，你最近把热情放在了{interest}上',
+    text: '{interest}是你这段时间点得最勤的一项',
     requiredSlots: ['interest'],
   },
 ];
@@ -178,7 +178,7 @@ export const ARCHETYPE_RULE_TEMPLATES: Record<string, RuleTemplate[]> = {
     { role: 'inference', text: '别人急着表达的时候，你往往是那个先听完的人', requiredSlots: [] },
   ],
   spider: [
-    { role: 'inference', text: '你对{interest}的上心，最后会变成“正好认识一个人也懂这个”', requiredSlots: ['interest'] },
+    { role: 'inference', text: '{interest}这种局有个现成的话题，坐下来就能聊开', requiredSlots: ['interest'] },
     { role: 'inference', text: '你说过「{answer}」——你脑子里像有一张人脉地图，随时在连线', requiredSlots: ['answer'] },
     { role: 'reveal', text: '你最看重{priority}，其实你享受的是把对的人凑到一起', requiredSlots: ['priority'] },
     { role: 'inference', text: '聊到一半你会发现，桌上两个陌生人因你一句话就接上了', requiredSlots: [] },
@@ -208,7 +208,7 @@ export const ARCHETYPE_RULE_TEMPLATES: Record<string, RuleTemplate[]> = {
     { role: 'inference', text: '局面再乱，大家也习惯先看看你的反应再定心', requiredSlots: [] },
   ],
   turtle: [
-    { role: 'inference', text: '你对{interest}是慢热型的认真，一旦上心就会待很久', requiredSlots: ['interest'] },
+    { role: 'inference', text: '你对{interest}是慢热型的认真，开始了就不太换', requiredSlots: ['interest'] },
     { role: 'inference', text: '你说过「{answer}」——你话不多，但每一句都经过琢磨', requiredSlots: ['answer'] },
     { role: 'reveal', text: '你把{priority}放在第一位，其实你要的是经得起时间的关系', requiredSlots: ['priority'] },
     { role: 'inference', text: '第一次见面你话不多，但散场时别人记住的往往是你', requiredSlots: [] },

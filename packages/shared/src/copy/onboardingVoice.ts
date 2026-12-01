@@ -67,7 +67,7 @@ const TIER_B_LINES: Record<OnboardingVoiceStepId, string> = {
   'essential-location': '老乡见老乡，配桌优先排！',
   'essential-submit-success': '入场名片已保存——马上就好，去看你的兴趣热度。',
   'essential-back': '回去改一下没关系，我记着呢。',
-  'extended-interests': '先点一个真正想聊的话题，再点同一项就能升温。三档会成为你的必聊项。',
+  'extended-interests': '先点一个真正想聊的话题，再点同一项就能升温。最高那一档，就是你最想聊的。',
   'extended-category-food': '火锅咖啡小酒馆，先标出你最想上桌的那一味。',
   'extended-category-play': '剧本杀到KTV，挑一个你想和大家一起玩的。',
   'extended-category-sports': '徒步露营骑行局，动起来的友谊升温最快。',

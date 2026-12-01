@@ -69,9 +69,9 @@ const THERMOMETER_FILL_COLOR = '#8B5CF6'
 // Per-tap coachmark copy keyed by the level the tap just reached.
 // Copy budget: ≤10 chars so the anchored bubble stays clear of card edges.
 const TAP_HINT_COPY: Record<InterestSelectionLevel, string> = {
-  1: '再点一次升为很热衷',
-  2: '再点一次设为必聊项',
-  3: '再点取消必聊项',
+  1: '再点一次升为喜欢',
+  2: '再点一次设为热衷',
+  3: '再点取消热衷',
 }
 const TAP_HINT_DURATION_MS = 1800
 
@@ -571,10 +571,10 @@ export default function ExtendedDataPage() {
     }
 
     if (topPriorityCount > 0) {
-      return '必聊项会优先帮你找到同好。继续升温，或者直接生成入场卡预览。'
+      return '标为热衷的话题会优先帮你找到同好。继续升温，或者直接生成入场卡预览。'
     }
 
-    return '画像已解锁！把最期待的兴趣升到必聊项，帮你排得更对味。'
+    return '画像已解锁！把最期待的兴趣升到热衷，帮你排得更对味。'
   }, [archetypeName, canSubmit, selectedCount, topPriorityCount, userArchetype])
 
   const ctaLabel = useMemo(() => {
@@ -833,7 +833,7 @@ export default function ExtendedDataPage() {
         />
         <Text className='extended-data__title'>把兴趣热度标出来</Text>
         <Text className='extended-data__subtitle'>
-          点一次感兴趣 · 点两次很热衷 · 点三次必聊
+          点一次感兴趣 · 点两次喜欢 · 点三次热衷
         </Text>
       </View>
 
@@ -944,7 +944,7 @@ export default function ExtendedDataPage() {
               {milestone === 'unlocked'
                 ? '同好画像解锁'
                 : milestone === 'first-priority'
-                  ? '首个必聊项诞生'
+                  ? '首个热衷诞生'
                   : '六大领域全亮'}
             </Text>
             <Text className='extended-data__milestone-toast-subtitle'>
@@ -983,7 +983,7 @@ export default function ExtendedDataPage() {
           </View>
 
           <Text className='extended-data__footer-combined-stat'>
-            已选 {selectedCount} 项 · 必聊 {topPriorityCount} 项
+            已选 {selectedCount} 项 · 热衷 {topPriorityCount} 项
           </Text>
         </View>
 

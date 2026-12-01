@@ -12,8 +12,8 @@ export interface ChipProps {
   selected?: boolean
   level?: 1 | 2 | 3
   /**
-   * Heat mode — reinterpret `level` as interest heat (L1 感兴趣 / L2 很热衷 /
-   * L3 必聊项) and render the canonical heat palette (extended-data
+   * Heat mode — reinterpret `level` as interest heat (L1 感兴趣 / L2 喜欢 /
+   * L3 热衷) and render the canonical heat palette (extended-data
    * --jj-heat-l1..l3) instead of the generic purple intensity escalation.
    * Use for interest-heat selectors only; difficulty/other level semantics
    * (e.g. PersonalityDice) keep the default styling.

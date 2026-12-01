@@ -365,12 +365,12 @@ export const MACRO_CATEGORY_ORDER: MacroCategory[] = ['food', 'play', 'sports', 
 
 /**
  * Heat tier copy. One home for the vocabulary used by onboarding, admin, and
- * match explanations: 感兴趣 (tap 1) → 很热衷 (tap 2) → 必聊项 (tap 3).
+ * match explanations: 感兴趣 (tap 1) → 喜欢 (tap 2) → 热衷 (tap 3).
  */
 export const INTEREST_LEVEL_LABELS: Record<InterestLevel, string> = {
   1: '感兴趣',
-  2: '很热衷',
-  3: '必聊项',
+  2: '喜欢',
+  3: '热衷',
 };
 
 /** Heat weight per tier. Feeds totalHeat / categoryHeat and heat-weighted matching. */

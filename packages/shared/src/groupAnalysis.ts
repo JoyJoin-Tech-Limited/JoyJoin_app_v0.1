@@ -26,7 +26,7 @@ export interface MatchExplanationContract {
   /** Connection points with rarity tiers (additive field for enriched rendering). */
   connectionPointsWithRarity?: import('./types/groupAnalysis').ConnectionPointWithRarity[];
   /**
-   * Deterministic shared highlights (必聊项 / 共同意图 / 同乡 one-liners),
+   * Deterministic shared highlights (热衷 / 共同意图 / 同乡 one-liners),
    * computed server-side without an LLM call. Optional for backward
    * compatibility with cached payloads generated before pair-explanation-v3.
    */

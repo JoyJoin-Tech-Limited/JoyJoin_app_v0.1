@@ -230,7 +230,7 @@ describe('composeUnifiedReveal', () => {
       ...baseSpotlight,
       pair: {
         ...baseSpotlight.pair,
-        sharedHighlights: ['你们都把火锅标成了必聊项', '你们这次都想交新朋友'],
+        sharedHighlights: ['你们都把火锅标成了热衷', '你们这次都想交新朋友'],
       } satisfies PairExplanation,
     }
 
@@ -240,7 +240,7 @@ describe('composeUnifiedReveal', () => {
     })
 
     expect(result.spotlight?.sharedHighlights).toEqual([
-      '你们都把火锅标成了必聊项',
+      '你们都把火锅标成了热衷',
       '你们这次都想交新朋友',
     ])
   })

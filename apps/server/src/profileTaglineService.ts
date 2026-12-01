@@ -55,6 +55,7 @@ import {
   type TaglineTemplateSlots,
   type RuleTemplateRole,
 } from '@shared/copy/profileTaglineRuleTemplates';
+import { deriveInterestShape, renderInterestShapeLine } from '@shared/interestImplications';
 
 export const PROFILE_TAGLINE_PROMPT_VERSION = 'profile-tagline-v2';
 const PROMPT_VERSION = PROFILE_TAGLINE_PROMPT_VERSION;
@@ -665,9 +666,14 @@ async function runTaglineGeneration(ctx: NormalizedContext, startedAt: number): 
     }
   }
 
-  // ── Fallback ladder per line (D5): LLM → rule template → drop ──
+  // ── Fallback ladder per line (D5): LLM → interest shape → rule template → drop ──
+  // The shape line is one inference layer above the taps: each clause is a
+  // fact about the chosen activities plus arithmetic across them, so it can
+  // stand in for the LLM without inventing a trait or a future outcome.
   const inferenceFromLlm = llmInference !== null;
-  const inferenceText = llmInference ?? renderArchetypeTemplate('inference', archetype, slots);
+  const shapeLine = renderInterestShapeLine(deriveInterestShape(topSelections));
+  const inferenceText =
+    llmInference ?? shapeLine ?? renderArchetypeTemplate('inference', archetype, slots);
   if (!inferenceText) {
     // Rule fallback unusable → total retreat to v1 GENERIC (AC-05).
     return buildGenericRetreat(startedAt, llmErrorCode ?? 'fallback_unavailable', provider);

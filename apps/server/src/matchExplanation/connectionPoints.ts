@@ -158,7 +158,7 @@ export function findConnectionPoints(member1: MatchMember, member2: MatchMember)
  * 提取确定性的「共同亮点」—— 最多 3 条具体共同事实的一句话描述，
  * 与 LLM 散文解释一同展示（感知相似性：具体共同事实比抽象分数更能拉近距离）。
  *
- * 优先级：共同必聊项 → 共同活动意图 → 同乡。
+ * 优先级：共同热衷 → 共同活动意图 → 同乡。
  * 与 findConnectionPoints 去重：连接点已覆盖的内容（如同乡、已点名的兴趣）这里不重复。
  * 只读取 MatchMember 上已有的数据（兴趣档位、意图、家乡均在生成调用路径中装配），
  * 不读取 user_interest_signals —— 保持确定性数据边界。
@@ -178,7 +178,7 @@ export function findSharedSignalHighlights(
 ): string[] {
   const highlights: string[] = [];
 
-  // 1. 共同必聊项（双方都标到三档的话题，最多拼 2 个标签）
+  // 1. 共同热衷（双方都标到三档的话题，最多拼 2 个标签）
   const mustChatA = new Set(
     (member1.interestsWithHeat ?? [])
       .filter(i => i.heatLevel >= MUST_CHAT_HEAT_LEVEL)
@@ -192,7 +192,7 @@ export function findSharedSignalHighlights(
       .filter(label => !existingConnectionPoints.some(text => text.includes(label)))
       .slice(0, 2);
     if (sharedLabels.length > 0) {
-      highlights.push(`你们都把${sharedLabels.join('、')}标成了必聊项`);
+      highlights.push(`你们都把${sharedLabels.join('、')}标成了热衷`);
     }
   }
 

@@ -501,7 +501,10 @@
   &__heat-row {
     display: flex;
     align-items: center;
-    gap: $spacing-xs;
+    // The tier word sits beside its own topic, not on the column's right edge:
+    // right-aligning it left a ~130rpx void that read as two unrelated facts.
+    justify-content: flex-start;
+    gap: 8rpx;
     flex: 0 0 50%;
     box-sizing: border-box;
     min-height: $spacing-lg;
@@ -514,9 +517,10 @@
       padding-left: $spacing-sm;
     }
 
-    // Odd item count: the last row takes the whole track so the tier word lands
-    // on the card's right edge (the same 616rpx rail as 修改资料 / 热量结论 /
-    // 完整小档案) instead of leaving ~300rpx of hole above the island.
+    // Odd item count: the last row takes the whole track so the pair does not
+    // leave ~300rpx of hole above the island. The tier word still sits beside
+    // its own topic — filling the row is about the gap, not about pushing the
+    // label to the card edge.
     &:last-child:nth-child(odd) {
       flex-basis: 100%;
       padding-right: 0;
@@ -524,7 +528,7 @@
   }
 
   &__heat-label {
-    flex: 1;
+    flex: 0 1 auto;
     min-width: 0;
     font-size: $font-size-sm;
     font-weight: $font-weight-medium;
@@ -538,11 +542,11 @@
   // The 120×8rpx bar is gone: the width encoded the tier but every row filled
   // the same track, so it read as data without being any. The text label stays.
   &__heat-level {
-    flex: 0 0 88rpx;
+    flex: 0 0 auto;
     font-size: $font-size-xs;
     color: $color-text-secondary-on-light;
     line-height: 1.4;
-    text-align: right;
+    white-space: nowrap;
   }
 
   // The skeleton mirrors the loaded grid (two columns, 40rpx rows) so the

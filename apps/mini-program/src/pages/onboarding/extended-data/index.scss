@@ -14,7 +14,7 @@
 @use '../../../components/loading/OnboardingLoadingShell.scss' as *;
 
 .extended-data {
-  // Canonical heat palette (L1 感兴趣 / L2 很热衷 / L3 必聊项). Must stay in
+  // Canonical heat palette (L1 感兴趣 / L2 喜欢 / L3 热衷). Must stay in
   // sync with HEAT_COLORS in index.tsx and $heat-l1..l3 in
   // components/profile/InterestChipCloud.scss (read-only entry-card chips).
   --jj-heat-l1: #A78BFA;
@@ -308,7 +308,7 @@
     }
 
     // Pop scale escalates with heat level (1.04 → 1.06 → 1.09): the tap that
-    // sets 必聊项 should land with visibly more weight than a first tap.
+    // sets 热衷 should land with visibly more weight than a first tap.
     // Per-level classes (not CSS vars) — inline var() is unreliable in WeChat.
     // Declared AFTER &--demo deliberately: on the first tap both classes are
     // present (the card keeps --demo for its z-index:3 label rule while the

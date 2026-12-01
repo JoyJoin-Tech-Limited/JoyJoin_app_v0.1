@@ -41,7 +41,7 @@ export interface MatchExplanation extends MatchExplanationContract {
   sharedInterests: string[]; // 共同兴趣
   connectionPoints: string[]; // 连接点（同乡、同行业等）
   connectionPointsWithRarity?: ConnectionPointWithRarity[]; // 带稀有度的连接点
-  sharedHighlights: string[]; // 确定性共同亮点（必聊项/共同意图/同乡），无则 []
+  sharedHighlights: string[]; // 确定性共同亮点（热衷/共同意图/同乡），无则 []
   introAngle?: string;
 }
 

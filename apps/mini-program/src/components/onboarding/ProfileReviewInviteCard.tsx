@@ -10,7 +10,7 @@ export interface ProfileReviewInviteCardProps {
   archetypeId?: string
   /** Used for the accessibility label. */
   displayName?: string
-  /** Top interest label (e.g. first 必聊项), omitted when absent. */
+  /** Top interest label (e.g. first 热衷), omitted when absent. */
   topInterestLabel?: string | null
   /** Primary intent label, omitted when absent. */
   intentLabel?: string | null

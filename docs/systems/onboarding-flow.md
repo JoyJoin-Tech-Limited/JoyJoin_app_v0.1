@@ -271,11 +271,11 @@ await fetch('/api/auth/wechat/login-with-test', {
   - 48 active topics across **6 macro categories** (`food` 美食小酌, `play` 聚会玩乐, `sports` 运动户外, `culture` 文艺现场, `life` 生活美学, `growth` 思想成长)
   - Multi-tap heat level: tap cycles 0 → 1 → 2 → 3 → off
     - Level 1 = 感兴趣 (heat 3)
-    - Level 2 = 很热衷 (heat 10)
-    - Level 3 = 必聊项 (heat 25)
+    - Level 2 = 喜欢 (heat 10)
+    - Level 3 = 热衷 (heat 25)
   - **Min 3 selections required** (server enforces: `POST /api/user/interests` returns 400 if `totalSelections < 3`). **No maximum** — users may select as many interests as they like (product decision 2026-08-03).
 - **Archetype-aware coaching:** Xiaoyue guidance and the footer "heat story" pill personalize around the user's archetype result from Step 1.
-- **Milestone feedback:** Centered celebration toasts fire when the user crosses ≥3 selections, sets the first L3 / 必聊项, or selects topics from all 6 macro categories.
+- **Milestone feedback:** Centered celebration toasts fire when the user crosses ≥3 selections, sets the first L3 / 热衷, or selects topics from all 6 macro categories.
 - **Category icons:** `JoyJoinIcon tier="category"` renders bundled proprietary icons (`src/assets/icons/category-icons/`) eagerly; the former `usePreloadCategoryIcons` warmer was deleted 2026-11-30 (`getImageInfo` cannot read package paths).
 
 **After Completion:**

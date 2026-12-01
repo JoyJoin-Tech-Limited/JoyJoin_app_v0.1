@@ -416,15 +416,15 @@ describe('matchExplanationService', () => {
       ...overrides,
     });
 
-    it('should surface a shared 必聊项 (both at level 3 / heat 25)', () => {
+    it('should surface a shared 热衷 (both at level 3 / heat 25)', () => {
       const highlights = matchExplanationService.findSharedSignalHighlights(
         mustChatMember('user-a'),
         mustChatMember('user-b')
       );
-      expect(highlights).toContain('你们都把火锅标成了必聊项');
+      expect(highlights).toContain('你们都把火锅标成了热衷');
     });
 
-    it('should join up to 2 shared 必聊项 labels in one line', () => {
+    it('should join up to 2 shared 热衷 labels in one line', () => {
       const memberA = mustChatMember('user-a', {
         interestsWithHeat: [
           { topicId: 'hotpot', heatLevel: 3 },
@@ -438,10 +438,10 @@ describe('matchExplanationService', () => {
         ],
       });
       const highlights = matchExplanationService.findSharedSignalHighlights(memberA, memberB);
-      expect(highlights).toContain('你们都把密室、火锅标成了必聊项');
+      expect(highlights).toContain('你们都把密室、火锅标成了热衷');
     });
 
-    it('should not treat sub-level-3 interests as 必聊项', () => {
+    it('should not treat sub-level-3 interests as 热衷', () => {
       const memberA = mustChatMember('user-a', {
         interestsWithHeat: [{ topicId: 'hotpot', heatLevel: 2 }],
       });
@@ -449,7 +449,7 @@ describe('matchExplanationService', () => {
         interestsWithHeat: [{ topicId: 'hotpot', heatLevel: 2 }],
       });
       const highlights = matchExplanationService.findSharedSignalHighlights(memberA, memberB);
-      expect(highlights.some(h => h.includes('必聊项'))).toBe(false);
+      expect(highlights.some(h => h.includes('热衷'))).toBe(false);
     });
 
     it('should return empty array when nothing is shared', () => {
@@ -458,12 +458,12 @@ describe('matchExplanationService', () => {
       expect(matchExplanationService.findSharedSignalHighlights(memberA, memberB)).toEqual([]);
     });
 
-    it('should cap at 3 highlights in priority order (必聊项 → intent → hometown)', () => {
+    it('should cap at 3 highlights in priority order (热衷 → intent → hometown)', () => {
       const memberA = mustChatMember('user-a', { intent: ['friends'], hometown: '广州' });
       const memberB = mustChatMember('user-b', { intent: ['friends'], hometown: '广州' });
       const highlights = matchExplanationService.findSharedSignalHighlights(memberA, memberB, []);
       expect(highlights).toEqual([
-        '你们都把火锅标成了必聊项',
+        '你们都把火锅标成了热衷',
         '你们这次都想交新朋友',
         '你们都是广州人',
       ]);
@@ -481,7 +481,7 @@ describe('matchExplanationService', () => {
       expect(highlights.some(h => h.includes('深圳'))).toBe(false);
     });
 
-    it('should drop 必聊项 labels already named by a connection point', () => {
+    it('should drop 热衷 labels already named by a connection point', () => {
       const highlights = matchExplanationService.findSharedSignalHighlights(
         mustChatMember('user-a'),
         mustChatMember('user-b'),
@@ -528,7 +528,7 @@ describe('matchExplanationService', () => {
         mustChatMember('user-b', { intent: ['friends'] })
       );
       expect(explanation.sharedHighlights).toEqual([
-        '你们都把火锅标成了必聊项',
+        '你们都把火锅标成了热衷',
         '你们这次都想交新朋友',
       ]);
     });

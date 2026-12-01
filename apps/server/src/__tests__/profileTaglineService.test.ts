@@ -240,6 +240,27 @@ describe('profileTaglineService v2', () => {
     expect(result.meta.aigc).toEqual({ aiGenerated: false });
   });
 
+  it('REL-01: a dropped inference falls back to the interest shape before the archetype template', async () => {
+    mockLLMSuccess(JSON.stringify({ inference: '太短' }));
+
+    const result = await generateProfileTagline({
+      ...baseInput,
+      selections: [
+        { topicId: 'hotpot', label: '火锅', heat: 25 },
+        { topicId: 'ktv', label: 'KTV', heat: 10 },
+      ],
+      topPriorities: [{ topicId: 'hotpot', label: '火锅', heat: 25 }],
+    });
+
+    const inference = result.lines.find((line) => line.role === 'inference')!;
+    expect(inference.aigc).toBe(false);
+    expect(inference.text).toContain('火锅');
+    expect(inference.text).toContain('KTV');
+    // The archetype template would have said "这种局有个现成的话题" — the shape
+    // line wins because it can point at both taps.
+    expect(inference.text).not.toContain('现成的话题');
+  });
+
   it('REL-01/SEC-02: review-blocked vocab in one line drops only that line', async () => {
     mockLLMSuccess(
       JSON.stringify({

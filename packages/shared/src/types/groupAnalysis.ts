@@ -69,7 +69,7 @@ export interface PairExplanation {
   connectionPointsWithRarity?: ConnectionPointWithRarity[];
 
   /**
-   * Deterministic shared highlights — concrete shared facts (共同必聊项 / 共同活动意图 /
+   * Deterministic shared highlights — concrete shared facts (共同热衷话题 / 共同活动意图 /
    * 同乡) computed server-side without an LLM call. Clients render these above the
    * LLM prose when non-empty. Optional for backward compatibility with cached
    * payloads generated before pair-explanation-v3.

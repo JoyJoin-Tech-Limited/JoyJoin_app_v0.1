@@ -119,11 +119,21 @@ describe('AC-20① UIUX-audit line rewrites (verbatim)', () => {
     expect(octopus?.text).toBe('一聊{interest}你的点子就停不下来，同桌的人只想听你再讲一个');
   });
 
-  it('observation template one is the audit rewrite', () => {
+  it('observation template one states the tap, not a moral claim', () => {
     expect(OBSERVATION_INTEREST_TEMPLATES[0].text).toBe(
-      '{interest}和{interest2}——你舍得为这两件事花时间',
+      '{interest}和{interest2}，是你最近点得最多的两项',
     );
   });
+
+  it('no template claims time, affection, or a future social outcome', () => {
+    const all = [
+      ...OBSERVATION_INTEREST_TEMPLATES.map((t) => t.text),
+      ...Object.values(ARCHETYPE_RULE_TEMPLATES).flatMap((rows) => rows.map((t) => t.text)),
+    ]
+    for (const banned of ['舍得', '上心', '最后会变成', '终究会', '迟早']) {
+      expect(all.some((text) => text.includes(banned))).toBe(false)
+    }
+  })
 });
 
 describe('AC-20② reveal-frame diversity (防截图穿帮)', () => {
