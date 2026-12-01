@@ -79,3 +79,4 @@ export * from './ui/connectionPointCompat';
 export * from './csvExport';
 export * from './wechatContactId';
 export * from './copy/index.js';
+export * from './interestImplications.js';

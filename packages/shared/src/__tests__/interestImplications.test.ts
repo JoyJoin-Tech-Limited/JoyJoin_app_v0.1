@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  deriveInterestContrast,
   deriveInterestShape,
+  renderInterestContrastLine,
   renderInterestShapeLine,
   INTEREST_IMPLICATIONS,
 } from '../interestImplications';
@@ -76,5 +78,35 @@ describe('interest implications', () => {
 
   it('returns null when the shape has no usable tail', () => {
     expect(renderInterestShapeLine(null)).toBeNull();
+  });
+
+  it('names the widest contrast when the chosen interests disagree', () => {
+    const contrast = deriveInterestContrast([
+      selection('hotpot', '火锅', 25),
+      selection('reading', '阅读', 10),
+    ]);
+
+    expect(contrast).toBeTruthy();
+    expect(contrast!.axis).toBe('group');
+    expect(contrast!.high.label).toBe('火锅');
+    expect(contrast!.low.label).toBe('阅读');
+
+    const line = renderInterestContrastLine(contrast);
+    expect(line).toContain('火锅');
+    expect(line).toContain('阅读');
+    expect(line!.length).toBeGreaterThanOrEqual(12);
+    expect(line!.length).toBeLessThanOrEqual(80);
+    for (const banned of ['舍得', '上心', '最后会变成', '终究会', '迟早']) {
+      expect(line).not.toContain(banned);
+    }
+  });
+
+  it('has no contrast when the interests share every bucket', () => {
+    expect(
+      deriveInterestContrast([selection('fitness', '健身', 25), selection('climbing', '攀岩', 10)]),
+    ).toBeNull();
+    expect(deriveInterestContrast([selection('hotpot', '火锅', 25)])).toBeNull();
+    expect(deriveInterestContrast([])).toBeNull();
+    expect(renderInterestContrastLine(null)).toBeNull();
   });
 });

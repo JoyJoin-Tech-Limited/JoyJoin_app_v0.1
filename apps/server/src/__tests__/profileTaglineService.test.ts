@@ -562,6 +562,42 @@ describe('profileTaglineService v2', () => {
     expect(prompt).not.toContain('【最在意】');
   });
 
+  it('hands the model the verified fact layer instead of leaving inference ungrounded', () => {
+    const prompt = buildTaglinePrompt({
+      qaPairs: [],
+      topSelections: [
+        { topicId: 'hotpot', label: '火锅', heat: 25 },
+        { topicId: 'ktv', label: 'KTV', heat: 10 },
+      ],
+      priorities: [],
+    });
+
+    expect(prompt).toContain('【已验证的事实层】');
+    expect(prompt).toContain('火锅');
+    expect(prompt).toContain('KTV');
+    // Abstention must remain a legal answer, otherwise the model has to invent.
+    expect(prompt).toContain('inference 输出空字符串');
+    expect(prompt).not.toContain('必须引用资料里至少两个具体信号');
+  });
+
+  it('treats an empty inference as abstention and lets the fact layer speak', async () => {
+    mockLLMSuccess(JSON.stringify({ inference: '' }));
+
+    const result = await generateProfileTagline({
+      ...baseInput,
+      selections: [
+        { topicId: 'hotpot', label: '火锅', heat: 25 },
+        { topicId: 'ktv', label: 'KTV', heat: 10 },
+      ],
+      topPriorities: [],
+    });
+
+    const inference = result.lines.find((line) => line.role === 'inference')!;
+    expect(inference.aigc).toBe(false);
+    expect(inference.text).toContain('火锅');
+    expect(result.meta.fallbackUsed).toBe(true);
+  });
+
   // ── AC-20③: single-signal cohort convergence (archetype-only → no reveal) ──
 
   it('AC-20③: LLM path drops the reveal line when evidence and Q&A are both empty', async () => {

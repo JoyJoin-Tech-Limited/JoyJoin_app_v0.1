@@ -17,6 +17,7 @@
     "./icebreakerGames": "./src/icebreakerGames.ts",
     "./microChallengeTemplates": "./src/microChallengeTemplates.ts",
     "./tableRhythm": "./src/tableRhythm.ts",
+    "./interestImplications": "./src/interestImplications.ts",
     "./socialIcebreaker": "./src/socialIcebreaker.ts",
     "./socialIcebreakerAuctionFallback": "./src/socialIcebreakerAuctionFallback.ts",
     "./occupations": "./src/occupations.ts",

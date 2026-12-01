@@ -55,7 +55,12 @@ import {
   type TaglineTemplateSlots,
   type RuleTemplateRole,
 } from '@shared/copy/profileTaglineRuleTemplates';
-import { deriveInterestShape, renderInterestShapeLine } from '@shared/interestImplications';
+import {
+  deriveInterestContrast,
+  deriveInterestShape,
+  renderInterestContrastLine,
+  renderInterestShapeLine,
+} from '@shared/interestImplications';
 
 export const PROFILE_TAGLINE_PROMPT_VERSION = 'profile-tagline-v2';
 const PROMPT_VERSION = PROFILE_TAGLINE_PROMPT_VERSION;
@@ -406,6 +411,16 @@ export function buildTaglinePrompt(ctx: PromptContext): string {
     sections.push(`【最在意】${ctx.priorities.map((p) => p.label).join('、')}`);
   }
 
+  // The deterministic layer is arithmetic over the chosen activities, not a
+  // guess. Handing it to the model as a fact keeps the model's job to phrasing,
+  // and gives it an honest floor to build on instead of inventing a trait.
+  const factLine =
+    renderInterestShapeLine(deriveInterestShape(ctx.topSelections)) ??
+    renderInterestContrastLine(deriveInterestContrast(ctx.topSelections));
+  if (factLine) {
+    sections.push(`【已验证的事实层】${factLine}`);
+  }
+
   return `你是悦仔，JoyJoin 里最懂用户的观察员。根据一位用户的真实资料，写两行"被读懂"的揭示文案：推断行（inference）与揭穿行（reveal）。
 
 ${XIAOYUE_CRAFT_LITE}
@@ -417,7 +432,10 @@ ${XIAOYUE_CRAFT_LITE}
 4. phrase：口语化、温暖、第二人称，像认识很久的朋友说的话
 
 【硬要求】
-- inference 必须引用资料里至少两个具体信号（兴趣词或回答细节）
+- 每个分句都必须能指回资料里的一个具体信号；指不回去就删掉这句话
+- 有【已验证的事实层】时，以它为底座补充信息；只换一种说法复述它，等于没有写
+- 拿不准就弃权：inference 输出空字符串 ""，系统会用事实层原句，不会空着
+- 禁止把选项当成"你说过的话"引用；禁止预测未来结果（"最后会…""迟早会…"）
 - reveal 点破一个对方自己可能没察觉的小模式；没有把握就省略该字段
 - 每行 15-30 字，不要"你是一个……的人"这类抽象评价，用具象场景代替
 - 禁止出现：匹配、灵魂、撮合、AI、"总的来说"、"值得注意的是"
@@ -433,7 +451,9 @@ ${sections.join('\n')}
 // ─── LLM output parsing + per-line acceptance ────────────────────────────────
 
 const taglineLLMOutputSchema = z.object({
-  inference: z.string().trim().min(1).max(200),
+  // An empty string is a deliberate abstention: the deterministic fact layer
+  // speaks instead of a line the model could not ground.
+  inference: z.string().trim().max(200),
   reveal: z.string().trim().min(1).max(200).optional(),
 });
 
@@ -671,7 +691,11 @@ async function runTaglineGeneration(ctx: NormalizedContext, startedAt: number): 
   // fact about the chosen activities plus arithmetic across them, so it can
   // stand in for the LLM without inventing a trait or a future outcome.
   const inferenceFromLlm = llmInference !== null;
-  const shapeLine = renderInterestShapeLine(deriveInterestShape(topSelections));
+  // Aligned interests get the unanimous clause; mixed ones get the contrast
+  // clause. Both are arithmetic over the same table, so neither invents a trait.
+  const shapeLine =
+    renderInterestShapeLine(deriveInterestShape(topSelections)) ??
+    renderInterestContrastLine(deriveInterestContrast(topSelections));
   const inferenceText =
     llmInference ?? shapeLine ?? renderArchetypeTemplate('inference', archetype, slots);
   if (!inferenceText) {

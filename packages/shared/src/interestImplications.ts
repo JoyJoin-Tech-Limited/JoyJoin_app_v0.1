@@ -197,3 +197,67 @@ export function renderInterestShapeLine(shape: InterestShape | null): string | n
   const line = `${front}——${tail}。`;
   return line.length >= 12 && line.length <= 80 ? line : null;
 }
+
+export interface InterestContrastSide {
+  label: string;
+  scene: string;
+  value: 1 | 2 | 3;
+}
+
+export interface InterestContrast {
+  axis: InterestShapeAxis;
+  high: InterestContrastSide;
+  low: InterestContrastSide;
+}
+
+const CONTRAST_TAILS: Record<InterestShapeAxis, string> = {
+  group: '一个得凑够一桌，一个一两个人就够',
+  energy: '一个有动静，一个不靠音量',
+  structure: '一个跟着规则走，一个聊到哪算哪',
+};
+
+/**
+ * The common profile is mixed, not unanimous — 火锅 plus 阅读 share no bucket.
+ * Rather than stay silent, name the difference: it is computed from the two
+ * activities, not attributed to the person, and it says something the user
+ * did not assemble themselves.
+ */
+export function deriveInterestContrast(
+  selections: readonly InterestShapeInput[],
+): InterestContrast | null {
+  const mapped = selections
+    .map((s) => {
+      const direct = INTEREST_IMPLICATIONS[s.topicId];
+      const canonical = direct
+        ? undefined
+        : INTEREST_TAXONOMY.find((interest) => interest.label === s.label);
+      const facet = direct ?? (canonical ? INTEREST_IMPLICATIONS[canonical.id] : undefined);
+      return facet ? { ...s, facet } : null;
+    })
+    .filter((s): s is InterestShapeInput & { facet: InterestImplication } => s !== null);
+  if (mapped.length < 2) return null;
+  if (!mapped.some((s) => s.heat >= 10)) return null;
+
+  let best: { axis: InterestShapeAxis; spread: number; high: typeof mapped[number]; low: typeof mapped[number] } | null =
+    null;
+  for (const axis of ['group', 'energy', 'structure'] as const) {
+    const high = mapped.reduce((a, b) => (b.facet[axis] > a.facet[axis] ? b : a));
+    const low = mapped.reduce((a, b) => (b.facet[axis] < a.facet[axis] ? b : a));
+    const spread = high.facet[axis] - low.facet[axis];
+    if (spread >= 2 && (!best || spread > best.spread)) best = { axis, spread, high, low };
+  }
+  if (!best) return null;
+
+  return {
+    axis: best.axis,
+    high: { label: best.high.label, scene: best.high.facet.scene, value: best.high.facet[best.axis] },
+    low: { label: best.low.label, scene: best.low.facet.scene, value: best.low.facet[best.axis] },
+  };
+}
+
+export function renderInterestContrastLine(contrast: InterestContrast | null): string | null {
+  if (!contrast) return null;
+  const front = `${contrast.high.label}是${contrast.high.scene}，${contrast.low.label}是${contrast.low.scene}`;
+  const line = `${front}——${CONTRAST_TAILS[contrast.axis]}。`;
+  return line.length >= 12 && line.length <= 80 ? line : null;
+}
