@@ -68,6 +68,10 @@ describe('attribute icon wiring', () => {
     // duplicated it and read as padding (UIUX review 2026-12-01).
     expect(finalStageSource).not.toContain('cardTitle')
     expect(finalStageSource).toContain('const attributeName = normalizeAttributeName(')
+    // Identity must not ride the skill-copy gate: an incomplete shortEffect
+    // hides the skill tiles, but the attribute still names the card.
+    expect(finalStageSource).toContain('normalizeAttributeName(skillSet?.attribute)')
+    expect(finalStageSource).toContain('getAttributeIconPath(skillSet?.attribute)')
 
     const classText = resultsScss.slice(resultsScss.indexOf('&__pokemon-class-text {'))
     expect(classText).toContain('color: $color-text-primary;')

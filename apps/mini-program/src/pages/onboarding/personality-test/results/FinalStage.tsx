@@ -574,8 +574,10 @@ export default function FinalStage({
   const renderableSkillSet = getRenderableSkillSet(skillSet)
   // Attribute name is the card's identity fact; the archetype nickname already
   // carries the role noun, so pairing the two nouns read as duplication.
-  const attributeName = normalizeAttributeName(renderableSkillSet?.attribute)
-  const attributeIconPath = getAttributeIconPath(renderableSkillSet?.attribute)
+  // Identity is independent of the skill-copy gate: a missing shortEffect hides
+  // the skill tiles, but the attribute still names the card.
+  const attributeName = normalizeAttributeName(skillSet?.attribute)
+  const attributeIconPath = getAttributeIconPath(skillSet?.attribute)
 
   return (
     <>
