@@ -84,6 +84,7 @@ The **Taro mini-program** (`apps/mini-program`) is the **launch-primary** client
 - [`systems/onboarding-flow.md`](./systems/onboarding-flow.md) — active onboarding flow
 - [`migrations/MIGRATION_2026-02-04_SIGNUP_FLOW.md`](./migrations/MIGRATION_2026-02-04_SIGNUP_FLOW.md) — historical migration record
 - [`migrations/ONBOARDING_ROUTING_FIX_2026-02-10.md`](./migrations/ONBOARDING_ROUTING_FIX_2026-02-10.md) — historical routing-fix record
+- [`design/profession-persona-system-20261201.md`](./design/profession-persona-system-20261201.md) — 职业画像 system plan (P0/P1 approved-for-work, P2 needs content review); companion [`visual-spec`](./design/profession-persona-visual-spec-20261201.md) (four knowledge states, verbatim role row, ask bubble) and [`hardening checklist`](./design/profession-persona-hardening-checklist-20261201.md)
 
 ### Personality, matching, and event experience
 
@@ -93,6 +94,8 @@ The **Taro mini-program** (`apps/mini-program`) is the **launch-primary** client
 - [`product/gathering-room-prd.md`](./product/gathering-room-prd.md) — 集结房间 (gathering room) PRD: pre-event online anteroom for matched groups
 - [`architecture/implementation-summaries/matching-reveal-implementation-summary.md`](./architecture/implementation-summaries/matching-reveal-implementation-summary.md)
 - [`design/duo-registration-spec-20260807.md`](./design/duo-registration-spec-20260807.md) — 双人成行 duo invites, one-partner binding guard, and 整组顺延 fallback
+- [`design/2026-12-01-personality-reading-voice.md`](./design/2026-12-01-personality-reading-voice.md) — **canonical** 气场精读 voice spec: eight beats, one photographable object per beat, banned scaffolds, craft prompt v7
+- [`design/2026-12-01-personality-reading-truth-pass.md`](./design/2026-12-01-personality-reading-truth-pass.md) — evidence-first constitution R1–R10 and implementation record (structure superseded by the voice spec above)
 
 ### Venue and location services
 
