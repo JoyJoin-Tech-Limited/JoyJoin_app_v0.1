@@ -104,7 +104,9 @@ describe("TerminalStepDistribution", () => {
     expect(screen.getByTestId("terminal-step-login").textContent).toContain("样本不足");
   });
 
-  it("warns when the stitch rate drops against a comparable period", async () => {
+  // The per-test deadline has to outlast the findBy deadline below, otherwise
+  // vitest kills the test at its 5s default while the query is still waiting.
+  it("warns when the stitch rate drops against a comparable period", { timeout: 15_000 }, async () => {
     renderCard();
 
     // The delta needs the previous equal-length window, so this card resolves
