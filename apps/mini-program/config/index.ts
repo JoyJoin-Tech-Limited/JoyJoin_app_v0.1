@@ -170,6 +170,14 @@ export default defineConfig<'vite'>(async (merge: MergeConfig) => {
           from: 'src/pages/onboarding/assets/archetypes',
           to: 'dist/pages/onboarding/assets/archetypes',
         },
+        // Attribute icons — 12 Lovart RPG glyphs (~160KB total), bundled INSIDE
+        // the onboarding subpackage so they never touch the main-package budget
+        // (placement rule 2026-10-15). Only the personality result card renders
+        // them; the share poster keeps its vector glyphs at 21–33px.
+        {
+          from: 'src/pages/onboarding/assets/icons/attribute',
+          to: 'dist/pages/onboarding/assets/icons/attribute',
+        },
         // Phase icons — bundled INSIDE the icebreaker-session subpackage
         // (~160KB total, 12 webp) so they cost nothing against the main
         // package budget (2026-10-15 placement rule). Local tier of

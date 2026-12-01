@@ -1576,6 +1576,7 @@ $color-skill-cool: #7c3aed;
 
   &__pokemon-card-hero {
     display: flex;
+    align-items: center;
     gap: $spacing-md;
     margin-bottom: $spacing-md;
   }
@@ -1617,6 +1618,37 @@ $color-skill-cool: #7c3aed;
     color: $color-text-primary;
     line-height: 1.6;
     margin-bottom: 10rpx;
+  }
+
+  &__pokemon-identity-rail {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: $spacing-sm;
+    margin-bottom: $spacing-md;
+  }
+
+  &__pokemon-class {
+    display: inline-flex;
+    align-items: center;
+    gap: 10rpx;
+    min-width: 0;
+  }
+
+  &__pokemon-class-icon {
+    width: 44rpx;
+    height: 44rpx;
+    flex: 0 0 auto;
+  }
+
+  &__pokemon-class-text {
+    font-size: $font-size-sm;
+    font-weight: $font-weight-bold;
+    color: $color-text-primary;
+    line-height: 1.2;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 
   &__pokemon-skill-grid {
@@ -1680,28 +1712,15 @@ $color-skill-cool: #7c3aed;
     }
   }
 
-  &__pokemon-rank-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: $spacing-sm;
-    margin-bottom: $spacing-sm;
-  }
-
   &__pokemon-rank-chip {
-    padding: 10rpx 18rpx;
+    flex: 0 0 auto;
+    padding: 8rpx 16rpx;
     border-radius: 999rpx;
     background: rgba(255, 255, 255, 0.92);
-    border: 2rpx solid rgba(139, 92, 246, 0.15);
+    border: 2rpx solid rgba($color-primary, 0.12);
     font-size: $font-size-xs;
-    font-weight: $font-weight-bold;
-    color: $color-text-primary;
-
-    &--gold {
-      background: rgba(255, 248, 214, 0.94);
-      border-color: rgba(180, 140, 40, 0.15);
-      color: $color-slot-warm;
-    }
+    font-weight: $font-weight-semibold;
+    color: $color-text-secondary;
   }
 
   &__pokemon-energy {

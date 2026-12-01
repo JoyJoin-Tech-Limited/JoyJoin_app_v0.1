@@ -184,6 +184,10 @@
       },
       {
         "type": "regexp",
+        "value": "pages/onboarding/assets/icons/.*\\.webp$"
+      },
+      {
+        "type": "regexp",
         "value": "assets/lovart/gift-card/.*\\.webp$"
       },
       {

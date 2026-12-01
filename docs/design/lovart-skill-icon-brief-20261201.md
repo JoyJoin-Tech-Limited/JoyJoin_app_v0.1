@@ -103,10 +103,12 @@ no shadows, no background scene.
 ## 6. 接入方式（产出后）
 
 1. 原图放 `assets-source/lovart/skill-icons/`（只做源资产，不进小程序包）。
-2. 512px WebP 放 `apps/mini-program/src/assets/icons/skill/`，同步加 `cdn-asset-manifest.json`。
-3. 海报优先用 CDN `visual` URL；`drawImage` 失败时回退到现在的矢量 glyph（`drawAttributeGlyph`），不要把海报变成灰块。
+2. 256px 透明 WebP 放**使用它的子包**（属性图标 → `apps/mini-program/src/pages/onboarding/assets/icons/attribute/`，`config/index.ts` 的 `copy.patterns` 与 `project.config.json` 的 `packOptions.include` 都要登记），不需要 CDN manifest：它们只被个性结果页的专属卡片渲染，只有海报才需要网络可解析 URL。
+3. 海报优先用 CDN `visual` URL；`drawImage` 失败时回退到现在的矢量 glyph（`drawAttributeGlyph`），不要把海报变成灰块。**2026-12-01 实际取舍：属性图标只上站内卡（44rpx ≈ 22px 的实心圆章），海报的 21–33px 徽章继续用矢量 glyph**——Lovart 的细节在这个尺寸会糊成剪影。
 4. 先接 12 个属性；24 个技能图标只在 `activeSkill/passiveSkill` 有明确映射时接，避免“图标和技能对不上”。
 5. 真机验收：72px 下能一眼认出；40px 属性徽章不糊；奶油底上对比度足够。
+
+> 2026-12-01 已交付：12 个属性图标从 `assets-source/lovart/rpg card icons/RPG card icons.png`（4×3 网格，透明底）裁切，脚本 `apps/mini-program/scripts/crop-attribute-icon-grid.mjs`（裁 alpha bbox → 80% 安全区 → 1024 master + 512 WebP + 256 打包 WebP）。24 个技能图标仍未产出，本文档的第 1–3 节提示词继续有效。
 
 ## 7. 一致性检查
 

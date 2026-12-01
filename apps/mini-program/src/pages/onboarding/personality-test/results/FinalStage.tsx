@@ -12,6 +12,7 @@ import type { ArchetypeVisual } from '../visuals'
 import type { AnonymousAssessmentTopMatch } from '../../../../lib/auth/anonymousOnboarding'
 import { haptics } from '../../../../lib/utils/haptics'
 import { cdnAsset } from '../../../../lib/utils/cdnAssets'
+import { getAttributeIconPath, normalizeAttributeName } from '../../../../lib/utils/attributeIcons'
 import XiaoyueInlineError from '../../../../components/mascot/XiaoyueInlineError'
 import ArchetypeHead from '../../../../components/mascot/ArchetypeHead'
 import {
@@ -571,6 +572,10 @@ export default function FinalStage({
     hasCachedPoster: Boolean(sharePosterPath),
   })
   const renderableSkillSet = getRenderableSkillSet(skillSet)
+  // Attribute name is the card's identity fact; the archetype nickname already
+  // carries the role noun, so pairing the two nouns read as duplication.
+  const attributeName = normalizeAttributeName(renderableSkillSet?.attribute)
+  const attributeIconPath = getAttributeIconPath(renderableSkillSet?.attribute)
 
   return (
     <>
@@ -798,10 +803,26 @@ export default function FinalStage({
               </View>
             </View>
 
-            {/* Rank badges */}
-            {typeof archetypeRank === 'number' ? (
-              <View className='personality-results__pokemon-rank-row'>
-                <Text className='personality-results__pokemon-rank-chip'>图鉴编号 #{String(archetypeRank).padStart(2, '0')}</Text>
+            {/* Identity rail: attribute on the left, catalogue number on the right */}
+            {attributeName || typeof archetypeRank === 'number' ? (
+              <View className='personality-results__pokemon-identity-rail'>
+                {attributeName ? (
+                  <View className='personality-results__pokemon-class'>
+                    {attributeIconPath ? (
+                      <Image
+                        className='personality-results__pokemon-class-icon'
+                        mode='aspectFit'
+                        src={attributeIconPath}
+                      />
+                    ) : null}
+                    <Text className='personality-results__pokemon-class-text'>{attributeName}</Text>
+                  </View>
+                ) : (
+                  <View />
+                )}
+                {typeof archetypeRank === 'number' ? (
+                  <Text className='personality-results__pokemon-rank-chip'>图鉴编号 #{String(archetypeRank).padStart(2, '0')}</Text>
+                ) : null}
               </View>
             ) : null}
 
