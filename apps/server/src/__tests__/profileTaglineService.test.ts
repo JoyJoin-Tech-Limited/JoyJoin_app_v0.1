@@ -580,6 +580,27 @@ describe('profileTaglineService v2', () => {
     expect(prompt).not.toContain('必须引用资料里至少两个具体信号');
   });
 
+  it('quotes the chosen answer inside the fact layer as evidence, not speech', () => {
+    const prompt = buildTaglinePrompt({
+      qaPairs: [
+        {
+          questionId: 'Q_A1',
+          questionText: '周末想怎么过',
+          answerText: '周五下班先涮一顿',
+        },
+      ],
+      topSelections: [
+        { topicId: 'hotpot', label: '火锅', heat: 25 },
+        { topicId: 'ktv', label: 'KTV', heat: 10 },
+      ],
+      priorities: [],
+    });
+
+    expect(prompt).toContain('【已验证的事实层】');
+    expect(prompt).toContain('你选过「周五下班先涮一顿」');
+    expect(prompt).not.toContain('你说的「周五下班先涮一顿」');
+  });
+
   it('treats an empty inference as abstention and lets the fact layer speak', async () => {
     mockLLMSuccess(JSON.stringify({ inference: '' }));
 

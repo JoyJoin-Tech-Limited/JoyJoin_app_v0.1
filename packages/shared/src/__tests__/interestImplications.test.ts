@@ -6,6 +6,7 @@ import {
   renderInterestContrastLine,
   renderInterestShapeLine,
   INTEREST_IMPLICATIONS,
+  INTEREST_LINE_MAX,
 } from '../interestImplications';
 import { INTEREST_TAXONOMY } from '../interests';
 
@@ -70,10 +71,50 @@ describe('interest implications', () => {
     expect(line).toContain('火锅');
     expect(line).toContain('KTV');
     expect(line!.length).toBeGreaterThanOrEqual(12);
-    expect(line!.length).toBeLessThanOrEqual(80);
+    expect(line!.length).toBeLessThanOrEqual(INTEREST_LINE_MAX);
+    expect(INTEREST_LINE_MAX).toBe(96);
     for (const banned of ['舍得', '上心', '最后会变成', '终究会', '迟早']) {
       expect(line).not.toContain(banned);
     }
+  });
+
+  it('carries a third anchor when the three agree', () => {
+    const line = renderInterestShapeLine(
+      deriveInterestShape([
+        selection('hotpot', '火锅', 25),
+        selection('ktv', 'KTV', 10),
+        selection('bbq', '撸串', 10),
+      ]),
+    );
+
+    expect(line).toContain('火锅');
+    expect(line).toContain('KTV');
+    expect(line).toContain('撸串');
+    expect(line!.length).toBeLessThanOrEqual(INTEREST_LINE_MAX);
+  });
+
+  it('quotes the chosen answer as evidence, not as something said out loud', () => {
+    const line = renderInterestShapeLine(
+      deriveInterestShape([selection('hotpot', '火锅', 25), selection('ktv', 'KTV', 10)]),
+      { answerText: '周五下班先涮一顿' },
+    );
+
+    expect(line).toContain('你选过「周五下班先涮一顿」');
+    expect(line).not.toContain('你说的');
+    expect(line!.length).toBeLessThanOrEqual(INTEREST_LINE_MAX);
+  });
+
+  it('drops the quote rather than overflow when the answer is too long', () => {
+    const longAnswer =
+      '周五下班先约上三五个人去涮一顿然后再转场去唱歌一直玩到很晚才各自回家洗漱睡觉第二天还要上班';
+    const line = renderInterestShapeLine(
+      deriveInterestShape([selection('hotpot', '火锅', 25), selection('ktv', 'KTV', 10)]),
+      { answerText: longAnswer },
+    );
+
+    expect(line).toBeTruthy();
+    expect(line).not.toContain(longAnswer);
+    expect(line!.length).toBeLessThanOrEqual(INTEREST_LINE_MAX);
   });
 
   it('returns null when the shape has no usable tail', () => {
@@ -95,7 +136,7 @@ describe('interest implications', () => {
     expect(line).toContain('火锅');
     expect(line).toContain('阅读');
     expect(line!.length).toBeGreaterThanOrEqual(12);
-    expect(line!.length).toBeLessThanOrEqual(80);
+    expect(line!.length).toBeLessThanOrEqual(INTEREST_LINE_MAX);
     for (const banned of ['舍得', '上心', '最后会变成', '终究会', '迟早']) {
       expect(line).not.toContain(banned);
     }

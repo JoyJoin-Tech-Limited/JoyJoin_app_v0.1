@@ -411,12 +411,16 @@ export function buildTaglinePrompt(ctx: PromptContext): string {
     sections.push(`【最在意】${ctx.priorities.map((p) => p.label).join('、')}`);
   }
 
+  // The user's own quiz answer rides along as quoted evidence (「你选过」), so
+  // the model builds on something they picked rather than on our guess.
+  const lineOptions = { answerText: ctx.qaPairs[0]?.answerText };
+
   // The deterministic layer is arithmetic over the chosen activities, not a
   // guess. Handing it to the model as a fact keeps the model's job to phrasing,
   // and gives it an honest floor to build on instead of inventing a trait.
   const factLine =
-    renderInterestShapeLine(deriveInterestShape(ctx.topSelections)) ??
-    renderInterestContrastLine(deriveInterestContrast(ctx.topSelections));
+    renderInterestShapeLine(deriveInterestShape(ctx.topSelections), lineOptions) ??
+    renderInterestContrastLine(deriveInterestContrast(ctx.topSelections), lineOptions);
   if (factLine) {
     sections.push(`【已验证的事实层】${factLine}`);
   }
@@ -693,9 +697,13 @@ async function runTaglineGeneration(ctx: NormalizedContext, startedAt: number): 
   const inferenceFromLlm = llmInference !== null;
   // Aligned interests get the unanimous clause; mixed ones get the contrast
   // clause. Both are arithmetic over the same table, so neither invents a trait.
+  // The quiz answer, when present, is quoted verbatim as a second anchor.
+  const lineOptions = {
+    answerText: qaPairs[0] ? sanitizeSlotValue(qaPairs[0].answerText) : undefined,
+  };
   const shapeLine =
-    renderInterestShapeLine(deriveInterestShape(topSelections)) ??
-    renderInterestContrastLine(deriveInterestContrast(topSelections));
+    renderInterestShapeLine(deriveInterestShape(topSelections), lineOptions) ??
+    renderInterestContrastLine(deriveInterestContrast(topSelections), lineOptions);
   const inferenceText =
     llmInference ?? shapeLine ?? renderArchetypeTemplate('inference', archetype, slots);
   if (!inferenceText) {

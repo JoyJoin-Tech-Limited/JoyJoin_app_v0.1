@@ -160,7 +160,7 @@ export function deriveInterestShape(
     energy: roundFacet(mean('energy')),
     structure: roundFacet(mean('structure')),
     agreed,
-    anchors: mapped.slice(0, 2).map((s) => ({ label: s.label, scene: s.facet.scene })),
+    anchors: mapped.slice(0, 3).map((s) => ({ label: s.label, scene: s.facet.scene })),
   };
 }
 
@@ -176,16 +176,42 @@ const SHAPE_TAILS: Record<string, string> = {
   'structure:1': '这些事没有流程，聊到哪算哪',
 };
 
+export interface InterestLineOptions {
+  /**
+   * One answer text the user actually picked in the quiz. It rides along as a
+   * second kind of evidence — quoted, never paraphrased, and prefixed with
+   * 「你选过」 so the card never implies the user said it out loud.
+   */
+  answerText?: string;
+}
+
+/** Longest line the result card can wrap without crowding the stamp row. */
+export const INTEREST_LINE_MAX = 96;
+const INTEREST_LINE_MIN = 12;
+
+function renderScenes(anchors: InterestShapeAnchor[]): string {
+  return anchors.map((anchor) => `${anchor.label}是${anchor.scene}`).join('，');
+}
+
+function fitLine(answerText: string | undefined, scenes: string, tail: string): string | null {
+  const quote = answerText ? `你选过「${answerText}」；` : '';
+  const line = `${quote}${scenes}——${tail}。`;
+  return line.length >= INTEREST_LINE_MIN && line.length <= INTEREST_LINE_MAX ? line : null;
+}
+
 /**
- * Render one inference line from the shape, using the two activities as the
+ * Render one inference line from the shape, using the chosen activities as the
  * evidence. Every clause is a fact about those activities plus arithmetic
- * over them — no trait, motive, or prediction. Returns null when the two
- * anchors do not share an axis, because then there is nothing honest to say.
+ * over them — no trait, motive, or prediction. Returns null when the anchors
+ * do not share an axis, because then there is nothing honest to say.
  */
-export function renderInterestShapeLine(shape: InterestShape | null): string | null {
+export function renderInterestShapeLine(
+  shape: InterestShape | null,
+  options: InterestLineOptions = {},
+): string | null {
   if (!shape) return null;
-  const [a, b] = shape.anchors;
-  if (!a || !b) return null;
+  const anchors = shape.anchors.slice(0, 3);
+  if (anchors.length < 2) return null;
 
   // Prefer the axis the selections actually agree on; ties fall back to the
   // weighted mean because that is still arithmetic, not interpretation.
@@ -193,9 +219,14 @@ export function renderInterestShapeLine(shape: InterestShape | null): string | n
   const tail = axis ? SHAPE_TAILS[`${axis}:${shape[axis]}`] : undefined;
   if (!tail) return null;
 
-  const front = `${a.label}是${a.scene}，${b.label}是${b.scene}`;
-  const line = `${front}——${tail}。`;
-  return line.length >= 12 && line.length <= 80 ? line : null;
+  // Degrade by width, not by value: a third anchor and the quiz answer are
+  // both optional, so a long profile still yields a line that fits the card.
+  return (
+    fitLine(options.answerText, renderScenes(anchors), tail) ??
+    fitLine(undefined, renderScenes(anchors), tail) ??
+    fitLine(options.answerText, renderScenes(anchors.slice(0, 2)), tail) ??
+    fitLine(undefined, renderScenes(anchors.slice(0, 2)), tail)
+  );
 }
 
 export interface InterestContrastSide {
@@ -255,9 +286,16 @@ export function deriveInterestContrast(
   };
 }
 
-export function renderInterestContrastLine(contrast: InterestContrast | null): string | null {
+export function renderInterestContrastLine(
+  contrast: InterestContrast | null,
+  options: InterestLineOptions = {},
+): string | null {
   if (!contrast) return null;
-  const front = `${contrast.high.label}是${contrast.high.scene}，${contrast.low.label}是${contrast.low.scene}`;
-  const line = `${front}——${CONTRAST_TAILS[contrast.axis]}。`;
-  return line.length >= 12 && line.length <= 80 ? line : null;
+  const scenes = renderScenes([
+    { label: contrast.high.label, scene: contrast.high.scene },
+    { label: contrast.low.label, scene: contrast.low.scene },
+  ]);
+  const tail = CONTRAST_TAILS[contrast.axis];
+  // Same width-first degradation as the unanimous line.
+  return fitLine(options.answerText, scenes, tail) ?? fitLine(undefined, scenes, tail);
 }
