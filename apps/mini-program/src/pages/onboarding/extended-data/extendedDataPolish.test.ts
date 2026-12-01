@@ -62,6 +62,40 @@ describe('extended-data gesture feedback invariants', () => {
     expect(TSX_N).toContain('if (!milestoneFiresOnThisTap) {')
   })
 
+  it('keeps the milestone toast centred by animating only its inner box', () => {
+    const toastStart = SCSS_N.indexOf('&__milestone-toast {')
+    const toastEnd = SCSS_N.indexOf('&__milestone-toast-inner {', toastStart)
+    expect(toastStart, 'milestone toast wrapper not found').toBeGreaterThan(-1)
+    expect(toastEnd).toBeGreaterThan(toastStart)
+    const wrapper = SCSS_N.slice(toastStart, toastEnd)
+    expect(wrapper).toContain('transform: translate(-50%, -50%);')
+    // The keyframes redeclare `transform`, so animating the fixed wrapper
+    // drops the centring mid-flight and the toast visibly jumps. Only the
+    // inner box (base transform: none) may carry the entrance/exit animation.
+    expect(wrapper).not.toContain('animation:')
+
+    const innerEnd = SCSS_N.indexOf('&__milestone-toast-art {', toastEnd)
+    expect(innerEnd).toBeGreaterThan(toastEnd)
+    const inner = SCSS_N.slice(toastEnd, innerEnd)
+    expect(inner).toContain('animation: extended-data-milestone-in 0.35s')
+    expect(inner).toContain('extended-data-milestone-out 0.25s ease-in 1.95s forwards')
+  })
+
+  it('renders achievement-tier Lovart art in the milestone toast', () => {
+    expect(TSX_N).toContain("unlocked: { emoji: '🔍', tier: 'achievement' }")
+    expect(TSX_N).toContain("'first-priority': { emoji: '🎯', tier: 'achievement' }")
+    expect(TSX_N).toContain("'all-categories': { emoji: '✨', tier: 'achievement' }")
+    expect(TSX_N).toContain('tier={milestoneArt.tier}')
+    expect(TSX).not.toContain('extended-data__milestone-toast-emoji')
+  })
+
+  it('resets the inner animation, not the centring transform, under reduced motion', () => {
+    const reducedMotion = SCSS_N.slice(SCSS_N.indexOf('prefers-reduced-motion'))
+    expect(reducedMotion).toContain(
+      '&__milestone-toast-inner { animation: none; opacity: 1; transform: none; }',
+    )
+  })
+
   it('escalates tap haptics light/medium and gates the pop to heat gain', () => {
     expect(TSX_N).toContain(
       "if (reachedLevel === 3) { haptics('medium') } else if (reachedLevel != null) { haptics('light') }",

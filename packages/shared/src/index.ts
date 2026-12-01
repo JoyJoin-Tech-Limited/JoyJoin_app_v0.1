@@ -53,6 +53,7 @@ export * from './api/adminUser';
 export * from './api/adminContentFilter';
 export * from './iconSystem';
 export * from './onboarding';
+export * from './industrySource';
 export * from './archetypeColors';
 export * from './archetypeColorTokens';
 export * from './achievements';

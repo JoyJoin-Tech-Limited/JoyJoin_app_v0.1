@@ -52,10 +52,11 @@
     display: block;
     // Spec §9: 8rpx above the usage sentence.
     margin-top: $spacing-xs;
-    // Spec §9 asks for 26rpx with no token at this size. The colour is the
-    // measured twin of $color-text-secondary: on the tinted poster surface the
-    // plain token measures 4.29:1 (< 4.5), its on-light sibling is AA-safe.
-    font-size: 26rpx;
+    // 24rpx: spec §9's 26rpx literal is off the entry-card ladder, which the
+    // later optimization spec locked to 40/32/28/24/22/20 only. The colour is
+    // the measured twin of $color-text-secondary: on the tinted poster surface
+    // the plain token measures 4.29:1 (< 4.5), its on-light sibling is AA-safe.
+    font-size: $font-size-sm;
     color: $color-text-secondary-on-light;
     line-height: 1.5;
   }

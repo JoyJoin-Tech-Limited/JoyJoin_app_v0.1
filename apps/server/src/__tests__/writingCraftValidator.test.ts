@@ -52,20 +52,18 @@ const VERDICT_READING =
   '你是那种一出现，房间的温度就先升半度的人。你一进来，房间里的人先感觉到的是有人在了。冷场对你不构成威胁。让你舒服的，是有来有回的热，不是只有你一个人在托着场。';
 
 describe('writingCraftValidator — verdict beat', () => {
-  it('allows the leading verdict sentence in analysis mode', () => {
-    const diag = validateCraft(VERDICT_READING, 'analysis');
-
-    expect(diag.bannedWordsFound.join('')).not.toContain('你是...的人');
+  it('bans a leading verdict sentence in every mode', () => {
+    // The analysis-context exemption was removed on 2026-12-01: it legalised
+    // the exact sentence shape the craft axioms call an AI fingerprint, and the
+    // model opened with it on every report.
+    for (const context of ['analysis', 'reading', 'narrative'] as const) {
+      const diag = validateCraft(VERDICT_READING, context);
+      expect(diag.bannedWordsFound.join(''), context).toContain('你是...的人');
+    }
   });
 
-  it('still bans a type statement after the leading sentence', () => {
-    const diag = validateCraft(`${VERDICT_READING}你是一个善于思考的人。`, 'analysis');
-
-    expect(diag.bannedWordsFound.join('')).toContain('你是...的人');
-  });
-
-  it('bans the same verdict sentence outside analysis mode', () => {
-    const diag = validateCraft(VERDICT_READING, 'narrative');
+  it('bans a type statement wherever it appears', () => {
+    const diag = validateCraft(`有人先笑起来。${VERDICT_READING}`, 'reading');
 
     expect(diag.bannedWordsFound.join('')).toContain('你是...的人');
   });

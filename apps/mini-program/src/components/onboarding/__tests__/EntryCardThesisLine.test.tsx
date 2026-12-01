@@ -110,9 +110,9 @@ describe('EntryCardThesisLine · typography contract (spec §9 / V6)', () => {
     )
   })
 
-  it('uses 26rpx for the usage sentence with an 8rpx gap above it', () => {
+  it('uses the 24rpx body token for the usage sentence with an 8rpx gap above it', () => {
     expect(SCSS_SOURCE).toMatch(
-      /&__usage\s*\{[\s\S]*?margin-top: \$spacing-xs;[\s\S]*?font-size: 26rpx;/,
+      /&__usage\s*\{[\s\S]*?margin-top: \$spacing-xs;[\s\S]*?font-size: \$font-size-sm;/,
     )
   })
 
@@ -121,11 +121,13 @@ describe('EntryCardThesisLine · typography contract (spec §9 / V6)', () => {
     expect(SCSS_SOURCE).not.toContain('overflow-wrap: anywhere')
   })
 
-  it('carries no off-grid magic numbers beyond the two spec values', () => {
+  it('carries no off-grid magic numbers beyond the one spec separator', () => {
     // Comments name the spec sizes; only real declarations count.
     const declarations = SCSS_SOURCE.replace(/\/\/.*$/gm, '').replace(/\/\*[\s\S]*?\*\//g, '')
     const numeric = declarations.match(/\b\d+rpx\b/g) ?? []
-    const allowed = new Set(['12rpx', '26rpx'])
+    // 12rpx is the spec's separator gutter; every other size must be a token
+    // (the retired 26rpx usage sentence now rides $font-size-sm).
+    const allowed = new Set(['12rpx'])
     for (const value of numeric) {
       expect(allowed.has(value), `unexpected magic size ${value}`).toBe(true)
     }

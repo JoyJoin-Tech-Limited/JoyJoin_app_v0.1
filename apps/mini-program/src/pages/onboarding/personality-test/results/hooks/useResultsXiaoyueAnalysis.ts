@@ -4,10 +4,14 @@ import { apiRequest } from '../../../../../lib/api/api'
 import { logInfo, logWarn } from '../../../../../lib/utils/logger'
 import type { AnonymousAssessmentSessionSnapshot } from '../../../../../lib/auth/anonymousOnboarding'
 import type { FlowStage, ResolvedResultState } from '../resultHelpers'
+import type { ReadingBeat } from '@shared/personality/readingBeats'
 
 export interface XiaoyueAnalysisResult {
   headline: string
   analysis: string
+  /** v2: six pre-segmented beats. Absent on payloads written before reading-v2. */
+  reading?: { version: string; beats: ReadingBeat[] }
+  readingVersion?: string
   socialRole: string
   bestScene: string
   microAction: string

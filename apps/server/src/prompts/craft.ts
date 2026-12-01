@@ -15,14 +15,18 @@
  *   Cache keys that include craft version will auto-invalidate.
  */
 
-export const XIAOYUE_CRAFT_PROMPT_VERSION = 'xiaoyue-craft-v6';
+export const XIAOYUE_CRAFT_PROMPT_VERSION = 'xiaoyue-craft-v7';
 
 /**
- * Axiom 7 has two landing shapes, decided by the writing context:
+ * Axiom 7 has three landing shapes, decided by the writing context:
  *
  * - `action` (default): short copy, comments, host prompts — end on a step.
- * - `condition` (interpretation): personality / relationship reading — end on
+ * - `condition` (interpretation): one continuous personality reading — end on
  *   the relationship condition that makes this person's mechanism work.
+ * - `reading` (eight-beat result sheet): the condition belongs to beat five,
+ *   and the reader still gets one concrete move in beat eight. Demanding a
+ *   conditional tail here contradicted the beat list and pushed the model to
+ *   drop the move.
  *
  * Why they must be split: the interpretation surface analyses how a person
  * runs, not what they should do next. An action landing degrades it into
@@ -44,6 +48,13 @@ const LANDING_RULE_CONDITION = `### 法则 7 — 落点（解读体：给处境�
 - ❌ "下次进新局，先锁定一个你能自然接上的话题。"
 - ❌ "相信你能够在社交中找到属于自己的位置和方式。"
 - 同样禁止抽象总结：结尾要有具体的条件或画面，只是那个落点属于「处境」，不属于「行动」。`;
+
+const LANDING_RULE_READING = `### 法则 7 — 落点（八拍解读：条件在第五拍，动作在第八拍）
+- 八拍解读不是一整段随笔。第五拍落在「什么样的关系让它成立」，第八拍才给一个具体到一句话或一个动作的做法。
+- ✅ "让你松下来的，是有人也替你兜一次底。"（第五拍）
+- ✅ "进门先跟一个人说上三句。不用有意思，三句够你先落地。"（第八拍）
+- ❌ "相信你总会被懂你的人看见。"（抽象保证，不是落点）
+- ❌ 第八拍又写回一句总结或祝福；也不要把八拍写成建议清单，不要用"下次"。`;
 
 function composeCraftPrinciples(landingRule: string): string {
   return `## 悦仔文字功底法则（必须逐条遵守）
@@ -139,15 +150,24 @@ export const XIAOYUE_CRAFT_PRINCIPLES_INTERPRETATION =
   composeCraftPrinciples(LANDING_RULE_CONDITION);
 
 /**
+ * Eight-beat result-sheet variant — the condition lives mid-text, the closing
+ * move is allowed. Use for the 气场精读 report.
+ */
+export const XIAOYUE_CRAFT_PRINCIPLES_READING =
+  composeCraftPrinciples(LANDING_RULE_READING);
+
+/**
  * Craft injector — returns the full craft section for appending to any prompt.
  *
  * @param context - `'interpretation'` swaps Axiom 7 to the condition landing
- *   (personality readings). Any other value keeps the action landing.
+ *   (continuous personality readings); `'reading'` uses the eight-beat landing
+ *   (condition in beat five, one concrete move at the end). Any other value
+ *   keeps the action landing.
  */
 export function getCraftInstructions(context?: string): string {
-  return context === 'interpretation'
-    ? XIAOYUE_CRAFT_PRINCIPLES_INTERPRETATION
-    : XIAOYUE_CRAFT_PRINCIPLES;
+  if (context === 'interpretation') return XIAOYUE_CRAFT_PRINCIPLES_INTERPRETATION;
+  if (context === 'reading') return XIAOYUE_CRAFT_PRINCIPLES_READING;
+  return XIAOYUE_CRAFT_PRINCIPLES;
 }
 
 /**

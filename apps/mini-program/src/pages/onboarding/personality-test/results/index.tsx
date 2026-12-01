@@ -453,6 +453,7 @@ export default function PersonalityTestResultsPage() {
     energyLevel,
     archetypeRank,
     serialNumber,
+    topMatches,
     deviceTier,
     shareAnimatedClipEnabled,
     analytics,
@@ -719,7 +720,6 @@ export default function PersonalityTestResultsPage() {
             generationPhase={generationPhase}
             energyLevel={energyLevel}
             archetypeRank={archetypeRank}
-            serialNumber={serialNumber}
             variants={variants}
             selectedVariantIndex={selectedVariantIndex}
             onGeneratePoster={handleGeneratePoster}

@@ -64,6 +64,7 @@ import { buildInterestHeatConclusion } from '../../../lib/onboarding/profileFiel
 import { buildEntryCardInterestFacts } from '../../../lib/onboarding/entryCardFacts'
 import {
   buildEntryCardPersonalityLine,
+  splitPersonalityLine,
   type EntryCardTraitScores,
 } from '../../../lib/onboarding/entryCardPersonality'
 import ProfileArchiveSheet from '../../../components/onboarding/ProfileArchiveSheet'
@@ -663,6 +664,12 @@ export default function ProfileReviewPage() {
     () => (personaClaim.line ? null : buildEntryCardPersonalityLine(entryCardTraits)),
     [entryCardTraits, personaClaim.line],
   )
+  // The label track needs key and value apart; the sentence keeps owning its
+  // own copy (entryCardPersonality.ts), so the split can never drift from it.
+  const personalityParts = useMemo(
+    () => splitPersonalityLine(personalityLine),
+    [personalityLine],
+  )
 
   const personaViewTrackedRef = useRef<string | null>(null)
   useEffect(() => {
@@ -706,15 +713,6 @@ export default function ProfileReviewPage() {
     [canonicalOccupationId, user?.occupationId, user?.industryCategory, user?.id],
   )
 
-  const hasProfileChapter = Boolean(
-    archiveRolePrimary || archiveRoleSecondary || personalityLine,
-  )
-  const archiveHint = [
-    hometownRegionCity ? '家乡' : '',
-    educationLevel ? '学历' : '',
-  ]
-    .filter(Boolean)
-    .join(' · ')
   const intentLabels = Array.isArray(user?.intent)
     ? user.intent
         .filter((item): item is string => typeof item === 'string')
@@ -722,6 +720,20 @@ export default function ProfileReviewPage() {
         .filter((item) => item.label !== item.value)
         .slice(0, 3)
     : []
+  // 想找 is the third row of 小档案 now, so it also decides whether that
+  // chapter exists at all — a user with only intents must still see them.
+  const hasProfileChapter = Boolean(
+    archiveRolePrimary || archiveRoleSecondary || personalityLine || intentLabels.length > 0,
+  )
+  // D3: the industry owns a labeled row only when it is the sole value. With no
+  // occupation the row reads 「职业待补充 · 行业」, which no single key can label.
+  const hasIndustryOnly = Boolean(archiveRolePrimary) && !archiveRoleSecondary
+  const archiveHint = [
+    hometownRegionCity ? '家乡' : '',
+    educationLevel ? '学历' : '',
+  ]
+    .filter(Boolean)
+    .join(' · ')
 
   const entryCardInterestFacts = useMemo(
     () => buildEntryCardInterestFacts(interestsData),
@@ -973,21 +985,19 @@ export default function ProfileReviewPage() {
                 className='profile-review__thesis'
               />
               {personaLine ? (
-                <>
+                <View className='profile-review__persona-row'>
                   <Text className='profile-review__persona-line'>{personaLine}</Text>
                   {personaClaim.key ? (
-                    <View className='profile-review__persona-veto-row'>
-                      <View
-                        className='profile-review__persona-veto'
-                        role='button'
-                        aria-label='这不是我'
-                        onClick={handlePersonaVeto}
-                      >
-                        <Text className='profile-review__persona-veto-text'>这不是我</Text>
-                      </View>
+                    <View
+                      className='profile-review__persona-veto'
+                      role='button'
+                      aria-label='这不是我'
+                      onClick={handlePersonaVeto}
+                    >
+                      <Text className='profile-review__persona-veto-text'>这不是我</Text>
                     </View>
                   ) : null}
-                </>
+                </View>
               ) : null}
               {conversationHook ? (
                 <Text className='profile-review__hook-line'>
@@ -1020,7 +1030,12 @@ export default function ProfileReviewPage() {
                     <Text className='profile-review__chapter-action-text'>修改资料</Text>
                   </View>
                 </View>
-                {archiveRolePrimary || archiveRoleSecondary ? (
+                {hasIndustryOnly ? (
+                  <View className='profile-review__fact-row'>
+                    <Text className='profile-review__fact-label'>行业</Text>
+                    <Text className='profile-review__fact-value'>{archiveRolePrimary}</Text>
+                  </View>
+                ) : archiveRolePrimary || archiveRoleSecondary ? (
                   <View className='profile-review__role-line'>
                     {archiveRolePrimary ? (
                       <Text className='profile-review__role-primary'>{archiveRolePrimary}</Text>
@@ -1035,31 +1050,29 @@ export default function ProfileReviewPage() {
                     ) : null}
                   </View>
                 ) : null}
-                {personalityLine ? (
-                  <Text className='profile-review__personality-line'>{personalityLine}</Text>
+                {personalityParts ? (
+                  <View className='profile-review__fact-row'>
+                    <Text className='profile-review__fact-label'>{personalityParts.label}</Text>
+                    <Text className='profile-review__fact-value'>{personalityParts.value}</Text>
+                  </View>
+                ) : null}
+                {intentLabels.length > 0 ? (
+                  <View className='profile-review__fact-row'>
+                    <Text className='profile-review__fact-label'>想找</Text>
+                    <Text className='profile-review__fact-value'>
+                      {intentLabels.map((item) => item.label).join(' · ')}
+                    </Text>
+                  </View>
                 ) : null}
               </View>
             ) : null}
 
-            {intentLabels.length > 0 ? (
-              <View
-                className={`profile-review__chapter ${getStageClassName(5)}`}
-                role='group'
-                aria-label='想找'
-              >
-                <View className='profile-review__chapter-head'>
-                  <View
-                    className='profile-review__chapter-tick'
-                    aria-hidden='true'
-                    style={{ backgroundColor: archiveAccentText }}
-                  />
-                  <Text className='profile-review__chapter-title'>想找</Text>
-                </View>
-                <Text className='profile-review__intent-line'>
-                  {intentLabels.map((item) => item.label).join(' · ')}
-                </Text>
-              </View>
-            ) : null}
+            {/* 想找 is not its own chapter any more: a three-character value
+                used to pay a full 96rpx for a tick, a title and a seam. It is
+                the third row of the 小档案 label track instead — still after
+                the traits and before 兴趣热量, so facts still precede the
+                inference in 悦仔的观察. Stage 5 is deliberately left unused so
+                the per-stage transition-delay table keeps its meaning. */}
 
             {/* 兴趣热量: the promoted interest left the list (it is fact three),
                 the bars are gone (they encoded nothing), and the `共 N 个`
@@ -1078,6 +1091,12 @@ export default function ProfileReviewPage() {
                     style={{ backgroundColor: archiveAccentText }}
                   />
                   <Text className='profile-review__chapter-title'>兴趣热量</Text>
+                  {/* The summary rides the head's free right slot: it is a
+                      summary of the rows below, so it must not sit below them
+                      (and it cost a 41rpx line of its own there). */}
+                  {entryCardFace.heatRows.length > 0 && interestCategoryLine ? (
+                    <Text className='profile-review__heat-category'>{interestCategoryLine}</Text>
+                  ) : null}
                 </View>
 
                 {showInterestSkeleton ? (
@@ -1088,7 +1107,7 @@ export default function ProfileReviewPage() {
                     aria-busy='true'
                     aria-label='兴趣数据加载中'
                   >
-                    {[0, 1].map((row) => (
+                    {[0, 1, 2, 3].map((row) => (
                       <View
                         key={row}
                         className='profile-review__heat-skeleton-row'
@@ -1133,9 +1152,6 @@ export default function ProfileReviewPage() {
                     兴趣还没标，之后可以在「我的」补充
                   </Text>
                 )}
-                {entryCardFace.heatRows.length > 0 && interestCategoryLine ? (
-                  <Text className='profile-review__heat-category'>{interestCategoryLine}</Text>
-                ) : null}
               </View>
             ) : null}
 
@@ -1150,9 +1166,13 @@ export default function ProfileReviewPage() {
                 shouldReduceMotion={shouldReduceMotion}
                 aigcLabelsEnabled={aigcLabelsEnabled}
                 v2Enabled={entryCardInsightV2Enabled}
+                // The reveal line is 32rpx bold — below the 18.66pt large-text
+                // exemption — so the bright accent (4.23:1 on the island) is not
+                // allowed here. archiveAccentText is the deep, contrast-clamped
+                // archetype colour used by the rest of this card's small print.
                 queryStartedAt={taglineQueryStartedAtRef.current}
                 replayNonce={insightReplayNonce}
-                accentColor={visual?.accentText}
+                accentColor={archiveAccentText}
                 onRetry={() => {
                   queryClient.invalidateQueries({
                     queryKey: ['mini-program', 'onboarding-profile-tagline'],
@@ -1189,6 +1209,11 @@ export default function ProfileReviewPage() {
                   >
                     完整小档案
                   </Text>
+                  {archiveHint ? (
+                    <Text className='profile-review__archive-dot' aria-hidden='true'>
+                      ·
+                    </Text>
+                  ) : null}
                   {archiveHint ? (
                     <Text className='profile-review__archive-hint'>{archiveHint}</Text>
                   ) : null}

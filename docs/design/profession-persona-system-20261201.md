@@ -4,6 +4,7 @@
 - 状态：待批准（P0+P1 可开工，P2 需内容审核资源）
 - 范围：`apps/mini-program` 职业采集/入场卡/入场卡海报 + `packages/shared`（职业目录、画像表）+ `apps/server`（canonical 落库与 DTO）
 - 相关：`docs/agent-context/onboarding.md`、`docs/agent-context/first-principles` 无、`PRODUCT_REQUIREMENTS.md` §46（定价无关，仅作术语参考）
+- 视觉层：`docs/design/profession-persona-visual-spec-20261201.md`（四种知识状态的阶梯、追问气泡、拒答收敛；不改本文决策）
 
 ---
 
@@ -333,7 +334,7 @@ export type ConversationHook = {
 
 ### P4 — 否定反馈与校准（已实现，与草稿差异见下）
 
-- 入口：画像行下方右对齐「这不是我」（48rpx 命中区，24rpx 小字）。
+- 入口：画像行行尾内联「这不是我」（88rpx 命中区，负 margin 换零高度；24rpx 小字）。2026-12-01：原为画像行下方独占一行的 48rpx 命中区。
 - 存储：`user_persona_vetoes(user_id, persona_key, occupation_key, created_at)`，
   唯一键 `(user_id, persona_key)`；**没有 verdict 列** —— 这张表只记否决，
   不存在"点赞"语义，也就不会被误读成满意度。否决后该 key 对该用户永久沉默。
@@ -357,7 +358,7 @@ Vincent Lai · 30岁 · 香港
 ```
 
 - 事实行：32rpx / 600 字重，`·` 用 `$color-text-tertiary`，间距 12rpx。
-- 画像行：26rpx / 常规，`$color-text-secondary`，与事实行间距 8rpx。
+- 画像行：24rpx（`$font-size-sm`；2026-12-01 由 26rpx 下调，理由见 `entry-card-optimization-pm-spec-20261122.md` §4 字号阶梯）/ 常规，`$color-text-secondary-on-light`，与事实行间距 8rpx。
 - 用法句仅在首次出现（P1），P2 上线后由画像行取代，两者不同时出现。
 - 全部间距落在 8rpx 栅格；移除 24rpx 等距的"平铺"节奏。
 

@@ -8,8 +8,10 @@ import { getArchetypeSkills } from '@shared/personality/archetypeSkills'
 import { ARCHETYPE_ASSET_MAP } from '../../../../lib/utils/archetypeAssets'
 import {
   ARCHETYPE_SEQUENCE,
+  TRAIT_TRACK_SEGMENTS,
   buildAuthUserResultState,
   buildTypicalityLabel,
+  computeTraitTrackFill,
   getTraitEntries,
   resolveCurrentCanvasImage,
 } from './resultHelpers'
@@ -160,6 +162,41 @@ describe('personality result data truthfulness', () => {
       { key: 'A', label: '亲和力', value: 0 },
       { key: 'P', label: '快乐值', value: 64 },
     ])
+  })
+
+  // The cover's track is the numeral's witness. If these two ever disagree the
+  // sheet is lying about the score, so the boundary arithmetic is table-tested
+  // rather than trusted (2026-12-01).
+  it.each([
+    [0, 0, 0],
+    [7, 0, 70],
+    [9, 0, 90],
+    [10, 1, 0],
+    [39, 3, 90],
+    [52, 5, 20],
+    [63, 6, 30],
+    [99, 9, 90],
+    [100, 10, 0],
+  ])('maps %i onto %i full steps + %i%% of the next', (value, filledSteps, boundaryPercent) => {
+    expect(computeTraitTrackFill(value)).toEqual({ filledSteps, boundaryPercent })
+  })
+
+  it('clamps a malformed score to an empty track instead of overflowing it', () => {
+    expect(computeTraitTrackFill(Number.NaN)).toEqual({ filledSteps: 0, boundaryPercent: 0 })
+    expect(computeTraitTrackFill(Number.POSITIVE_INFINITY)).toEqual({ filledSteps: 0, boundaryPercent: 0 })
+    expect(computeTraitTrackFill(-12)).toEqual({ filledSteps: 0, boundaryPercent: 0 })
+    expect(computeTraitTrackFill(148)).toEqual({ filledSteps: 10, boundaryPercent: 0 })
+  })
+
+  it('never fills more segments than the track holds', () => {
+    for (let value = 0; value <= 100; value += 1) {
+      const { filledSteps, boundaryPercent } = computeTraitTrackFill(value)
+      expect(filledSteps).toBeLessThanOrEqual(TRAIT_TRACK_SEGMENTS)
+      expect(boundaryPercent).toBeGreaterThanOrEqual(0)
+      expect(boundaryPercent).toBeLessThan(100)
+      // A full step plus a boundary step may not exceed the score itself.
+      expect(filledSteps * 10 + boundaryPercent / 10).toBeCloseTo(value, 5)
+    }
   })
 
   it.each([

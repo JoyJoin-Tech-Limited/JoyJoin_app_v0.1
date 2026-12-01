@@ -7,6 +7,7 @@ import {
 } from '@shared/personality/archetypeNames'
 import { getArchetypeSkills, type ArchetypeSkillSet } from '@shared/personality/archetypeSkills'
 import { questionsV4 } from '@shared/personality/questionsV4'
+import { READING_TRAIT_LABELS } from '@shared/personality/readingBeats'
 import {
   hasAnonymousAssessmentResult,
   readAnonymousAssessmentAnswers,
@@ -74,13 +75,16 @@ export async function resolveCurrentCanvasImage(
   throw new Error(`Unable to resolve canvas image for archetype: ${asset}`)
 }
 
+// Labels come from the shared reading contract so the six-cell grid, the prose
+// and the share cards can never name the same axis differently (the server used
+// to say 情绪稳定性 / 外向性 / 正能量性 for the same three rows).
 export const TRAIT_LABELS: Array<{ key: string; label: string }> = [
-  { key: 'A', label: '亲和力' },
-  { key: 'O', label: '开放性' },
-  { key: 'C', label: '责任心' },
-  { key: 'E', label: '稳定感' },
-  { key: 'X', label: '外向度' },
-  { key: 'P', label: '快乐值' },
+  { key: 'A', label: READING_TRAIT_LABELS.affinity },
+  { key: 'O', label: READING_TRAIT_LABELS.openness },
+  { key: 'C', label: READING_TRAIT_LABELS.conscientiousness },
+  { key: 'E', label: READING_TRAIT_LABELS.emotionalStability },
+  { key: 'X', label: READING_TRAIT_LABELS.extraversion },
+  { key: 'P', label: READING_TRAIT_LABELS.positivity },
 ]
 
 /**
@@ -310,6 +314,38 @@ export function getTraitEntries(
       value: Math.max(0, Math.min(Math.round(rawValue), 100)),
     }]
   })
+}
+
+/** Segments in the six-dimension track on the 气场精读 cover. */
+export const TRAIT_TRACK_SEGMENTS = 10
+
+export interface TraitTrackFill {
+  /** Whole segments that fill completely. */
+  filledSteps: number
+  /** Percent fill of the next segment — the partial step. */
+  boundaryPercent: number
+}
+
+/**
+ * Maps a 0–100 trait score onto the ten-step track.
+ *
+ * The boundary step fills fractionally so the bar never disagrees with the
+ * numeral: 39 must not draw as three full segments (30). The honesty rule sits
+ * here, not in JSX, so it can be tested at the edges (2026-12-01).
+ */
+export function computeTraitTrackFill(value: number): TraitTrackFill {
+  if (!Number.isFinite(value)) return { filledSteps: 0, boundaryPercent: 0 }
+
+  const clamped = Math.max(0, Math.min(100, value))
+  const filledSteps = Math.min(TRAIT_TRACK_SEGMENTS, Math.floor(clamped / TRAIT_TRACK_SEGMENTS))
+  const remainder = clamped % TRAIT_TRACK_SEGMENTS
+
+  return {
+    filledSteps,
+    // At 10/10 there is no next step to fill; a leftover 0% segment would
+    // reserve a fully-empty track cell after a full bar.
+    boundaryPercent: filledSteps >= TRAIT_TRACK_SEGMENTS ? 0 : remainder * 10,
+  }
 }
 
 export function getTopMatches(

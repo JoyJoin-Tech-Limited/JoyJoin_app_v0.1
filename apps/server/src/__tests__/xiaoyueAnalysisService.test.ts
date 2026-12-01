@@ -20,7 +20,7 @@ describe('xiaoyueAnalysisService', () => {
     const snapshot = deriveSocialSnapshot(baseInput);
 
     expect(snapshot.stateLabel).toBe('快热带动型');
-    expect(snapshot.socialRole).toContain('开场加速器');
+    expect(snapshot.socialRole).toContain('先开口');
     expect(snapshot.bestScene).toContain('人多一点');
   });
 
@@ -192,7 +192,7 @@ describe('xiaoyueAnalysisService', () => {
       baseInput,
     );
 
-    expect(fallback.headline).toBe('你不是硬撑热闹，你是自然带热的人');
+    expect(fallback.headline).toBe('你负责把冷场那口气接上');
     expect(fallback.expressionTags.length).toBeGreaterThanOrEqual(3);
     expect(fallback.expressionTags.length).toBeLessThanOrEqual(4);
     expect(fallback.expressionTags.every((tag) => tag.length <= 8)).toBe(true);
@@ -444,9 +444,9 @@ describe('per-archetype readings', () => {
     return { archetype, input, snapshot, beats: parseAnalysisResponse('not-json', input).analysis.split('\n') };
   });
 
-  it.each(fixtures)('$archetype reads its own seven beats', ({ archetype, snapshot, beats }) => {
+  it.each(fixtures)('$archetype reads its own eight beats', ({ archetype, snapshot, beats }) => {
     expect(snapshot.stateLabel).toBe(DECLARED_STATE[archetype]);
-    // The name's definition, the four layers, then the trait layer.
+    // name, scene, reason, misread, condition, shape, order, practice.
     expect(beats).toHaveLength(8);
     expect(snapshot.archetypeNoteLine.length).toBeGreaterThan(0);
     // The card is titled with the archetype name, so beat 1 has to define it
@@ -454,21 +454,24 @@ describe('per-archetype readings', () => {
     expect(beats[0]).toBe(snapshot.definitionLine);
     expect(beats[0]).toMatch(/^「[^」]+」/);
     expect(beats[0]).toContain(snapshot.archetypeNoteLine);
-    // The reader answered a dozen-plus questions; the last two beats have to
-    // show that work: every dimension, then the gap that produced this name.
+    // The trait evidence keeps its own beat: the six-cell grid above the body
+    // prints every score, and this is the only sentence that says what the
+    // shape looks like in behaviour.
     expect(beats[5]).toBe(snapshot.traitLens);
     expect(beats[6]).toBe(snapshot.tensionLine);
+    expect(beats[3]).toBe(snapshot.misreadLine);
     expect(beats[7]).toBe(snapshot.practiceLine);
     for (const beat of beats) {
       expect(beat.length).toBeGreaterThan(0);
-      expect(beat.endsWith('。')).toBe(true);
+      // A beat may close on a quoted line ("…没什么。"), so the period can sit
+      // just inside the closing quote.
+      expect(beat).toMatch(/。[”"]?$/);
       expect(beat).not.toMatch(TACTIC_TOKENS);
     }
     expect(beats.join('\n').length).toBeLessThanOrEqual(760);
   });
 
-  it('names all six dimensions whatever the profile looks like', () => {
-    const labels = ['亲和力', '开放性', '责任心', '情绪稳定性', '外向性', '正能量性'];
+  it('describes both ends of the six dimensions without scoring the reader', () => {
     const profiles: Array<ArchetypeAnalysisInput['traitScores']> = [
       { affinity: 88, openness: 72, conscientiousness: 95, emotionalStability: 80, extraversion: 90, positivity: 84 },
       { affinity: 30, openness: 22, conscientiousness: 38, emotionalStability: 28, extraversion: 18, positivity: 25 },
@@ -480,27 +483,37 @@ describe('per-archetype readings', () => {
       const snapshot = deriveSocialSnapshot(input);
       const beats = parseAnalysisResponse('not-json', input).analysis.split('\n');
 
-      // All six, labelled with the words the test used, in one beat: the
-      // reading must not skip a dimension the reader paid a question for.
-      for (const label of labels) {
-        expect(snapshot.traitLens).toContain(label);
-      }
-      // The two ends are named against this person's own spread, and the
-      // wording has to match the shape of the profile.
+      // One vocabulary, shared with the grid. The server used to print
+      // 情绪稳定性 / 外向性 / 正能量性 while the cells above said 稳定感 / 外向度 /
+      // 快乐值, so the same screen carried two names per axis.
+      expect(beats.join('\n')).not.toMatch(/情绪稳定性|外向性|正能量性/);
+
+      // The two ends are named against this person's own spread.
       const scores = Object.values(traitScores);
       if (Math.min(...scores) >= 68) {
-        expect(snapshot.traitLens).toContain('这次六项都在高位');
+        expect(snapshot.traitLens).toContain('六项都在高位');
       } else if (Math.max(...scores) <= 45) {
-        expect(snapshot.traitLens).toContain('这次六项整体偏低');
+        expect(snapshot.traitLens).toContain('六项都不太外露');
       } else {
-        expect(snapshot.traitLens).toContain('最省力');
-        expect(snapshot.traitLens).toContain('最费劲');
+        expect(snapshot.traitLens).toContain('最顺手');
       }
-      expect(beats).toContain(snapshot.traitLens);
-      // The order beat names the archetype it is explaining, and closes on the
-      // reader's own move rather than on the diagnosis.
-      expect(snapshot.tensionLine).toContain('「靠谱大象」');
-      expect(beats[beats.length - 2]).toBe(snapshot.tensionLine);
+
+      // The regression the card was reported for: a limitation was the loudest
+      // word in the reading. The quiet end is now described, never scored.
+      expect(snapshot.traitLens).not.toContain('最费劲');
+      expect(snapshot.traitLens).not.toContain('最省力');
+      expect(snapshot.traitLens).not.toContain('按场合调度');
+
+      // The ordering beat states timing, not a claim that the archetype causes
+      // it — "你像「X」，大概就是从这儿看出来的" was a tautology with a name in
+      // it, and the name is already explained by beat 1.
+      expect(snapshot.tensionLine).toContain('默认先出来的是');
+      expect(snapshot.tensionLine).not.toContain('「');
+      // Naming the middle three without describing them was filler.
+      expect(snapshot.traitLens).not.toContain('中间');
+
+      expect(beats[5]).toBe(snapshot.traitLens);
+      expect(beats[6]).toBe(snapshot.tensionLine);
       expect(beats[beats.length - 1]).toBe(snapshot.practiceLine);
     }
   });
@@ -529,7 +542,7 @@ describe('per-archetype readings', () => {
     expect(beats[0]).toMatch(/^「靠谱大象」/);
     expect(beats[0]).toBe(snapshot.definitionLine);
     // The four layers still come from the derived state, not from one animal.
-    expect(snapshot.sceneLens).toMatch(/^在人群里，你趋向于先让人安心/);
+    expect(snapshot.sceneLens).toMatch(/^你在的时候，房间不会突然散掉/);
   });
 
   it('names the animal without letting the name explain the person', () => {

@@ -21,6 +21,7 @@ import { getContrastSafeArchetypeColor } from '@shared/archetypeColors'
 import { ARCHETYPE_BY_ID, type ArchetypeId } from '@shared/personality/archetypeNames'
 import { CATEGORY_COLORS } from '@shared/ui/categoryColors'
 import { DEFAULT_MASCOT_DISPLAY_NAME } from '@shared/mascotConfig'
+import type { IconTier } from '@shared/iconSystem'
 import { useAuthGuard } from '../../../hooks/useAuthGuard'
 import { useAuth, useInvalidateAuth } from '../../../hooks/useAuth'
 import { apiRequest, getUserState } from '../../../lib/api/api'
@@ -74,14 +75,17 @@ const TAP_HINT_COPY: Record<InterestSelectionLevel, string> = {
 }
 const TAP_HINT_DURATION_MS = 1800
 
-// Milestone toast icons (passed to JoyJoinIcon) — module scope so they are
-// not re-created on every render.
-// Milestone toast icons — passed to JoyJoinIcon. These map to proprietary
-// JoyJoin icon assets via the shared emoji-to-icon registry; the raw emoji
-// values are only used as lookup keys / fallback text, never as primary copy.
-const UNLOCKED_EMOJI = '🎉'
-const FIRST_PRIORITY_EMOJI = '🌟'
-const ALL_CATEGORIES_EMOJI = '✨'
+// Milestone toast art — proprietary Lovart achievement badges, resolved
+// through the shared emoji-to-icon registry. The `emoji` values are registry
+// keys (never rendered as copy); `tier: 'achievement'` is required because
+// several of these glyphs also exist in the reveal set, and the ambiguous
+// lookup would otherwise pick whatever tier wins by insertion order.
+type Milestone = 'unlocked' | 'first-priority' | 'all-categories'
+const MILESTONE_ART: Record<Milestone, { emoji: string; tier: IconTier }> = {
+  unlocked: { emoji: '🔍', tier: 'achievement' },
+  'first-priority': { emoji: '🎯', tier: 'achievement' },
+  'all-categories': { emoji: '✨', tier: 'achievement' },
+}
 
 const CATEGORY_ORDER: MacroCategory[] = ['food', 'play', 'sports', 'culture', 'life', 'growth']
 
@@ -401,7 +405,7 @@ export default function ExtendedDataPage() {
     demoStateRef.current = { dismissed: tapDemoDismissed, fading: tapDemoFading }
   }, [tapDemoDismissed, tapDemoFading])
   const [poppingCardId, setPoppingCardId] = useState<string | null>(null)
-  const [milestone, setMilestone] = useState<'unlocked' | 'first-priority' | 'all-categories' | null>(null)
+  const [milestone, setMilestone] = useState<Milestone | null>(null)
   const poppingTimeoutRef = useRef<NodeJS.Timeout | null>(null)
   const milestoneTimeoutRef = useRef<NodeJS.Timeout | null>(null)
   const tapHintTimeoutRef = useRef<NodeJS.Timeout | null>(null)
@@ -815,13 +819,7 @@ export default function ExtendedDataPage() {
     )
   }
 
-  const milestone_emoji = milestone
-    ? milestone === 'unlocked'
-      ? UNLOCKED_EMOJI
-      : milestone === 'first-priority'
-        ? FIRST_PRIORITY_EMOJI
-        : ALL_CATEGORIES_EMOJI
-    : null
+  const milestoneArt = milestone ? MILESTONE_ART[milestone] : null
 
   return (
     <View className={pageClassName}>
@@ -933,8 +931,14 @@ export default function ExtendedDataPage() {
       {milestone ? (
         <View className='extended-data__milestone-toast' aria-live='polite' role='status'>
           <View className='extended-data__milestone-toast-inner'>
-            {milestone_emoji && (
-              <JoyJoinIcon emoji={milestone_emoji} size={56} className='extended-data__milestone-toast-emoji' />
+            {milestoneArt && (
+              <JoyJoinIcon
+                emoji={milestoneArt.emoji}
+                tier={milestoneArt.tier}
+                size={96}
+                lazyLoad={false}
+                className='extended-data__milestone-toast-art'
+              />
             )}
             <Text className='extended-data__milestone-toast-title'>
               {milestone === 'unlocked'

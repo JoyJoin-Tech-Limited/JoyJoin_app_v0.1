@@ -161,11 +161,11 @@ export const archetypeSkills = {
       icon: "🔗"
     },
     passiveSkill: {
-      name: "社交网络",
+      name: "关系自生长",
       type: "passive",
       energyCost: 0,
       energyType: "🕸️",
-      shortEffect: "你的人脉网会自己生长",
+      shortEffect: "好关系不用天天经营也会慢慢长",
       fullEffect: "自然维护和强化与他人的弱连接关系，使人脉网络持续扩大和巩固，不需刻意经营。",
       icon: "🌐"
     }

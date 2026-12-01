@@ -19,6 +19,12 @@ const PAGE_STYLES = readFileSync(
   resolve(process.cwd(), 'src/pages/onboarding/profile-review/index.scss'),
   'utf8',
 )
+// The island's own sheet is @use'd into the page WXSS; these locks guard the
+// rules that live in the component file.
+const INSIGHT_STYLES = readFileSync(
+  resolve(process.cwd(), 'src/components/onboarding/InsightRevealCard.scss'),
+  'utf8',
+)
 
 describe('profile-review · entry card face wiring', () => {
   it('builds the claim line through the shared builder, never inline', () => {
@@ -152,14 +158,90 @@ describe('profile-review · persona veto (P4) wiring', () => {
 
   it('offers the correction affordance with a real tap target', () => {
     expect(PAGE_SOURCE).toContain('这不是我')
+    // It rides the persona line's row (no new row, no 56rpx of air) while the
+    // tap target grows from the retired 48rpx to the page's 88rpx rule.
+    expect(PAGE_SOURCE).toContain('profile-review__persona-row')
     expect(PAGE_STYLES).toContain('&__persona-veto')
-    expect(PAGE_STYLES).toMatch(/&__persona-veto\s*\{[^}]*min-height:\s*48rpx/s)
+    expect(PAGE_STYLES).toMatch(/&__persona-veto\s*\{[^}]*min-height:\s*88rpx/s)
+    expect(PAGE_STYLES).not.toContain('&__persona-veto-row')
   })
 
   it('does not resurrect 相处方式 right after the user rejects a claim', () => {
     // C7 is keyed on the would-be claim, not the visible line.
     expect(PAGE_SOURCE).not.toContain(
       '(personaLine ? null : buildEntryCardPersonalityLine',
+    )
+  })
+})
+
+describe('profile-review · entry card density grammar (2026-12-01)', () => {
+  it('gives every self-declared fact one shared label track', () => {
+    // 行业 / 相处方式 / 想找 share a 96rpx key column, so three short values
+    // stop being three rows that each waste their right half.
+    expect(PAGE_SOURCE).toContain('profile-review__fact-row')
+    expect(PAGE_SOURCE).toContain('profile-review__fact-label')
+    expect(PAGE_SOURCE).toContain("profile-review__fact-label'>想找")
+    expect(PAGE_STYLES).toMatch(/&__fact-label\s*\{[^}]*flex:\s*0 0 96rpx/s)
+  })
+
+  it('keeps 想找 inside 小档案 instead of paying for its own chapter', () => {
+    expect(PAGE_SOURCE).not.toContain("aria-label='想找'")
+    expect(PAGE_SOURCE).not.toContain('profile-review__intent-line')
+  })
+
+  it('keeps the chapter eyebrow quieter than the value beneath it', () => {
+    expect(PAGE_STYLES).toMatch(/&__chapter-title\s*\{[^}]*font-size:\s*\$font-size-xs/s)
+    expect(PAGE_STYLES).toMatch(
+      /&__chapter-title\s*\{[^}]*color:\s*\$color-text-secondary-on-light/s,
+    )
+  })
+
+  it('passes the contrast-clamped accent to the reveal row', () => {
+    expect(PAGE_SOURCE).toContain('accentColor={archiveAccentText}')
+  })
+})
+
+describe('profile-review · entry card density floor', () => {
+  it('keeps the chapter seam at 24rpx and the head at 8rpx', () => {
+    expect(PAGE_STYLES).toMatch(/&__chapter\s*\{[^}]*padding:\s*\$spacing-md \$spacing-md 0/s)
+    expect(PAGE_STYLES).toMatch(/&__chapter-head\s*\{[^}]*margin-bottom:\s*\$spacing-xs/s)
+  })
+
+  it('keeps the heat grid on two 40rpx columns, skeleton included', () => {
+    expect(PAGE_STYLES).toMatch(/&__heat-row\s*\{[^}]*flex:\s*0 0 50%/s)
+    expect(PAGE_STYLES).toMatch(/&__heat-row\s*\{[^}]*min-height:\s*\$spacing-lg/s)
+    expect(PAGE_STYLES).toMatch(/&__heat-skeleton-row\s*\{[^}]*flex:\s*0 0 50%/s)
+  })
+
+  it('lets an odd last heat row take the whole track instead of leaving a hole', () => {
+    // 3 items = 2 + 1 full-width row, so the tier word lands on the card's right
+    // rail and no ~300rpx gap opens above the island.
+    expect(PAGE_STYLES).toMatch(
+      /&:last-child:nth-child\(odd\)\s*\{[^}]*flex-basis:\s*100%/s,
+    )
+  })
+
+  it('never lets the hairline wrap or shrink below 48rpx', () => {
+    expect(PAGE_STYLES).toMatch(/&__section-label\s*\{[^}]*flex-wrap:\s*nowrap/s)
+    expect(PAGE_STYLES).toMatch(/&__section-label-rule\s*\{[^}]*min-width:\s*48rpx/s)
+  })
+
+  it('carries no 26rpx declaration and no orphaned intent/personality rows', () => {
+    // The entry-card ladder is 48/32/28/24/22/20 (PM spec §4).
+    expect(PAGE_STYLES).not.toMatch(/font-size:\s*26rpx/)
+    expect(PAGE_STYLES).not.toContain('&__intent-line')
+    expect(PAGE_STYLES).not.toContain('&__personality-line')
+  })
+
+  it('keeps exactly one hairline: the facts → inference rule', () => {
+    expect(PAGE_STYLES).toContain('&__section-label-rule')
+    // The AIGC footer border was the wrong seam; a rule there would make two.
+    expect(INSIGHT_STYLES).not.toContain('border-top')
+  })
+
+  it('keeps the reveal line on the AA-safe dark step', () => {
+    expect(INSIGHT_STYLES).toMatch(
+      /&__row--reveal &__row-text\s*\{[^}]*color:\s*\$color-primary-dark/s,
     )
   })
 })

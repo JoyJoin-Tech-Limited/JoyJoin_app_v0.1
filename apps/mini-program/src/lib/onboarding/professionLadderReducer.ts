@@ -14,6 +14,8 @@
 
 import { OCCUPATIONS } from '@shared/occupations'
 import { findCategoryById, findNicheById, findSegmentById } from '@shared/industryTaxonomy'
+import { INDUSTRY_SOURCE } from '@shared/industrySource'
+import { stripEmojis } from '../utils/emojiGuard'
 
 export type LadderTier = 'category' | 'segment' | 'occupation'
 
@@ -40,13 +42,19 @@ export interface ProfessionLadderState {
    * Namespace discriminator for the 角色 row value:
    *  - 'canonical' — value.id is a canonical `OCCUPATIONS.id`; only this source
    *    may be persisted into `standardizedOccupationId` (§7.4).
+   *  - 'verbatim'  — value.label is the user's own words (trimmed + truncated),
+   *    shown when the classifier resolved an industry but no canonical role.
+   *    Display-only, and deliberately NOT the niche: a taxonomy niche is an
+   *    industry fact and must never impersonate a role
+   *    (`docs/design/profession-persona-visual-spec-20261201.md` §1/§3).
+   *    `standardizedOccupationId` stays null.
    *  - 'niche'     — display-only fallback to the resolved taxonomy niche (e.g.
-   *    「并购顾问」) so the row never reads 待补充 while the classifier resolved
-   *    a niche. The niche id is already persisted as `industryNiche`; it must
+   *    「并购顾问」) for persisted records that carry a niche but no raw text.
+   *    The niche id is already persisted as `industryNiche`; it must
    *    NEVER be written into `standardizedOccupationId`.
    *  - null        — row unresolved (待补充).
    */
-  occupationSource: 'canonical' | 'niche' | null
+  occupationSource: 'canonical' | 'verbatim' | 'niche' | null
   /** Canonical `OCCUPATIONS.id`, decoupled from `niche.id` (§7.4). */
   standardizedOccupationId: string | null
   /** True once the user corrected at least one tier → source='user', confidence=1.0 (§7.3). */
@@ -88,8 +96,40 @@ export const LADDER_TIER_LABELS: Record<LadderTier, string> = {
 }
 
 /** Exposed for the submit mapper — the only generated source tag for corrected rows. */
-export const USER_CORRECTED_SOURCE = 'user'
+export const USER_CORRECTED_SOURCE = INDUSTRY_SOURCE.user
+/** 用户明确表示不想说职业 —— 永不再问，但编辑页仍可补充。 */
+export const USER_DECLINED_SOURCE = INDUSTRY_SOURCE.userDeclined
 export const USER_CORRECTED_CONFIDENCE = 1
+
+/** Sentinel id for a verbatim 角色 row — never persisted as a canonical occupation. */
+export const VERBATIM_OCCUPATION_ID = '__verbatim__'
+/** 角色行原话的展示上限（code point）；完整原话通过点击查看。 */
+export const VERBATIM_LABEL_MAX_CHARS = 12
+
+/**
+ * 角色行原话（visual spec §3.1/§3.2）：strip emoji → 压缩空白 → 截断到 12 个
+ * code point 并补 `…`。返回 `null` 只在用户一个字都没说时——那时才是真正的
+ * 待补充，而不是「说了一句话但没解析出来」。
+ */
+export function toVerbatimOccupation(rawInput: string | null | undefined): LadderValue | null {
+  const clean = stripEmojis(String(rawInput ?? ''))
+  if (!clean) return null
+  const chars = Array.from(clean)
+  const label =
+    chars.length > VERBATIM_LABEL_MAX_CHARS
+      ? `${chars.slice(0, VERBATIM_LABEL_MAX_CHARS).join('')}…`
+      : clean
+  return { id: VERBATIM_OCCUPATION_ID, label }
+}
+
+/**
+ * 引号属于排版，不属于数据：上游只保存裸文本，展示层用它加壳。
+ * 这样截断、去重、对比都只面对同一份文本。
+ */
+export function formatVerbatimLabel(label: string | null | undefined): string {
+  const text = String(label ?? '').trim()
+  return text ? `「${text}」` : ''
+}
 
 function toValue(id: string | null | undefined, label: string | null | undefined): LadderValue | null {
   if (!id) return null
@@ -235,10 +275,9 @@ export function createLadderStateFromClassification(
   const canonical = standardizedOccupationId
     ? OCCUPATIONS.find((occupation) => occupation.id === standardizedOccupationId)
     : undefined
-  // Display priority: canonical OCCUPATIONS display name → niche label.
-  // The niche label covers the parallel-rollout window in which the server still
-  // returns a niche id (§7.4 landing separately). Raw user text is never used as
-  // a code (SEC-02).
+  // Display priority: canonical OCCUPATIONS display name → the user's own words
+  // → niche label (persisted records only). Raw user text is never used as a
+  // code (SEC-02); the verbatim branch keeps `standardizedOccupationId: null`.
   if (standardizedOccupationId) {
     const occupation = toValue(
       standardizedOccupationId,
@@ -255,11 +294,27 @@ export function createLadderStateFromClassification(
     }
   }
 
-  // Niche fallback: the taxonomy resolved a niche but no canonical occupation id
-  // (e.g. 「并购顾问」→ ma_advisory). Show the niche on the 角色 row so the card
-  // is honest about what was resolved instead of reading 待补充. Display-only —
-  // the niche id is already persisted as `industryNiche` and must never be
-  // written into `standardizedOccupationId` (§7.4 decoupling).
+  // Verbatim fallback (visual spec §1/§3): the user said something the pipeline
+  // could not resolve to a canonical role. Show their own words instead of a
+  // taxonomy niche — a niche is an INDUSTRY fact, and letting it occupy the 角色
+  // row is precisely the impersonation this feature exists to remove.
+  const verbatim = toVerbatimOccupation(classification.occupationId)
+  if (verbatim) {
+    return {
+      category,
+      segment,
+      niche,
+      occupation: verbatim,
+      occupationSource: 'verbatim',
+      standardizedOccupationId: null,
+      corrected: false,
+    }
+  }
+
+  // Niche fallback (persisted records with no raw text): the taxonomy resolved a
+  // niche but there is no user sentence to show. Display-only — the niche id is
+  // already persisted as `industryNiche` and must never be written into
+  // `standardizedOccupationId` (§7.4 decoupling).
   return {
     category,
     segment,
@@ -392,9 +447,10 @@ export interface PersistedClassificationFields {
  * §7.2 — codes and labels always move together; corrected rows carry the
  * user-confirmed source/confidence so the persisted pair stays coherent.
  *
- * Namespace guard: a niche-sourced 角色 row (`occupationSource === 'niche'`)
- * keeps `standardizedOccupationId: null` — the niche id only ever round-trips
- * through `industryNiche`, never into the canonical occupation column.
+ * Namespace guard: display-only 角色 rows (`occupationSource === 'niche'` or
+ * `'verbatim'`) keep `standardizedOccupationId: null` — the niche id only ever
+ * round-trips through `industryNiche`, and the user's own words only ever live
+ * in `occupationId`, never in the canonical occupation column.
  */
 export function toPersistedClassificationFields(
   state: ProfessionLadderState,

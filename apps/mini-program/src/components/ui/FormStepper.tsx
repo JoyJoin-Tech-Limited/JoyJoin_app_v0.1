@@ -88,9 +88,11 @@ export default function FormStepper({
         </View>
       </View>
 
-      {/* Step title */}
+      {/* Step title. `key={label}` remounts the Text when the step changes so
+          the title enters on the SAME beat as the card swap (a hard text cut
+          above a gliding card was the most visible seam in the transition). */}
       <View className='form-stepper__title-wrap'>
-        <Text className='form-stepper__title'>{label}</Text>
+        <Text key={label} className='form-stepper__title'>{label}</Text>
       </View>
 
       {headerContent}

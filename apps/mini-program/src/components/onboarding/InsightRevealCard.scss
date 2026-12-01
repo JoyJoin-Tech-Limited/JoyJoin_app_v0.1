@@ -13,8 +13,13 @@
     display: flex;
     flex-direction: column;
     align-items: stretch;
-    gap: $spacing-sm;
-    padding: $spacing-sm $spacing-md;
+    // 8rpx between rows: 16rpx made four rows read as four floating paragraphs
+    // instead of one annotation plus its verdict. The reveal row keeps the one
+    // deliberate step-up (its own 8rpx margin on top of this).
+    gap: $spacing-xs;
+    // 24rpx top so the first line sits INSIDE the island instead of level with
+    // its edge (top padding used to equal the row gap).
+    padding: $spacing-md $spacing-md $spacing-sm;
     // The island is a paper annotation, not a second card: it sinks into the
     // poster with a smaller radius and a translucent fill — no border, no
     // inset shadow (removed; they re-outlined the card).
@@ -81,11 +86,18 @@
 
   // AC-14 peak typography: the reveal row carries the emotional peak —
   // display font, 32rpx ($font-size-md), taller line-height.
+  //
+  // Colour: `$color-primary` measures 4.23:1 on this island (32rpx bold is
+  // below the 18.66pt large-text exemption, so it needs 4.5:1), which made the
+  // card's most important sentence its least legible one. The dark step
+  // measures ≈5.7:1. A themed accent may override this inline, so the page
+  // passes the already contrast-clamped deep archetype colour — never the raw
+  // bright accent.
   &__row--reveal &__row-text {
     font-family: $font-cn-display;
     font-size: $font-size-md;
     font-weight: $font-weight-bold;
-    color: $color-primary;
+    color: $color-primary-dark;
     line-height: $line-height-relaxed;
   }
 
@@ -136,20 +148,24 @@
       .insight-reveal__evidence-pill {
         animation: insight-reveal-row-land 0.4s cubic-bezier(0.22, 1, 0.36, 1) both;
 
-        // 60ms cascade between pills, starting after the caption beat.
-        &:nth-child(1) { animation-delay: 0.18s; }
-        &:nth-child(2) { animation-delay: 0.24s; }
-        &:nth-child(3) { animation-delay: 0.3s; }
-        &:nth-child(4) { animation-delay: 0.36s; }
-        &:nth-child(5) { animation-delay: 0.42s; }
-        &:nth-child(6) { animation-delay: 0.48s; }
+        // 60ms cascade between pills, starting after the caption beat. The
+        // caption is the row's first child now, so pills start at index 2.
+        &:nth-child(2) { animation-delay: 0.18s; }
+        &:nth-child(3) { animation-delay: 0.24s; }
+        &:nth-child(4) { animation-delay: 0.3s; }
+        &:nth-child(5) { animation-delay: 0.36s; }
+        &:nth-child(6) { animation-delay: 0.42s; }
+        &:nth-child(7) { animation-delay: 0.48s; }
       }
     }
   }
 
+  // The citation label is the pill row's first member, not a line above it:
+  // 「来自你的选择」 and the pills it introduces belong to the same breath, and
+  // the stacked version cost a full 36rpx line to say so.
   &__evidence-caption {
     display: block;
-    margin-bottom: 8rpx;
+    flex-shrink: 0;
     font-size: $font-size-2xs;
     color: $color-text-secondary-on-light;
     line-height: 1.4;
@@ -159,6 +175,7 @@
   &__evidence-pills {
     display: flex;
     flex-wrap: wrap;
+    align-items: center;
     justify-content: flex-start;
     gap: $spacing-sm;
   }
@@ -295,13 +312,13 @@
   }
 
   // AC-16: aggregated AIGC footer — one quiet row, no per-line labels.
+  // No hairline: the card's single hairline now separates facts from inference
+  // at the section label. A rule here divided the disclosure from nothing.
   &__footer {
     display: flex;
     align-items: center;
     gap: $spacing-sm;
     margin-top: $spacing-xs;
-    padding-top: $spacing-xs;
-    border-top: 1rpx solid rgba($color-border, 0.5);
   }
 
   &__footer-aigc {

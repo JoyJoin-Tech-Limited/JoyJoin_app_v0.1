@@ -1,5 +1,18 @@
 import { z } from 'zod';
 import { ARCHETYPE_BY_ID } from '@shared/personality/archetypeNames';
+import {
+  READING_VERSION,
+  READING_TRAIT_LABELS,
+  READING_TRAIT_ORDER,
+  READING_TEMPLATE_SMELLS,
+  READING_DEFICIT_WORDS,
+  READING_BEAT_ORDER,
+  buildReadingBeats,
+  lintReadingCopy,
+  splitReadingLines,
+  type ReadingBeat,
+  type ReadingBeatKey,
+} from '@shared/personality/readingBeats';
 import { archetypeRegistry } from '@shared/personality/archetypeRegistry';
 import { XIAOYUE_PERSONA, GENDER_NEUTRAL, XIAOYUE_PERSONA_PROMPT_VERSION, XIAOYUE_CRAFT_PROMPT_VERSION } from './prompts';
 import { getDeepseekClient, getDeepseekModel } from './ai/deepseekClient';
@@ -37,6 +50,10 @@ export interface XiaoyueShareVariants {
 export interface XiaoyueAnalysisResult {
   headline: string;
   analysis: string;
+  /** Pre-segmented six-beat reading. Clients render this instead of guessing
+   *  emphasis from keywords. Absent on payloads written before reading-v2. */
+  reading?: { version: string; beats: ReadingBeat[] };
+  readingVersion?: string;
   socialRole: string;
   bestScene: string;
   microAction: string;
@@ -64,7 +81,7 @@ interface DerivedSocialSnapshot {
    * unknown ids fall back to the state verdict.
    */
   definitionLine: string;
-  /** L0 — the verdict: one declarative sentence that names the pattern ("你是那种…的人"). */
+  /** L0 — the verdict: one declarative sentence that opens on a concrete scene. */
   verdictLine: string;
   /** L0.5 — why this archetype carries that animal name (empty for blends). */
   archetypeNoteLine: string;
@@ -76,9 +93,13 @@ interface DerivedSocialSnapshot {
   misreadLine: string;
   /** L4 — the relationship condition that makes the mechanism work. */
   conditionLine: string;
-  /** L5 — all six dimensions in behaviour, in this person's order. */
+  /** Evidence for L2 — the six dimensions inside this person's own spread. */
   traitLens: string;
-  /** L6 — the strongest/quietest gap that produced this archetype (empty for unknown ids). */
+  /**
+   * The one trade-off inside that spread: which dimension comes before which.
+   * This is a direction, never a cause — the test does not prove that one trait
+   * produced the archetype, only that the ordering points the same way.
+   */
   tensionLine: string;
   /**
    * L7 — one thing the reader could actually try next time, in their own
@@ -122,17 +143,28 @@ const WARM_AFFINITY_THRESHOLD = 75;
 const WARM_EXTRAVERSION_CEILING = 66;
 const STEADY_STABILITY_THRESHOLD = 65;
 const STEADY_CONSCIENTIOUSNESS_THRESHOLD = 63;
+
+/**
+ * Scaffolds the reading voice must never fall back on. The prompt states them
+ * and `writingCraftValidator` penalises them, from this one list — the earlier
+ * failure was the prompt and the gate drifting apart until the gate smoothed
+ * model copy toward the template it had banned.
+ *
+ * The list itself now lives in `@shared/personality/readingBeats` so the
+ * guardrail linter, the prompt and the craft validator cannot disagree.
+ */
+export const READING_BANNED_SCAFFOLDS = READING_TEMPLATE_SMELLS;
 const HEAT_EXTRAVERSION_THRESHOLD = 90;
 const HEAT_POSITIVITY_THRESHOLD = 80;
 const HEADLINE_MIN_LENGTH = 12;
 const HEADLINE_MAX_LENGTH = 24;
 const ANALYSIS_MIN_LENGTH = 30;
-// Eight beats: the name's definition (what the label means + the animal image),
-// the four layers, the trait layer (all six dimensions in behaviour, then the
-// order they fall in), and one thing the reader can try. The definition leads
-// because the card is titled with the name; the traits close because they are
-// the evidence behind everything above, and the reader paid for them with a
-// dozen-plus answers.
+// Six beats, in the order the reader meets them: the name they are looking at,
+// the scene others see, the reason behind it, the cost, the condition, and one
+// thing to try. The old eighth-and-seventh beats (a six-row trait table and a
+// "these two ranks match the name" restatement) were the two paragraphs that
+// read as filler: the trait grid is already printed above the body, and the
+// ranking restatement added no fact. Traits now fold into the reason beat.
 const ANALYSIS_MAX_LENGTH = 760;
 const SHORT_COPY_MIN_LENGTH = 8;
 const SHORT_COPY_MAX_LENGTH = 80;
@@ -165,14 +197,11 @@ const CACHE_TTL = 1000 * 60 * 60;
  *  prefetch + direct calls so the same profile never burns two LLM runs. */
 const inFlightAnalysis = new Map<string, Promise<XiaoyueAnalysisResult>>();
 
-const traitLabels: Record<keyof ArchetypeAnalysisInput['traitScores'], string> = {
-  affinity: '亲和力',
-  openness: '开放性',
-  conscientiousness: '责任心',
-  emotionalStability: '情绪稳定性',
-  extraversion: '外向性',
-  positivity: '正能量性',
-};
+// One vocabulary for the six dimensions. The server used to say 情绪稳定性 /
+// 外向性 / 正能量性 while the grid right above it said 稳定感 / 外向度 / 快乐值, so
+// one screen carried two names per axis — and 正能量性 is not a word anyone says.
+// Both surfaces now read the shared labels.
+const traitLabels: Record<keyof ArchetypeAnalysisInput['traitScores'], string> = READING_TRAIT_LABELS;
 
 function normalizeTraitScore(value: number): number {
   if (value <= 1) return Math.round(value * 100);
@@ -211,129 +240,137 @@ export interface ArchetypeReading {
    * L0 — what the label actually means, before the animal image.
    *
    * The card is titled with the archetype name, so the first thing the reader
-   * gets must be a definition of that name ("「靠谱大象」说的不是老实，是…")
-   * rather than a verdict that leaves the title unexplained. Written as a
-   * `说的不是 A，是 B` correction so it says something falsifiable instead of
-   * restating the adjective in the name.
+   * gets must explain that name rather than leave the title undecoded. It has
+   * to say something falsifiable about the label (what it is NOT), but the
+   * "说的不是 A，是 B" formula is deliberately not required: every entry using
+   * the same correction shape is what made twelve different people read like
+   * twelve forms of one template.
    */
   definition: string;
   signal: string;
   mechanism: string;
   misread: string;
   condition: string;
+  /**
+   * L5 — the exit, written for this animal rather than for its behavioural
+   * state. A state bucket covers three archetypes, so its advice has to be
+   * generic enough to fit all three; that is why the closing line used to read
+   * like it belonged to another reading ("我刚才是慢的" handed to someone who was
+   * never slow). Each line names one move that follows from `mechanism`, and
+   * quotes the exact sentence the reader would say — the quote is the only
+   * thing the card accents.
+   */
+  practice: string;
 }
 
 const ARCHETYPE_READINGS: Record<string, ArchetypeReading> = {
   corgi: {
-    verdict: '你是那种一出现，房间的温度就先升半度的人。',
-    definition: '「开心柯基」的热闹是拿来开路的：你先把自己交出去，别人才敢跟着放松。',
-    signal: '在人群里，你趋向于先出声：还没坐下，先把屋里每个人的名字和笑点过了一遍，三句话之内就有人接上你的话。',
-    mechanism: '你判断一场相处值不值得投入，看的是有没有人接得住你抛出去的东西——讲一件刚发生的糗事，看谁敢接；有人接住，这一桌就算正式开始了。',
-    misread:
-      '这套方式的代价是，你先拿自己当引子，热闹起来之后，你想说的那件事还留在原地。什么时候把它拿出来，是你自己的节奏。',
-    condition: '能让你一直热下去的，是有人会回头接住你抛出去的那句话；每次都要自己撑，热就变成任务。',
+    verdict: '你进门那一下，屋里的声音会往上抬一格。',
+    definition: '「社牛柯基」不是不怕生。怕生的时候，你宁可先把自己递出去——先开玩笑，先认怂，先当那个被笑的。',
+    signal: '电梯里碰到不熟的同事，你先问“吃了没”，再自己接一句“我也没吃”，把那两秒的尴尬先揽走。',
+    mechanism: '你开口不是为热场，是想知道这屋子今天什么温度。有人接，你就再往里走一步；没人接，你自己把话说完，也不觉得丢人。',
+    misread: '你先拿自己当引子，热闹起来之后，你想说的那件事还站在原地。有人问“你刚才想说什么”，你多半说“没什么”。',
+    condition: '能让你一直热下去的，是有人会回头接你那句。每次都你一个人撑，热就变成活儿。',
+    practice: '想动一下的话，热闹起来之后别急着接下一句。把你自己那件事放回桌上，说“我这儿也有个事”。',
   },
   rooster: {
-    verdict: '你是那种不抢戏，却让一桌人的语速慢慢降下来的人。',
-    definition: '「太阳鸡」的勤快不是习惯，是不用谁提醒，你也会先把场子托住。',
-    signal: '在人群里，你趋向于先照顾具体的事：坐下来先问大家喝什么，然后把每个人的杯子都续上，整个过程没打断任何一句话。',
-    mechanism:
-      '你判断一段关系有没有在往前走，看的是对方今天有没有多说一点——你不靠漂亮话圆回来，而是把同样的温度重复到别人相信。',
-    misread:
-      '这套方式的代价是，你总是先安顿好所有人，自己那份想法就排到了最后。它要不要说出口，得你自己给它留个位置。',
-    condition: '能让你不必一直稳着的，是有人在你沉默的时候不追问，也不急着把气氛填满。',
+    verdict: '一桌人里，最先发现水壶空了的通常是你。',
+    definition: '「小太阳鸡」跟脾气好关系不大。是你见不得场面悬着：杯子空了、话断了、有人站着没座位，你的手会先动。',
+    signal: '坐下先问一圈喝什么，问完自己那杯还没倒。别人聊得起劲，你在把远处的纸巾盒挪过来。',
+    mechanism: '你不靠漂亮话让人安心，靠同一件小事重复做——今天续杯，下周还记得他喝热的。',
+    misread: '把人一个个安顿好，你那份想法就排到最后。轮到你，你常说“我都行”。其实不是都行。',
+    condition: '让你不用一直稳着的，是有人在你沉默的时候不追问，也不急着把气氛填满。',
+    practice: '想动一下的话，有人问你想吃什么，先别答“都行”。说一句“我想吃热的”。',
   },
   hamster_praise: {
-    verdict: '你是那种总能挑出对方自己都没留意的优点的人。',
-    definition: '「夸夸仓鼠」不是场面上的热闹，是你把别人自己都没留意的优点，一颗一颗攒着还给对方。',
-    signal: '在人群里，你趋向于先看见好的那一点：说完「你刚才那句特别好」之后，会补上具体是哪一句、好在哪里，而不是只给一个笑。',
-    mechanism: '你听人说话时，会自动去找那句他自己一带而过、却露出真本事的话，然后说回给他听。',
-    misread:
-      '这套方式的代价是，你的标准全用在看别人，轮到自己被夸，第一反应是把它翻译成客气。把一句夸奖原样收下，你其实做得到。',
-    condition: '能让你一直把好话说出口的，是对方被夸中时那一下的真反应——你要的不是回礼，是看见那句话真的落到了人身上。',
+    verdict: '你会记住别人自己都不当回事的那句话，隔很久还给他。',
+    definition: '「夸夸仓鼠」不是嘴甜。你听人说话时，会自动挑出那句他自己一带而过、其实很得意的话。',
+    signal: '别人说“我最近在学做面包”，你会问“哪个最难”。他说完，你能把那个难点原样复述一遍。',
+    mechanism: '你夸人很少夸结果，夸的是他自己没留意的动作：“你刚才等他讲完才接话。”',
+    misread: '这套本事只对外。轮到你被夸，第一反应是把它翻译成客气——“哪有，运气好。”',
+    condition: '让你愿意一直把好话说出口的，是对方被说中时那一下的反应。不是回礼，是那句话真落到了人身上。',
+    practice: '想动一下的话，被夸的时候别急着把它翻译成客气。先说一句“这句我收下了”。',
   },
   fox: {
-    verdict: '你是那种走到哪儿，都能顺手带回一个新发现的人。',
-    definition: '「机智狐」走到哪儿都能顺手带回一个新发现——机灵只是这件事的副作用。',
-    signal: '在人群里，你趋向于先递出新东西：别人刚提起一个话题，你就能翻出它背后那条冷门线索，还顺手带出一个没听说过的新东西。',
-    mechanism:
-      '你判断一件事值不值得追，看的是它还有没有没被摸清的角落——脑子里常年挂着一张「还没试过」的清单，遇到任何话题，第一件事是把它和清单对上号。',
-    misread:
-      '这套方式的代价落在注意力上：一件事重复到第三遍，你的目光就开始往外飘。走或不走，是你挑的，不是被推着走的。',
-    condition: '能让你在一个地方待久的，是那里还有没被你摸清的角落；全摸清了，你就开始看门口。',
+    verdict: '同一条街，你总能看见别人没留意的那扇门。',
+    definition: '「寻宝狐」不是坐不住。是你走到哪儿都在扫：这条巷子还有没有没吃过的，这件事还有没有别的做法。',
+    signal: '别人还在讨论去哪吃，你已经翻出三条街外那家只有六个座位的店，还知道老板周三休息。',
+    mechanism: '你脑子里常年挂着一张“还没试过”的清单。什么话题进来，你先拿它去对一遍。',
+    misread: '同一件事重复到第三遍，你的眼神就往门口飘。别人以为你不耐烦——其实你只是已经把它看完了。',
+    condition: '能让你在一个地方待久的，是那里还有没被你摸清的角落。全摸清了，你就开始看门口。',
+    practice: '想动一下的话，同一件事听到第三遍先别走神。问一句“这事儿还有没有别的做法”。',
   },
   dolphin_calm: {
-    verdict: '你是那种别人还没觉出不对，你已经把话头挪开的人。',
-    definition: '「淡定海豚」的脾气好是结果，不是原因：别人还没觉出不对，你已经把话头挪开了。',
-    signal:
-      '在人群里，你趋向于先扫一遍谁被漏掉：会在某个人第二次低头看手机时，把话题从刚才那件事上移开，动作轻到像本来就要换。',
-    mechanism:
-      '你判断一句话该不该接，看的是它有没有落地——一边说话一边在扫：谁的话被盖过去了，谁的句子只说了半截，然后挑一个最轻的时机把它捞回来。',
-    misread: '这套方式的代价是，你盯着不让任何一句话掉地上，自己那半句就咽回去了。那半句说不说，开关一直握在你手里。',
-    condition: '能让你不必时时盯着气氛的，是身边的人会自己把话接住，安静下来也不慌张。',
+    verdict: '一句话快掉地上的时候，你会不动声色地接住。',
+    definition: '「机灵海豚」不是脾气好。是你耳朵一直开着：谁的话被盖过去、谁的句子只说半截，你都听得见。',
+    signal: '有人第二次低头看手机，你顺势把话题挪开，动作轻到像本来就要换。',
+    mechanism: '你接话先不看内容对不对，先看它会不会让人难堪。哪句要落地、哪句要放过，几秒钟就分好了。',
+    misread: '你盯着不让任何一句话掉地上，自己那半句就咽回去了。别人问“你刚才想说什么”，你说“没什么”。第二次也这么说。',
+    condition: '让你不用一直盯着气氛的，是身边的人会自己把话接住，安静下来也不慌。',
+    practice: '想动一下的话，把咽回去的那半句捡回来。别人问“你刚才想说什么”，别答“没什么”。',
   },
   spider: {
-    verdict: '你是那种比当事人更早看见两个人共同点的人。',
-    definition: '「织网蛛」不靠人脉广，靠的是眼睛：两个人还没发现彼此有关，你已经看见了。',
-    signal: '在人群里，你趋向于先做连接：聊到一半，会把一个人刚说过的事，转手递给另一个人——“你上次不是也在弄这个”。',
-    mechanism: '你判断两个人该不该认识，看的是他们卡住的地方和手上正好有的东西——听人说话时顺手存下细节，再自动配对。',
-    misread:
-      '这套方式的代价是，把人接上之后你会退到旁边，你自己那条线一直没有接出去。站到中间这件事你其实会，只是很少用。',
-    condition: '能让你愿意继续牵线的，是这两个人后来真的自己聊了起来，而不是一直要靠你在中间传话。',
+    verdict: '走进一个房间，你先看到的不是人，是谁和谁还没说上话。',
+    definition: '「人脉蛛」不是认识的人多。是你脑子里有一张活的图：谁缺什么、谁手上正好有、谁和谁只差一次介绍。',
+    signal: '饭桌上有人提了一句在找工作，你没接话，先看了眼坐斜对面那位。等凉菜转过来，你才说：“他那边好像在招人。”',
+    mechanism: '你不记生日，记的是谁卡在哪儿。别人说完一件事，你脑子里自动配一次对；配上了先放着，等有人真需要。',
+    misread: '麻烦的地方在这儿：你把两个人接上，自己就退到后面。你那根线一直挂着，没人来接。',
+    condition: '让你愿意继续牵线的，不是那声谢谢，是那两个人后来自己约上了。你在旁边看着，比被谢一顿舒服。',
+    practice: '想动一下的话，把两个人接上之后别马上退到后面。留一句“有事也可以找我”。',
   },
   koala: {
-    verdict: '你是那种能把别人说散的话，重新串成一条线的人。',
-    definition: '「树洞考拉」不劝人，也不急着给办法——别人说着说着，才发现自己说了很多。',
-    signal: '在人群里，你趋向于先听：对方停下来的时候，你会接一句“然后呢”，接的常常是对方刚说漏的那半句。',
-    mechanism: '你判断一句话有没有说完，听的不是字面，是对方绕开的那一段——没说完的，你就替对方续上。',
-    misread:
-      '这套方式的代价是，你太擅长把别人的话接完整，轮到自己时就只剩梗概。想让人听见细的那部分，得由你先讲。',
-    condition: '能让你真正松下来的，是有一个人不急着给建议，也不急着把话接到自己身上。',
+    verdict: '别人跟你说着说着，会突然发现自己说了很多。',
+    definition: '「树洞考拉」不是会安慰人。是你不急着给办法——大部分人缺的不是办法，是把话说完的地方。',
+    signal: '对方停下来，你接一句“然后呢”。接的常常是他刚说漏的那半句。',
+    mechanism: '你听的不是字面，是他绕开的那一段。绕开的地方你记着，但不追问。',
+    misread: '你太会把别人的话接完整，轮到自己就只剩梗概。别人问你怎么了，你说“还好”——然后真的就还好。',
+    condition: '让你真正松下来的，是有一个人不急着给建议，也不急着把话接到自己身上。',
+    practice: '想动一下的话，别人问“你怎么了”，先别说“还好”。挑一件具体的事说出来。',
   },
   octopus: {
-    verdict: '你是那种别人说一句话，你能岔出三条路的人。',
-    definition: '「灵感章鱼」的想法多只是表象：别人说一句话，你能岔出三条路。',
-    signal: '在人群里，你趋向于先跳到别处：接话经常先跳到一件不相干的事上，语速变快，眼睛先亮起来。',
-    mechanism: '你判断一个念头值不值得说，看的是它新不新，而不是稳不稳——注意力不在结论，而在两件事之间那条还没被接上的线。',
-    misread:
-      '这套方式的代价也在同一处：你抛出的线头太多，收束那一步常悬在半空。哪一条留下、哪几条先放掉，是你手里的事。',
-    condition: '能让你敢把最离谱那条说出口的，是有人先接住它，再跟你一起把它拆开看。',
+    verdict: '别人说一句话，你能岔出三条路，还都想走一遍。',
+    definition: '「脑洞章鱼」不是话多。是八条腕各干各的：别人还在说这件事，你已经被它牵到三件别的事上。',
+    signal: '接话经常先跳到不相干的地方：“这让我想起……”语速快起来，眼睛先亮。',
+    mechanism: '一个念头值不值得说，你看它新不新，不看它稳不稳。稳的那些你早想完了。',
+    misread: '线头抛得太多，收的那一步常悬着。桌上一半人在等你讲完，你已经讲到第三条路。',
+    condition: '让你敢把最离谱那条说出口的，是有人先接住，再陪你一起拆。',
+    practice: '想动一下的话，第三条路说出口之前先停一下。问一句“刚才那条你还想听吗”。',
   },
   owl: {
-    verdict: '你是那种听一句话，会先想它成立需要什么条件的人。',
-    definition: '「沉思猫头鹰」不是爱讲道理：听一句话，你会先想它成立需要什么条件。',
-    signal: '在人群里，你趋向于先停一下：会在轻松的话中间停下来问“为什么”，问完再补一句“那反过来呢”。',
-    mechanism: '你判断一句话可不可信，看的是它的前提在什么条件下成立、反例在哪——你只认它经不经得起再问一层。',
-    misread:
-      '这套方式的代价是，你往下拆的时候，对方要的可能只是把话说完。先分清他要答案还是要人应一声，这一步不难，只是要想到。',
-    condition: '能让你不必先掂量“这话会不会太重”的，是对方愿意跟你一起停在原地想，而不是急着换个轻松话题。',
+    verdict: '一句轻松的话，你会先想它得在什么条件下才成立。',
+    definition: '「好奇猫头鹰」不是爱讲道理。是别人给结论的时候，你忍不住去看它底下垫着什么。',
+    signal: '大家笑着聊，你停一下问“为什么”，问完补一句“那反过来呢”。',
+    mechanism: '你只认经得起再问一层的东西。听着都对的话，你先找它的反例。',
+    misread: '你往下拆的时候，对方可能只是想把话说完。他要答案还是要人应一声，这一步你常慢半拍才想到。',
+    condition: '让你不用先掂量“这话会不会太重”的，是对方愿意跟你一起停在原地想。',
+    practice: '想动一下的话，往下拆之前先问一句“你是想听我说，还是想让我一起骂两句”。',
   },
   elephant: {
-    verdict: '你是那种事情还没乱，就已经想好第二步的人。',
-    definition: '「靠谱大象」给人第一印象是稳，但稳只是表面——事情还没乱，你已经想好了第二步。',
-    signal: '在人群里，你趋向于先稳住场：出岔子的时候你说话反而更慢，先问的不是“怎么搞的”，而是“现在缺什么”。',
-    mechanism: '你判断一件事能不能交出去，看的是它会不会在下一步掉链子——只信这件事靠不靠得住，不确定的部分，你先自己消化。',
-    misread:
-      '这套方式的代价是，你把不确定咽下去，别人就当你不必帮忙。说一句“这次我需要搭把手”，你并非说不出口。',
-    condition: '能让你不必一直当那个兜底的人的，是有人在你开口之前，就把你那份也算进去。',
+    verdict: '事情还没乱，你已经想好了第二步。',
+    definition: '「靠谱大象」不是老实。是你习惯先把重的接过来，等别人发现，事情已经落地了。',
+    signal: '出岔子的时候你说话反而更慢，先问的不是“怎么搞的”，是“现在缺什么”。',
+    mechanism: '不确定的部分你先自己消化，交出去的都是能用的。别人看到的稳，是你提前替它试过一遍。',
+    misread: '你咽下去的那些不确定，别人当你不需要帮忙。有人说“你怎么不早说”，你想了想，说“也没多大事”。',
+    condition: '让你不必一直兜底的，是有人在你开口之前，就把你那份也算进去了。',
+    practice: '想动一下的话，把你自己咽下去的那点不确定说一句。就说“这个我其实也没底”。',
   },
   turtle: {
-    verdict: '你是那种等到最后才开口，一句话就把事情说清的人。',
-    definition: '「稳如龟」看上去像在拖，其实是在等一个能说准的时机——你只在确定安全时，才把头伸出来。',
-    signal: '在人群里，你趋向于先不出声：前面几乎不开口，等到某个点才说一句，把散着的话一次收拢。',
-    mechanism: '你判断一句话该不该说，看的是它此刻说出去，会不会把还没成形的东西压扁——你要先看够才肯下判断。',
-    misread:
-      '这套方式的代价落在开口的门槛上：你把标准设在“说得准”，那些“其实也行”的话就都留在你这边。门槛设多高，牌在你手里。',
-    condition: '能让你愿意开口的，是有人不催，也不在你沉默的时候替你下结论。',
+    verdict: '前面几十分钟你几乎不开口，最后一句把整件事说清楚。',
+    definition: '「慢热龟」不是慢。是你在等一个说得准的时机——说早了，话会被当成随口一句。',
+    signal: '一桌人的声音落了半截，你才放下杯子开口。说完那桌静了一秒，然后有人说“对，就是这样”。',
+    mechanism: '你先看够才肯下判断。没看够的时候，你宁愿不说，也不想说错再圆。',
+    misread: '门槛设在“说得准”，那些“其实也行”的话就都留在你这边。别人以为你没想法。',
+    condition: '让你愿意开口的，是有人不催。慢一点不是问题，也别在你沉默的时候替你下结论。',
+    practice: '想动一下的话，把“其实也行”的那一句话放出来一句。不用说得准。',
   },
   cat: {
-    verdict: '你是那种待在一群人里，却不占任何人注意力的人。',
-    definition: '「隐身猫」的安静是算过的：你把自己调到最省电的那一档，不是因为不在意。',
-    signal: '在人群里，你趋向于先找位置：会自然坐在稍微靠外的位置，不插话，只在某一句上轻轻点头或笑一下。',
-    mechanism: '你判断一段相处要不要投入，看的是这一屋子里的消耗：谁的声音会把你拽进去，哪句话一旦接上就要陪很久。',
-    misread:
-      '这套方式的代价是，你把“不打扰”做得太干净，干净到你看起来什么都不缺。让一个人看见你也想要什么，不必先把自己弄得很吵。',
-    condition: '你待得住的地方，通常不是安静一点，而是有人不把那份安静当成不高兴。',
+    verdict: '你能在一屋子人里待一整晚，让谁都没注意到你。',
+    definition: '「小透明猫」不是冷淡。是你把自己调到最省电那一档：位置要好，话要少，随时能走。',
+    signal: '你会坐在稍微靠外、能看见所有人的位置。不插话，只在某一句上轻轻笑一下。',
+    mechanism: '你进每个场子都在算消耗：谁的声音会把你拽进去，哪句话接上就要陪很久。',
+    misread: '你把“不打扰”做得太干净，干净到别人以为你什么都不缺。想让谁看见你也想要点什么——这个动作你一直没练过。',
+    condition: '你待得住的地方，不是安静，是有人不把那份安静当成不高兴。',
+    practice: '想动一下的话，让一个人看见你也想要点什么。说一句“这个我也想”。',
   },
 };
 
@@ -382,20 +419,20 @@ function getConfidenceBand(confidence = 1): {
   if (confidence >= HIGH_CONFIDENCE_THRESHOLD) {
     return {
       band: 'high',
-      instruction: '语气可以笃定，直接说“你就是/你通常会”，但仍然保持不评判。',
+      instruction: '可以笃定地写镜头和判断，不用加“可能”“有时候”；不写“你就是那种…的人”这类鉴定句。',
     };
   }
 
   if (confidence >= MEDIUM_CONFIDENCE_THRESHOLD) {
     return {
       band: 'medium',
-      instruction: '语气保持有把握，但用“你更像是/你多半会/常见表现是”这类表达，避免绝对化。',
+      instruction: '语气有把握，但用“你多半”“常常会”，别把话说死；画面仍然要具体。',
     };
   }
 
   return {
     band: 'low',
-    instruction: '强调这是一种交界气质，用“你身上有两种节奏交界”“这次更偏向”这样的说法，避免下定论。',
+    instruction: '写成两种节奏交界，用“这次更偏这一边”“有时候会”，不下定论。',
   };
 }
 
@@ -451,100 +488,96 @@ export function deriveSocialSnapshot(input: ArchetypeAnalysisInput): DerivedSoci
 
   const snapshotByState: Record<string, StateCopy> = {
     '快热带动型': {
-      sceneLens: '在人群里，你趋向于先让所有人知道你的态度：你一进来，别人先感觉到的是“有人在了”——不是声音大，是别人不用猜你怎么想。',
-      mechanism: '你判断一场相处有没有热起来，看的是还有没有人接话——冷场对你不构成威胁，话题断了，你会先补一句，哪怕补得不完美。',
-      misread:
-        '这套方式的代价是，你把“没事”说得太顺。别人不是不关心，是你说得太像真的。久了，连你自己都分不清是真没事，还是不想让人为难。',
-      condition: '能让你舒服的，是有来有回的热，不是只有你一个人在托着场。',
-      socialRole: '你更像开场加速器，能让一桌人更快进入同频状态。',
-      bestScene: '人多一点、节奏松快、不用一上来就深聊的场合',
-      headlineHint: '你不是硬撑热闹，你是自然带热的人',
-      shareLineHint: `我是${archetypeToCn(input.archetype)}，属于一进场就会慢慢把气氛带起来的那种。`,
+      sceneLens: '你一进门，屋里的音量会先松一下。不是因为你声音大，是大家不用再猜你怎么想。',
+      mechanism: '话题断掉的时候，你会先补一句，哪怕补得不算漂亮。冷场对你来说不是威胁，是空着的一块，你手痒。',
+      misread: '“没事”这两个字你说得太顺。别人不是不关心，是你说得太像真的。久了你自己也分不清，是真没事，还是不想让人为难。',
+      condition: '让你舒服的热，是有来有回的那种。只有你一个人在托着，你也会累，只是不常说。',
+      socialRole: '桌上那个先开口的人。',
+      bestScene: '人多一点、节奏松快、不用一上来就交心的场合',
+      headlineHint: '你负责把冷场那口气接上',
+      shareLineHint: `我是${archetypeToCn(input.archetype)}，那种一进门就能让气氛松下来的人。`,
     },
     '稳场推进型': {
-      sceneLens: '在人群里，你趋向于先让人安心：你在的时候，房间不会突然散掉。别人说不上来为什么，只是待着更安心。',
-      mechanism: '你判断一件事要不要接过来，看的是“接下来做什么”——别人还在挑话题，你已经在给这件事找个落点。',
-      misread: '这套方式的代价是，你可能一直在做那个不出声的承重墙。久了，别人会把这份稳当成默认配置。',
-      condition: '能让你松下来的，是有人也替你兜一次底，而不是永远由你来收尾。',
-      socialRole: '你更像节奏稳定器，能把散掉的谈话拉回舒服的推进感。',
-      bestScene: '有一点主题、能边聊边往下推进的小规模场合',
-      headlineHint: '你不抢戏，场子却会跟着你稳下来',
-      shareLineHint: `我是${archetypeToCn(input.archetype)}，更像那种不吵但能把场子稳住的人。`,
+      sceneLens: '你在的时候，房间不会突然散掉。别人说不上为什么，就是待着踏实。',
+      mechanism: '别人还在挑话题，你已经在给这件事找落点：下一步做什么，谁去说，什么时候说。',
+      misread: '你可能一直在做那个不出声的承重墙。久了，别人把这份稳当成默认配置，坏了才想起来。',
+      condition: '让你松下来的，是有人也替你兜一次底，而不是永远由你收尾。',
+      socialRole: '散场前把事收干净的那个人。',
+      bestScene: '有点主题、能边聊边往下推进的小场合',
+      headlineHint: '你不抢戏，事情却会跟着你落下来',
+      shareLineHint: `我是${archetypeToCn(input.archetype)}，属于不吵、但能把事情稳住的那种。`,
     },
     '熟了更有火花型': {
-      sceneLens: '在人群里，你趋向于先少给一点：第一眼的你，通常比真实的你安静半格。',
-      mechanism: '你判断一个人值不值得多给，看的是人和话对不对得上——对上了，你的回应会比对方预期多给一层。',
-      misread: '这套方式的代价是，前十分钟的你可能被记成“话不多”。很多人没等到你打开就走了。',
-      condition: '能让你松下来的关系，通常不是更多人，而是同一个人的第二次见面。',
-      socialRole: '你更像关系升温器，能把表面的寒暄带到真正舒服的交流。',
+      sceneLens: '第一眼的你，比真实的你安静半格。别人先记住的是“话不多”，不是“有意思”。',
+      mechanism: '你在看人和话对不对得上。对上了，你的回应会比对方预期的多给一层。',
+      misread: '前十分钟你可能被记成“不太说话”。很多人没等到你打开就走了。',
+      condition: '让你松下来的关系，通常不是更多人，是同一个人的第二次。',
+      socialRole: '慢热，但熟了最耐聊的那个人。',
       bestScene: '能留出预热时间的小范围场合，两三个人也能聊开',
-      headlineHint: '你不是秒热型，你是越聊越有戏',
-      shareLineHint: `我是${archetypeToCn(input.archetype)}，熟起来之后会比第一眼看上去更有火花。`,
+      headlineHint: '你不是秒热，你是越聊越有戏',
+      shareLineHint: `我是${archetypeToCn(input.archetype)}，熟起来比第一眼有意思。`,
     },
     '灵感破冰型': {
-      sceneLens: '在人群里，你趋向于先递出一个角度：你说的话常常不是最响的那句，是最让人想接的那句。',
-      mechanism: '你判断一个话题值不值得拐，看的是它还有没有缝——你听的时候就在找那条缝。',
-      misread: '这套方式的代价是，跟你聊过的人记得那个角度，不一定记得你。你的存在感藏在内容里。',
-      condition: '能让你松下来的，是有人接得住你的拐弯，而不是把话题拉回原处。',
-      socialRole: '你更像话题点火器，能把原本平的聊天带出灵感和新鲜感。',
+      sceneLens: '你说的话常常不是最响的那句，是最让人想接的那句。',
+      mechanism: '你听的时候就在找缝：这个话题还能往哪儿拐，拐过去会不会更有意思。',
+      misread: '聊过的人记得那个角度，不一定记得你。你的存在感藏在内容里。',
+      condition: '让你松下来的，是有人接得住你的拐弯，而不是把话题拽回原处。',
+      socialRole: '把平聊天点着的那个人。',
       bestScene: '能交换想法、允许话题拐弯的场合',
-      headlineHint: '你不靠硬聊，你靠灵感把话头点着',
-      shareLineHint: `我是${archetypeToCn(input.archetype)}，属于会把普通聊天聊出新鲜感的那种。`,
+      headlineHint: '你不靠硬聊，你靠一个念头把话头点着',
+      shareLineHint: `我是${archetypeToCn(input.archetype)}，普通聊天也能被我聊出点新东西。`,
     },
     '慢热深聊型': {
-      sceneLens: '在人群里，你趋向于先等一等：你在人群里的前半小时，看起来像在等什么。',
-      mechanism: '你判断一个人值不值得把话递过去，比你的表达快：你在等的不是话题，是一个人。',
-      misread:
-        '这套方式的代价是，你错过的人比你以为的多。有些值得的人只出现一次，而那一次你没开口。',
-      condition: '让你松下来的，往往不是人多人少，而是有没有一个人，能让你把一句话说完。',
-      socialRole: '你更像深聊引线，一旦找到对频的人，聊天会比表面热闹更有记忆点。',
-      bestScene: '人不多、有共同话题可以落脚的小范围场合',
-      headlineHint: '你不是慢，你只是只对对的人升温',
-      shareLineHint: `我是${archetypeToCn(input.archetype)}，看着慢热，其实聊到点上就很能聊。`,
+      sceneLens: '你在人群里的前半小时，看起来像在等什么。',
+      mechanism: '你判断一个人值不值得把话递过去，比开口快。你在等的不是话题，是人。',
+      misread: '你错过的人比你以为的多。有些值得的人只出现一次，那一次你没开口。',
+      condition: '让你松下来的，往往不是人多人少，是有没有一个人能让你把一句话说完。',
+      socialRole: '慢，但一开口就是深水区的那个人。',
+      bestScene: '人不多、有共同话题可以落脚的小场合',
+      headlineHint: '你不是慢，你只对几个人升温',
+      shareLineHint: `我是${archetypeToCn(input.archetype)}，看着慢热，聊到点上就很能聊。`,
     },
     '低耗观察型': {
-      sceneLens: '在人群里，你趋向于先看再说：进一个房间，会先花一点时间看，而不是先说。',
-      mechanism: '你判断一个人，靠的是先收集信息：谁和谁熟，谁在硬撑，哪句话是真的——这些没人教你，你自动在做。',
-      misread:
-        '这套方式的代价是，你的判断需要时间，而很多场合不给这个时间。你很少输在看不准，你输在开口比看准晚了一步。',
-      condition: '能让你松下来的，是允许你慢半拍进入的关系，不是一上来就要表态。',
-      socialRole: '你更像安静观察者，话不一定最多，但经常能在关键时刻说到点上。',
+      sceneLens: '进一个房间，你会先花一点时间看，而不是先说。',
+      mechanism: '谁和谁熟，谁在硬撑，哪句话是真的——没人教你，你自动在收集。',
+      misread: '你的判断需要时间，很多场合不给这个时间。你很少输在看错，你输在开口比看准晚一步。',
+      condition: '让你松下来的，是允许你慢半拍进入的关系，不是一上来就要表态。',
+      socialRole: '话最少，但常在关键处说到点上的那个人。',
       bestScene: '节奏不吵、允许各自留白的场合',
-      headlineHint: '你不是掉线型，你是先观察再发力',
-      shareLineHint: `我是${archetypeToCn(input.archetype)}，习惯先看气场，再决定什么时候出手。`,
+      headlineHint: '你不是掉线，你是先看完再出手',
+      shareLineHint: `我是${archetypeToCn(input.archetype)}，习惯先看气场，再决定什么时候出声。`,
     },
     '局内升温型': {
-      sceneLens: '在人群里，你趋向于先不解释自己：别人对你的第一印象，常常比你以为的更淡一点。',
-      mechanism: '你判断这段相处值不值得投入，用的是前几分钟——不是没话说，等你决定投入，节奏就变了。',
-      misread: '这套方式的代价是，别人往往在你已经开始热的时候，才想起要重新看你一眼。',
-      condition: '能留住你的关系，几乎都有一个共同点：跨过了第一次。',
-      socialRole: '你更像慢发酵型的存在，关系在不知不觉里自然松开。',
+      sceneLens: '别人对你的第一印象，往往比你以为的更淡。你不解释，也不急着纠正。',
+      mechanism: '头几分钟你在做决定：这桌人值不值得投入。决定一下，你的节奏就变了。',
+      misread: '别人常在你已经开始热的时候，才想起来重新看你一眼。那一眼来得有点晚。',
+      condition: '能留住你的关系，几乎都跨过了第一次。',
+      socialRole: '慢半拍开始，后面越来越对味的那个人。',
       bestScene: '有互动空间、能让人逐步进入状态的场合',
       headlineHint: '你不是没热度，你是热得比别人慢半拍',
-      shareLineHint: `我是${archetypeToCn(input.archetype)}，属于相处越往后越容易让人觉得舒服的那种。`,
+      shareLineHint: `我是${archetypeToCn(input.archetype)}，相处越往后，越容易觉得舒服。`,
     },
   };
 
   /**
    * L0 — the verdict, one line per state.
    *
-   * The reading has to *land* before it explains: readers want the label first
-   * ("你是那种…的人") and the reasoning after. Without this opening the four
-   * layers started mid-thought and the whole panel read as description rather
-   * than as a reading of them. Deliberately plain language — no type codes, no
-   * 性格标签, nothing that sounds like a clinical instrument.
+   * The reading has to *land* before it explains, but it lands with a scene,
+   * not a verdict ("你是那种…的人"). The type-statement opener is the exact
+   * sentence shape the craft axioms call an AI fingerprint, and the model
+   * copied it back verbatim whenever it was offered as a reference. So each
+   * opening is now a thing you could have seen happen.
    */
   const verdictByState: Record<string, string> = {
-    // 每条都必须过三关：能被相反类型的人否认、能被上周的具体场景支持、
-    // 不与共用同一状态的其它原型自述打架。「第一眼被低估」「看得比谁都清楚」
-    // 这类句子三关全过不了——它们是人人都能认领的夸奖，不是判定。
-    '快热带动型': '你是那种一出现，房间的温度就先升半度的人。',
-    '稳场推进型': '你是那种不抢着出声，却让一桌人心里有底的人。',
-    '熟了更有火花型': '你是那种要处过几次，好处才一点点显出来的人。',
-    '灵感破冰型': '你是那种一开口就把话题拐个弯，弯过去更好玩的人。',
-    '慢热深聊型': '你是那种听很久不出声，一开口就绕过客套的人。',
-    '低耗观察型': '你是那种先看清楚，才决定要不要出声的人。',
-    '局内升温型': '你是那种一上来不抢镜，越往后越显出分量的人。',
+    // 每条都要能被相反类型的人否认、被上周的具体场景支持，且不和共用同一
+    // 状态的其它原型打架。所以写镜头，不写人人能认领的夸奖。
+    '快热带动型': '你一进门，屋里的音量会先松一下。',
+    '稳场推进型': '你在的时候，房间不会突然散掉。',
+    '熟了更有火花型': '第一眼的你，比真实的你安静半格。',
+    '灵感破冰型': '你说的话常常不是最响的那句，是最让人想接的那句。',
+    '慢热深聊型': '你在人群里的前半小时，看起来像在等什么。',
+    '低耗观察型': '进一个房间，你会先看一圈，再决定说不说。',
+    '局内升温型': '别人对你的第一印象，往往比你以为的更淡。',
   };
 
   /**
@@ -554,13 +587,13 @@ export function deriveSocialSnapshot(input: ArchetypeAnalysisInput): DerivedSoci
    * rest of the reading (no 「下次/局/活动/开场/破冰」).
    */
   const practiceByState: Record<string, string> = {
-    '快热带动型': '想试的话，先留一句“你们怎么想”，把话头递出去，再等三秒。',
-    '稳场推进型': '想试的话，先开口说一句“这一步我需要搭把手”，再动手。',
-    '熟了更有火花型': '想试的话，在第一面就给出一个小线索，让别人有得追问。',
-    '灵感破冰型': '想试的话，说完一个点子补一句“你怎么看”，把线头交给对方。',
-    '慢热深聊型': '想试的话，早点说一句“我慢热，但想聊”，把等待变成共识。',
-    '低耗观察型': '想试的话，看完一圈之后，挑一个人问一个具体的问题。',
-    '局内升温型': '想试的话，热起来之后补一句“我刚才是慢的”，让别人知道你变了。',
+    '快热带动型': '想动一下的话，留一句没说完的给别人接。你停两秒，天不会塌。',
+    '稳场推进型': '想动一下的话，第一次开口就说“这个我需要搭把手”。你会发现没人因此觉得你不行。',
+    '熟了更有火花型': '想动一下的话，第一面丢一个没答案的问题给别人，比留联系方式好用。',
+    '灵感破冰型': '想动一下的话，说完点子加一句“你觉得呢”，把线头递出去。不然大家只记得点子。',
+    '慢热深聊型': '想动一下的话，早一点说“我慢热，但我想聊”。这句话一出口，等你的人就不着急了。',
+    '低耗观察型': '想动一下的话，看够一圈，挑一个人问一个具体的问题。“你这杯是什么”也算。',
+    '局内升温型': '想动一下的话，进门先跟一个人说上三句。不用有意思，三句够你先落地。',
   };
 
   /**
@@ -590,6 +623,10 @@ export function deriveSocialSnapshot(input: ArchetypeAnalysisInput): DerivedSoci
   // threshold-derived state copy describes the mix without picking a winner.
   const readingLayers = isBlendMatch(input) ? null : archetypeReading;
   const traitReading = buildTraitReading(input);
+  // The exit follows the animal when there is one. A state bucket covers three
+  // archetypes, so its advice has to fit all three — which is why the closing
+  // line could tell a 慢热 reader "我刚才是慢的" when they were never fast.
+  const practiceLine = readingLayers?.practice ?? practiceByState[stateLabel] ?? '';
 
   return {
     stateLabel,
@@ -608,12 +645,12 @@ export function deriveSocialSnapshot(input: ArchetypeAnalysisInput): DerivedSoci
     conditionLine: readingLayers?.condition ?? copy.condition,
     traitLens: traitReading.traitLens,
     tensionLine: traitReading.tensionLine,
-    practiceLine: practiceByState[stateLabel] ?? '',
+    practiceLine,
     // Legacy alias: the API still carries `microAction`, and older consumers
     // render it as one closing line. It now carries the reader's exit line —
     // the same slot the field was originally created for — instead of
     // duplicating conditionLine.
-    microAction: practiceByState[stateLabel] ?? '',
+    microAction: practiceLine,
     socialRole: copy.socialRole,
     bestScene: copy.bestScene,
     headlineHint: copy.headlineHint,
@@ -639,15 +676,8 @@ type TraitKey = keyof ArchetypeAnalysisInput['traitScores'];
 const TRAIT_ALL_HIGH = 68;
 const TRAIT_ALL_LOW = 45;
 
-/** Tie-break order for equal scores, so the same profile always reads the same. */
-const TRAIT_CANONICAL_ORDER: TraitKey[] = [
-  'affinity',
-  'openness',
-  'conscientiousness',
-  'emotionalStability',
-  'extraversion',
-  'positivity',
-];
+/** Tie-break order comes from the shared trait contract, so the prose and the
+ *  grid can never rank the same profile differently. */
 
 /**
  * What each dimension looks like in behaviour, per band.
@@ -686,34 +716,31 @@ const TRAIT_BEHAVIOUR: Record<TraitKey, Record<'high' | 'mid' | 'low', string>> 
     low: '你先听，话留在后面',
   },
   positivity: {
-    high: '你容易先看到好的一面',
+    high: '好事先落进你眼里',
     mid: '你不打鸡血，也不泼冷水',
     low: '你先想风险，再想好处',
   },
 };
 
-/** The verb-phrase each dimension pulls toward, used to explain the gap
- *  between the strongest and the quietest score. */
-const TRAIT_FOCUS: Record<TraitKey, string> = {
-  affinity: '让人靠近',
-  openness: '试没试过的东西',
-  conscientiousness: '把事办稳',
-  emotionalStability: '不被场面牵着走',
-  extraversion: '把话递出去',
-  positivity: '往好处看',
-};
+/**
+ * The trait layer of the reading — see buildTraitReading below.
+ */
 
 /**
- * The trait layer of the reading — two closing beats that put the six
- * dimensions back on the page: the shape of this particular profile (all six
- * named, without ranking them worst-last), and the gap between the two ends
- * read honestly as a direction rather than a cause.
+ * The trait layer of the reading — the evidence under the mechanism.
+ *
+ * Two things changed on 2026-12-01:
+ *   1. Each end reads its OWN band. The gloss used to be chosen by the
+ *      whole-profile flags (all-high / all-low), so a 63 was handed the mid
+ *      gloss while the sentence called that same dimension 最省力 — the card
+ *      praised a habit and then described someone lukewarm about it.
+ *   2. No deficit ranking. The quiet end is described, not scored: a within-
+ *      person ordering is not a verdict against a norm, and 最费劲 turned a
+ *      description into one. The ordering itself survives as its own beat,
+ *      where it can say something the shape beat did not.
  */
-function buildTraitReading(input: ArchetypeAnalysisInput): {
-  traitLens: string;
-  tensionLine: string;
-} {
-  const ranked = TRAIT_CANONICAL_ORDER
+function buildTraitReading(input: ArchetypeAnalysisInput): { traitLens: string; tensionLine: string } {
+  const ranked = READING_TRAIT_ORDER
     .map((key, order) => ({
       key,
       order,
@@ -724,42 +751,35 @@ function buildTraitReading(input: ArchetypeAnalysisInput): {
 
   const [most, second] = ranked;
   const least = ranked[ranked.length - 1];
-  const middle = ranked.slice(2, 5);
 
   // A profile where every score is high (or every score is low) has no real
-  // "weakest" dimension — saying 最费劲 there would invent a deficit.
+  // "weakest" dimension — naming one would invent a deficit.
   const allHigh = least.score >= TRAIT_ALL_HIGH;
   const allLow = most.score <= TRAIT_ALL_LOW;
 
+  const bandOf = (score: number): 'high' | 'mid' | 'low' =>
+    score >= TRAIT_ALL_HIGH ? 'high' : score <= TRAIT_ALL_LOW ? 'low' : 'mid';
+
   const opener = allHigh
-    ? `这次六项都在高位，${most.label}和${second.label}仍然排在最前，${least.label}只是相对收一点。`
+    ? `六项都在高位，${most.label}和${second.label}排在最前。`
     : allLow
-      ? `这次六项整体偏低，${most.label}和${second.label}是相对最不吃力的两项。`
-      : `这次六项排下来，${most.label}和${second.label}最省力，${least.label}最费劲。`;
+      ? `六项都不太外露，${most.label}和${second.label}是最先出来的两个。`
+      : `六项里，${most.label}和${second.label}最顺手。`;
 
-  const topBehaviour = allHigh
-    ? TRAIT_BEHAVIOUR[most.key].high
-    : TRAIT_BEHAVIOUR[most.key].mid;
-  const quietBehaviour = allLow
-    ? TRAIT_BEHAVIOUR[least.key].low
-    : TRAIT_BEHAVIOUR[least.key].mid;
+  // Two ends only. Naming the middle three without describing them was filler —
+  // it read as a table of contents for a paragraph that never arrived.
+  const traitLens =
+    `${opener}${most.label}那一头，${TRAIT_BEHAVIOUR[most.key][bandOf(most.score)]}。` +
+    `${least.label}那一头，${TRAIT_BEHAVIOUR[least.key][bandOf(least.score)]}。`;
 
-  const archetypeCn = ARCHETYPE_BY_ID[input.archetype]?.nameCn;
+  // Timing, not cause: the test ranks the six against each other, it does not
+  // prove that one produced the archetype. What it can say honestly is which
+  // move arrives first and what has to happen before the other one shows up.
+  // The low end is a condition, never a gap.
+  const tensionLine =
+    `默认先出来的是${most.label}；${least.label}要等你觉得这事稳了才出来。`;
 
-  return {
-    // All six are named: the test costs the reader a dozen-plus questions, and
-    // a reading that skips a dimension reads like it was written before they
-    // answered. What changes is how they are grouped — two ends in behaviour,
-    // the middle three by situation — instead of six equal score rows.
-    traitLens: `${opener}${most.label}那一头是${topBehaviour}，${least.label}那一头是${quietBehaviour}；中间的${middle.map((item) => item.label).join('、')}按场合调度。`,
-    // An unknown id has no Chinese name to hang this on; the client then shows
-    // one beat fewer rather than an English placeholder.
-    // "同一个走向" rather than "从这里长出来": the matcher compares the profile
-    // against prototypes, it does not derive the archetype from this gap.
-    tensionLine: archetypeCn
-      ? `${TRAIT_FOCUS[most.key]}排在${TRAIT_FOCUS[least.key]}前面——这个先后顺序，和「${archetypeCn}」是同一个走向。`
-      : '',
-  };
+  return { traitLens, tensionLine };
 }
 
 function getTopArchetypeCandidates(input: ArchetypeAnalysisInput): Array<{
@@ -849,7 +869,7 @@ function buildExpressionTags(input: ArchetypeAnalysisInput, snapshot: DerivedSoc
     '灵感破冰型': ['聊天自带新鲜感', '靠点子打开话题'],
     '慢热深聊型': ['慢热但不冷场', '聊到点上停不下'],
     '低耗观察型': ['先观察再发力', '低耗但会看人'],
-    '局内升温型': ['越相处越有戏', '关系会慢慢热起来'],
+    '局内升温型': ['越相处越有戏', '慢半拍但耐聊'],
   };
 
   const tags = [...(tagsByState[snapshot.stateLabel] ?? ['相处有自己的节奏', '相处久了更舒服'])];
@@ -877,7 +897,7 @@ function buildBlendLine(input: ArchetypeAnalysisInput): string {
 function buildWhyThisFits(input: ArchetypeAnalysisInput): string {
   // Report register: state the evidence first, then what it adds up to. The old
   // line ("X 和 Y 最明显，名字解释不了全部的你") was a hedge, not a finding.
-  const ranked = TRAIT_CANONICAL_ORDER
+  const ranked = READING_TRAIT_ORDER
     .map((key, order) => ({
       key,
       order,
@@ -895,8 +915,16 @@ function buildWhyThisFits(input: ArchetypeAnalysisInput): string {
         : `次高原型是${archetypeToCn(secondaryArchetype)}，没有盖过主底色。`
       : '';
 
+  // Same band rule as buildTraitReading: each dimension gets the gloss for the
+  // band it actually landed in. The earlier `score >= 60 ? high : mid` guard
+  // still let a 60-ish profile be described with a 70-point habit.
+  const behaviourFor = (key: typeof first.key, score: number) => {
+    const band = score >= TRAIT_ALL_HIGH ? 'high' : score <= TRAIT_ALL_LOW ? 'low' : 'mid';
+    return TRAIT_BEHAVIOUR[key][band];
+  };
+
   return `${formatSentence(
-    `判断依据是三条：${traitLabels[first.key]}最高，${traitLabels[second.key]}紧随其后，${traitLabels[third.key]}在中间——换成相处里的样子，就是${TRAIT_BEHAVIOUR[first.key].high}，${TRAIT_BEHAVIOUR[second.key].mid}。三条同时出现，才落到「${primary}」`,
+    `判断依据是三条：${traitLabels[first.key]}最高，${traitLabels[second.key]}紧随其后，${traitLabels[third.key]}在中间——换成相处里的样子，就是${behaviourFor(first.key, first.score)}，${behaviourFor(second.key, second.score)}。三条同时出现，才落到「${primary}」`,
   )}${blend}`.trim();
 }
 
@@ -949,7 +977,7 @@ function buildAnalysisPrompt(input: ArchetypeAnalysisInput): string {
 
   return `你在为悦聚 personality result 生成"悦仔分析"文案。已有 Pokémon 风格海报承载"原型视觉感"，这次输出必须走"文字版解读"，不能重复海报上的原型卡、编号、限定、收藏感文案。
 
-读者刚做完测试。他想知道的不是"下次该怎么表现得更好"，而是"我到底是怎么运转的、为什么我会这样"。所以这段文字只做一件事：把一个人身上那套自动发生的机制说清楚。它解释人，不指导人。
+读者刚做完测试。他不想听"你下次该怎么表现得更好"，他想知道"我为什么会这样"。所以这段文字只做一件事：把他身上那些自动发生的小动作写出来，让他认出自己。它让人被看见，不教人做人。
 
 用户原型：${archetypeCn}
 用户六维特质：
@@ -959,15 +987,34 @@ ${traitSummary}
 相对收着的特质：${lowTraits.join('、')}
 推断的当下状态：${snapshot.stateLabel}
 
+## 说话的人是谁
+不是咨询师，不是测评报告，是一个坐在你对面、看得挺准的朋友。她先给你一个镜头，再说一句你当时没说出口的话，最后可能带一点不太体面的真相。她不解释机制，不下判断，不给你开方子。
+
+六个手法：
+1. 每一拍至少有一个具体的东西：倒扣的手机、停在半空的筷子、递过去的杯子、等人的那两分钟。
+2. 句子长短不齐。每一段里至少有一个短句，八个字以内。
+3. 允许小算盘、小虚荣、小逃避。可信来自代价，不来自夸奖。
+4. 不写“你判断……看的是……”“这套方式”“按场合调度”“关系条件”这种说明书句子。
+5. 不要每段都收在一句金句上。允许一句没说完，允许自己改口。
+6. 引号里的话必须是真人会说的（“你先点”“我都行”“没什么”），不要写“我刚才是慢的”这种台词。
+
+好坏对照（照这个手感写，不要照抄）：
+❌ 你判断一段关系值不值得投入，看的是对方有没有回应你的热情。
+✅ 你发消息过去，会顺手把手机扣在桌上。响不响，你其实在听。
+❌ 这套方式的代价是，别人容易误读你的慢热。
+✅ 别人以为你不想说话。你只是还没决定要不要把这个人放进今天。
+❌ 越往后，越能让人看到你的好。
+✅ 散场的时候，才有人反应过来：刚才那句好笑的，是你说的。
+
 八拍参考（这是这段文字要承载的事实，用你的话把它们缝起来，不必逐句照抄；顺序不能变）：
-① 先把名字是什么意思说清楚：读者看到「${archetypeCn}」会先按字面理解，你要把这个理解纠正过来，再落一个具体画面。名字是把手，不是原因，不要写成「因为是 X 型所以你…」：${snapshot.definitionLine}
-② 在人群里，别人先感知到你什么：${snapshot.sceneLens}
-③ 你的判断方式（注意力放在哪、看什么决定要不要投入）：${snapshot.mechanismLine}
-④ 这套方式的代价，或别人容易误读你的地方：${snapshot.misreadLine}
-⑤ 什么样的关系条件让它成立：${snapshot.conditionLine}
-⑥ 六个维度的底子：读者刚答完十几道题，这一段要让他认出“这就是我答出来的东西”。六个维度一个都不能少，按这个顺序，但改写成相处里看得见的样子，不要写成打分表：${snapshot.traitLens}
-⑦ 落差：这六个分数在一个人身上排出的先后顺序，和这个原型是同一个走向。只描述走向，不要写成因果（不要出现“所以你是”“正因为”）：${snapshot.tensionLine}
-⑧ 给一个能试的做法：一句具体的话或一个具体动作，读者照着就能做；不要写成建议清单，也不要用“下次”：${snapshot.practiceLine}
+① 名字：读者看到「${archetypeCn}」会先按字面理解。把这个理解纠正过来，再落一个具体画面。名字是把手，不是原因，不要写成「因为是 X 型所以你…」，也不要用「说的不是……，是……」这种固定句式：${snapshot.definitionLine}
+② 场景：在人群里，别人先感知到你什么：${snapshot.sceneLens}
+③ 原因：你的注意力放在哪、靠什么决定要不要投入。这一段只写这一层，不要把六个维度塞进来，那是第六段的事：${snapshot.mechanismLine}
+④ 误会：代价，或别人容易误读你的地方（不要用“这套方式”开头）：${snapshot.misreadLine}
+⑤ 条件：什么样的关系条件让它成立：${snapshot.conditionLine}
+⑥ 六维形状：六项里哪两项最顺手、收着的那一项平时长什么样、中间三项什么时候才出来。写相处里看得见的样子，不要出现分数、数字，也不要用“最费劲”“最省力”“短板”这类打分词：${snapshot.traitLens}
+⑦ 顺序：这六项里，哪一件事排在另一件事前面？只写这个先后顺序指向什么，不要解释因果。整篇只在这一段点一次名字：${snapshot.tensionLine}
+⑧ 试试：给一个能试的做法，一句具体的话或一个具体动作，读者照着就能做；不要写成建议清单，也不要用“下次”：${snapshot.practiceLine}
 角色参考：${snapshot.socialRole}
 场景参考：${snapshot.bestScene}
 分享短句参考：${snapshot.shareLineHint}
@@ -982,7 +1029,7 @@ ${traitSummary}
 请严格输出 JSON，不要 markdown，不要代码块，不要额外解释，字段如下：
 {
   "headline": "一句可晒的身份签名，12-24字，适合结果页顶部文字，不要直接重复原型名",
-  "analysis": "共8段，每段1句，段与段之间用换行分隔，不要写成一整段。第1段 先解释这个名字：把人按字面理解的那个意思纠正过来（“说的不是……，是……”），再落一个具体画面，读的人要先知道名字指什么；第2段 在人群里，别人先感知到你什么；第3段 你的判断方式（注意力放在哪、靠什么判断、什么让你觉得安全）；第4段 这套方式的代价，或别人容易误读你的地方；第5段 什么样的关系条件让它成立；第6段 六个维度各是什么形状——六个维度必须全部出现，但按“两头最省力/最费劲、中间三项按场合调度”来讲，不要写成从高到低的打分表、不要出现数字；第7段 这六项在你身上排出的先后顺序，和这个原型是同一个走向（只描述走向，不写因果）；第8段 一句能试的做法，具体到一句话或一个动作，不要用“下次”。不要出现分数、测试、模型、AI。",
+  "analysis": "共8段，段与段之间用换行分隔，不要写成一整段。每段1到3句，句长要长短不齐，每段至少有一个八字以内的短句。第1段 解释这个名字：把人按字面理解的意思纠正过来，再落一个具体画面，不要用固定句式；第2段 别人先感知到你什么；第3段 你的注意力放在哪、靠什么决定要不要投入；第4段 代价，或别人容易误读你的地方；第5段 什么样的关系让它成立；第6段 六项里哪两项最顺手、收着的那一项长什么样，不要逐个点名中间的项，不要出现数字；第7段 哪一项会先出来、哪一项要等什么条件才出来，不要解释因果，不要提这个名字本身；第8段 一个具体到一句话或一个动作的做法。不要出现分数、测试、模型、AI。",
   "socialRole": "一句话说明你在关系里的角色或价值，不要写成岗位描述",
   "bestScene": "一句话说明什么样的相处场合更适合你，保持“我更适合…”能直接接上的短语形态",
   "microAction": "一句话给出读者能试的做法，具体到一句话或一个动作；不要用“下次”，不要写成建议清单",
@@ -1002,12 +1049,14 @@ ${traitSummary}
 2. 保持悦仔的机智、利落、不油腻，不要鸡汤，不要感叹号，不要过度热情
 3. 写具体经历和画面：别人看到什么、你心里在做什么判断。少用抽象人格词（“共情力强”“边界感清晰”这类结论不要当句子用）
 4. headline 和 shareLine 必须与海报视觉形成互补：更像一句活人会发出去的话，不要写成海报标题
-5. analysis 第 1 段必须先把名字解释清楚（“说的不是……，是……”），让读者一上来就知道这个称呼指什么；不要用“你可能”“也许”这类不确定开头
-6. analysis 第 5 段落在关系条件上（什么样的关系、什么样的相处才让它成立），不要落到下一步动作，不要给建议；第 6 段把六个维度讲成形状（两头最省力/最费劲，中间三项按场合调度），第 7 段描述这套先后顺序和原型的走向一致（不写因果），第 8 段才给一个能试的做法，具体到一句话或一个动作
+5. analysis 第 1 段必须先把名字解释清楚，让读者一上来就知道这个称呼指什么；不要用“你可能”“也许”这类不确定开头，也不要用“你是那种…的人”“说的不是……，是……”这种固定句式
+6. analysis 第 5 段落在关系条件上（什么样的关系、什么样的相处才让它成立），不要落到下一步动作，不要给建议；第 6 段才写六项形状，第 7 段只写顺序和名字的关系，第 8 段给一个能试的做法，具体到一句话或一个动作
 7. expressionTags 要像人会拿去发内容平台的标签，不要写“人格分析”“MBTI感”这种空词
 8. shareVariants 三句不能互相重复，要明显对应“自我介绍 / 朋友互动 / 轻邀约”三种传播场景
-9. 不出现这些词：社交、局、进局、活动、破冰、下次、第一轮、开场。也不要“但是/不过/然而”接否定，需要转折时用“只是”
-10. 只写读者能直接读到的人和事。不要出现“这一拍”“跳过”“混合原型”“没有单独的名字”“创作备注”这类写作过程说明，也不要解释你为什么这样写、为什么这里不展开`;
+9. 不出现这些词：社交、局、进局、活动、破冰、下次、第一轮、开场。也不要“但是/不过/然而”接否定，需要转折时用“只是”。同样不要出现这几个说法：${READING_BANNED_SCAFFOLDS.map((item) => '“' + item + '”').join('')}。也不要给六项排名打分，不出现这些词：${READING_DEFICIT_WORDS.join('、')}——某一项收着，就写它长什么样、在什么场合才出来，不要写它差在哪
+10. 只写读者能直接读到的人和事。不要出现“这一拍”“跳过”“混合原型”“没有单独的名字”“创作备注”这类写作过程说明，也不要解释你为什么这样写、为什么这里不展开
+11. 每一段都要有一个能拍下来的东西：手机、杯子、门口的位子、停下来的筷子。没有具体东西的段落，重写
+12. 引号里的话必须是真人会说的短句。不要写“我刚才是慢的”这种为了说明一个道理而编出来的台词`;
 }
 
 function extractJsonPayload(content: string): string {
@@ -1044,8 +1093,8 @@ function extractJsonPayload(content: string): string {
 function buildFallbackAnalysisPayload(input: ArchetypeAnalysisInput): Omit<XiaoyueAnalysisResult, 'cached'> {
   const snapshot = deriveSocialSnapshot(input);
   // Confidence shows up as a short calibration prefix instead of a separate
-  // "你身上这股 X 的感觉" opening line — the reading itself is five beats about
-  // the person, not a label plus commentary.
+  // "你身上这股 X 的感觉" opening line — the eight beats about the person are
+  // the reading, not a label plus commentary.
   const confidencePrefix =
     snapshot.confidenceBand === 'medium'
       ? '多数时候，'
@@ -1053,23 +1102,46 @@ function buildFallbackAnalysisPayload(input: ArchetypeAnalysisInput): Omit<Xiaoy
         ? '这次更偏这一边——'
         : '';
 
+  /**
+   * The eight beats, each with the polarity its copy actually has.
+   *
+   * Polarity is what makes emphasis safe: the client may only accent an
+   * `affirming` beat, so the cost paragraph can never light up in brand colour.
+   * `shape` and `order` stay separate beats because they answer different
+   * questions — what the six dimensions look like side by side, and which one
+   * comes before which. Merging them produced the longest beat on the card and
+   * dropped the only sentence that explained the grid above it.
+   */
+  const beats = buildReadingBeats({
+    name: { text: snapshot.definitionLine },
+    scene: { text: snapshot.sceneLens },
+    reason: { text: snapshot.mechanismLine },
+    misread: { text: snapshot.misreadLine },
+    condition: { text: snapshot.conditionLine },
+    shape: { text: snapshot.traitLens },
+    order: { text: snapshot.tensionLine },
+    practice: { text: snapshot.practiceLine },
+  });
+
+  // A curated line that ships a banned word is a copy bug, not a runtime
+  // failure: log it and keep serving the reading. The guardrail script fails
+  // the build on the same linter, so this only ever fires mid-edit.
+  for (const beat of beats) {
+    const lint = lintReadingCopy(beat.text);
+    if (!lint.ok) {
+      logger.warn('[XiaoyueAnalysis] Curated reading beat failed copy lint', {
+        archetype: input.archetype,
+        beat: beat.key,
+        issues: lint.issues,
+      });
+    }
+  }
+
   return {
     headline: snapshot.headlineHint,
-    analysis: `${confidencePrefix}${[
-      snapshot.definitionLine,
-      snapshot.sceneLens,
-      snapshot.mechanismLine,
-      snapshot.misreadLine,
-      snapshot.conditionLine,
-      snapshot.traitLens,
-      snapshot.tensionLine,
-      snapshot.practiceLine,
-    ]
-      // The definition beat is the lead and always present for a known
-      // archetype; filter kept so an unknown id still yields four layers rather
-      // than a blank paragraph the client would render as a gap.
-      .filter(Boolean)
-      .join('\n')}`,
+    analysis: `${confidencePrefix}${beats.map((beat) => beat.text).join('\n')}`,
+    reading: { version: READING_VERSION, beats },
+    readingVersion: READING_VERSION,
     socialRole: snapshot.socialRole,
     bestScene: snapshot.bestScene,
     microAction: snapshot.microAction,
@@ -1171,9 +1243,35 @@ export function parseAnalysisResponse(
       return fallback;
     }
 
+    // Beats are only attached when the model produced exactly six paragraphs.
+    // A different count means the prompt drifted; slicing it into six labelled
+    // rows would silently drop or merge a beat, so the payload keeps the plain
+    // analysis and the client renders it as prose instead.
+    const lines = splitReadingLines(cleanedAnalysis);
+    const beats =
+      lines.length === READING_BEAT_ORDER.length
+        ? buildReadingBeats(
+            Object.fromEntries(
+              READING_BEAT_ORDER.map((key, index) => [key, { text: lines[index] }])
+            ) as Partial<Record<ReadingBeatKey, { text: string }>>
+          )
+        : null;
+
+    // Copy drift has to be countable: without this, a prompt change that stops
+    // producing eight paragraphs degrades every reader to the prose path and
+    // nobody finds out. Not an error — the prose is still valid copy.
+    if (!beats) {
+      logger.info('[XiaoyueAnalysis] Reading payload does not match the beat contract; serving prose', {
+        archetype: input.archetype,
+        beatCount: lines.length,
+        expected: READING_BEAT_ORDER.length,
+      });
+    }
+
     return {
       ...result.data,
       analysis: cleanedAnalysis,
+      ...(beats ? { reading: { version: READING_VERSION, beats }, readingVersion: READING_VERSION } : {}),
       stateLabel: deriveSocialSnapshot(input).stateLabel,
       meta: buildLiveAIMeta('deepseek', XIAOYUE_CRAFT_PROMPT_VERSION),
     };
@@ -1262,7 +1360,10 @@ async function runAnalysisGeneration(
         if (!rawText) return null;
         return parseAnalysisResponse(rawText, input);
       },
-      context: 'analysis',
+      // Eight-beat reading: the condition lives in beat five, the move in beat
+      // eight. 'analysis' would penalise that closing move and retry the model
+      // away from the beat this surface is built around.
+      context: 'reading',
       extractText: (r: Omit<XiaoyueAnalysisResult, 'cached'>) => r.analysis,
       // Cap retries at 1: each LLM round-trip is ~3-7s, and two extra retries
       // can push a cold generation past the client's 15s request timeout

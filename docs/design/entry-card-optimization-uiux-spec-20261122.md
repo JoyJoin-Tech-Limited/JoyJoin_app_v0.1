@@ -340,9 +340,9 @@ Unchanged visually. Set the gap to **32rpx** (currently 24) so the gift reads as
 | Card inner gutter | 24rpx | $spacing-md (canon compact-card padding) |
 | Top padding of card | 24rpx | $spacing-md |
 | Bottom padding of card (footer) | 24rpx | $spacing-md |
-| Between chapters | 40rpx | $spacing-lg |
+| Between chapters | 24rpx (2026-12-01 密度打磨，原 40rpx) | $spacing-md |
 | Island to footer | 32rpx | structural breath (24 + 8), not a token |
-| Chapter head to body | 16rpx | $spacing-sm |
+| Chapter head to body | 8rpx (2026-12-01，原 16rpx) | $spacing-xs |
 | Inside a meta run / role to meta | 8rpx | $spacing-xs |
 | Heat rows gap | 8rpx | $spacing-xs |
 | Heat row height | 48rpx | 8 x 6 |
@@ -404,7 +404,7 @@ This is the one value in this spec that needs design-system-governance sign-off.
 | Chapter tick | 999rpx | none | none |
 | Text actions | 0 (no chrome) | none | none |
 
-Exactly one bordered interactive control may exist inside the card (the feedback segments). No bordered non-interactive pill is allowed. No full-width hairline is allowed inside the card — chapter boundaries are made by 40rpx of air plus a mark.
+Exactly one bordered interactive control may exist inside the card (the feedback segments). No bordered non-interactive pill is allowed. No full-width hairline is allowed inside the card — chapter boundaries are made by 24rpx of air plus a mark. The one exception is a **partial-width** 1rpx rule trailing the 悦仔的观察 label: it marks the facts → inference seam, not a chapter boundary (2026-12-01).
 
 ---
 
@@ -479,7 +479,7 @@ The card already owns a ceremonial reveal inside 悦仔的观察. Adding more wo
 | Fake data bars / normalising heat to the max | A single L1 interest must not draw a full bar | absolute level encoding |
 | Numbers the user cannot act on (raw heat 25, total heat) | Vanity metric, already demoted once | 共 N 个 count only |
 | A second white surface | R1 | one island only |
-| Full-width hairlines inside the card | Filing-cabinet look | 40rpx air plus a chapter mark |
+| Full-width hairlines inside the card | Filing-cabinet look | 24rpx air plus a chapter mark; the single partial-width 1rpx rule after 悦仔的观察 is the facts → inference seam |
 | Motion on the card besides M1 and the existing reveal | Two peaks cancel out | nothing else |
 
 **Keepsake test (three questions before merge):** (1) Would a user screenshot this and send it to a friend without editing? (2) Does it still read as one object rather than a settings page? (3) Can you name the card's single loudest element in one second? If any answer is no, cut; do not add.
@@ -529,7 +529,7 @@ After deletion, regenerate the orphan baseline: node scripts/check/check-class-c
 
 ## 10. Accessibility
 
-- **Tap targets:** every tappable element is at least 88rpx tall — footer share (flex 1), footer card-back, chapter 修改 actions (min-height 88 with a negative vertical margin so the 48rpx head keeps its height while the tap box overflows into the 40rpx chapter gap; precedent: ProfileArchiveSheet __close).
+- **Tap targets:** every tappable element is at least 88rpx tall — footer share (flex 1), footer card-back, chapter 修改 actions (min-height 88 with a negative vertical margin so the 40rpx head keeps its height while the tap box overflows into the 24rpx chapter gap; precedent: ProfileArchiveSheet __close). 「这不是我」 joined this rule on 2026-12-01: it rides the 画像行 with the same negative-margin technique instead of owning a 48rpx line.
 - **Text contrast:** two inks only, both measured above 4.5:1 on the capped tint (§5.3). No 20–22rpx copy in tertiary or muted.
 - **Not colour-only:** heat rows carry level in the row aria-label (探店，感兴趣), in the visible level word, and in bar length. Removing colour from the screen must still leave the level legible.
 - **Semantics:** each chapter is a group with an aria-label equal to its title; the heat block is role='list' with role='listitem' rows; the seal carries aria-label 原型 人脉蛛; rarity carries aria-label 稀有度 前 6%.
@@ -586,9 +586,9 @@ Capture both faces at 375pt and 320pt, plus every state in §6 (loading / error 
 ## 2026-11-22 紧凑高级感整合（复审追加，Read-in-code）
 
 - **卡高口径修正：** 实算 ≈1,570rpx（1,410–1,690 区间），"约 1,250 / 上限 1,280" 作废；代码没有 `max-height`。4 行热度 = +306rpx，1280 与 4 行热度互斥；要一屏只能移一章去卡背，不是继续调间距。
-- **分段拆解：** 身份 199 / 小档案 176 / 想找 126 / 兴趣热量（4 行）306 / 悦仔的观察 607（岛内 528）/ 卡脚 152 / 边框 6。
+- **分段拆解（打磨前实测，仅存档）：** 身份 199 / 小档案 176 / 想找 126 / 兴趣热量（4 行）306 / 悦仔的观察 607（岛内 528）/ 卡脚 152 / 边框 6。**2026-12-01 密度打磨后：** 想找 不再是独立章，按条目算术估算整卡约 −450rpx（未真机实测），本行分段随之失效。
 - **平面分离：** 观察岛落到 0.72 填充 + 24rpx 圆角，读作"纸上的注释块"，不再称"卡内唯一白岛"；不为分离加边框或阴影。
-- **一条纵轴：** 四个章节头统一 40rpx 高、24rpx 标记槽（tick 条仍 4rpx / 吉祥物 24rpx）、头底 16rpx；观察章节标签同 40rpx / 16rpx。标题共享同一 x 与基线（+约 30rpx）。
+- **一条纵轴：** 三个章节头（想找 已于 2026-12-01 并入小档案）统一 40rpx 高、16rpx 标记槽（tick 可见 8×16rpx）、头底 8rpx；观察章节标签同 40rpx / 8rpx，右延 1rpx 细线到卡边。标题共享同一 x 与基线（+约 30rpx）。
 - **卡脚只留一个主作用：** 存下这张卡 24/600 primary；完整小档案降为 22/500 accent；折角是唯一纸感，不再当第二按钮；可点区仍 88rpx。
 - **卡外排桌参考：** 只留 4rpx 竖线，删填充/圆角/上下内边距/字距，三行统一 22rpx；两句文案一字不改。
 - **身份带三级：** 48 名字 / 24 原型印 / 22 元信息与稀有度（印 24rpx + 行高 1.3，零增高）。

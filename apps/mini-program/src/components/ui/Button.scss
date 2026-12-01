@@ -70,8 +70,11 @@
     &[disabled]:not(.joy-button--loading),
     &.joy-button--disabled {
       background: $color-border;
-      box-shadow: none;
-      color: $color-text-secondary;
+      // Inset ring instead of a border: zero layout shift between states, and
+      // the button still reads as an object on the white tray (was 1.25:1).
+      box-shadow: inset 0 0 0 2rpx rgba($color-primary, 0.16);
+      // 4.97:1 — the old $color-text-secondary label was 3.85:1 at 28rpx.
+      color: $color-text-secondary-on-light;
       opacity: 1;
     }
   }

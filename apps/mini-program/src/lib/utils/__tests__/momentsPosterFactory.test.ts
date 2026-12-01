@@ -132,7 +132,6 @@ function buildInput(overrides: Partial<PersonalitySquarePosterInput> = {}): Pers
       passiveSkill: { name: '快乐接收站' },
     },
     archetypeRank: 1,
-    serialNumber: '#000123',
     qrCodeImagePath: QR_PATH,
     ...overrides,
   }
@@ -228,7 +227,7 @@ describe('personality square poster — AC-03 optional flow and bounds', () => {
     recorded.exportCanvas.mockReset().mockResolvedValue('tmp://personality-square.png')
   })
 
-  it('omits missing typicality, traits, energy, skills, rank and serial', async () => {
+  it('omits missing typicality, traits, energy, skills and rank', async () => {
     const { texts } = await render({
       typicalityChip: undefined,
       traitEntries: [],
@@ -238,7 +237,6 @@ describe('personality square poster — AC-03 optional flow and bounds', () => {
         passiveSkill: { name: '   ' },
       },
       archetypeRank: undefined,
-      serialNumber: undefined,
     })
 
     const drawn = texts.map((call) => call.text)
@@ -250,11 +248,10 @@ describe('personality square poster — AC-03 optional flow and bounds', () => {
       '被动技',
       '气氛点火器',
       '快乐接收站',
-      '#000123',
     ]) {
       expect(drawn).not.toContain(omitted)
     }
-    expect(drawn.some((text) => text.startsWith('氛围编号'))).toBe(false)
+    expect(drawn.some((text) => text.startsWith('图鉴编号'))).toBe(false)
   })
 
   it('collapses the energy slot instead of leaving a blank gap before skills', async () => {
@@ -284,7 +281,6 @@ describe('personality square poster — AC-03 optional flow and bounds', () => {
         passiveSkill: { name: '被'.repeat(500) },
       },
       archetypeRank: 999999999,
-      serialNumber: `SERIAL-${'9'.repeat(400)}`,
     })
 
     for (const call of texts) {
@@ -318,6 +314,7 @@ describe('personality square poster — AC-03 optional flow and bounds', () => {
       '开心柯基',
       '气氛点火器',
       '快乐接收站',
+      '图鉴编号 #01',
       '长按识别小程序码，3 分钟开测',
     ]))
     expect(texts.find((call) => call.text === '把热闹带给每一桌')?.y).toBe(332)

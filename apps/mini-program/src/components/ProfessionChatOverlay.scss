@@ -149,6 +149,67 @@
     }
   }
 
+  // 追问气泡 (visual spec §4) — a xiaoyue bubble whose chips live INSIDE it.
+  // Placed below the bubble would read as a system toolbar; inside reads as
+  // "the assistant is offering you options", which is the actual semantics.
+  &__ask-bubble {
+    align-self: flex-start;
+    max-width: 86%;
+    padding: $spacing-sm $spacing-md;
+    background: $color-bg;
+    border-radius: $card-radius-sm;
+    border-bottom-left-radius: 4rpx; // optical speech-bubble tail
+    box-sizing: border-box;
+  }
+
+  &__ask-question {
+    display: block;
+    font-size: $font-size-base;
+    line-height: 1.6;
+    color: $color-text-primary;
+    margin-bottom: $spacing-sm;
+  }
+
+  // Never a horizontal scroll: a hidden candidate is a candidate that does not
+  // exist (visual spec §4.3).
+  &__ask-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: $spacing-xs;
+    margin-bottom: $spacing-xs;
+  }
+
+  &__ask-chip {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+
+  // 「都不是」 is a text button, not a fourth chip — a fourth chip breaks the
+  // "three candidates" promise (visual spec §4.3).
+  &__ask-actions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: $spacing-sm;
+    min-height: 88rpx;
+  }
+
+  &__ask-skip,
+  &__ask-decline {
+    font-size: $font-size-sm;
+    line-height: 88rpx;
+    padding: 0 $spacing-xs;
+  }
+
+  &__ask-skip {
+    color: $color-text-secondary;
+  }
+
+  // Refusing is a preference, not an error: neutral tone, no warning colour.
+  &__ask-decline {
+    color: $color-text-tertiary;
+  }
+
   &__typing {
     display: flex;
     align-items: center;
@@ -569,6 +630,16 @@
       }
     }
 
+    // 原话 pill (visual spec §3.1) — the user's own words, quoted and demoted.
+    // Deliberately NO size / line-height change: when a correction promotes the
+    // row to a canonical occupation the card must not reflow.
+    &--verbatim {
+      .chip__label {
+        font-weight: $font-weight-normal;
+        color: $color-text-secondary;
+      }
+    }
+
     // One-shot write-in light band (悦仔 "writing down" each coordinate).
     // Gated by the reveal-generation `pillSweepActive` flag in the TSX — the
     // class is removed on the first correction so it can never re-fire on
@@ -608,6 +679,26 @@
   @keyframes profession-pill-sweep {
     from { transform: translateX(-100%); }
     to { transform: translateX(100%); }
+  }
+
+  // §7-① — the exit for the 12-char truncation. Sits under the row it belongs
+  // to, never inside the pill: a wrapping pill would break the ladder rhythm.
+  // Toggled by tapping the 原话 pill; keyed by the text so it self-collapses on
+  // a new classification.
+  &__ladder-verbatim-full {
+    margin-top: $spacing-xs;
+    padding: $spacing-xs $spacing-sm;
+    background: $color-bg;
+    border-radius: $card-radius-sm;
+    box-sizing: border-box;
+  }
+
+  &__ladder-verbatim-full-text {
+    display: block;
+    font-size: $font-size-sm;
+    line-height: 1.6;
+    color: $color-text-secondary;
+    word-break: break-word;
   }
 
   &__ladder-pending {

@@ -1955,9 +1955,11 @@ $color-skill-cool: #7c3aed;
     border-radius: 32rpx 32rpx 0 0;
     padding: $spacing-md $container-padding 0;
     animation: personality-results-detail-slide-up 0.35s cubic-bezier(0.22, 1, 0.36, 1) both;
-    // 86% leaves room above for the dimmed prototype card to stay legible as
+    // 88% leaves room above for the dimmed prototype card to stay legible as
     // context, while letting the reading breathe instead of scrolling at once.
-    max-height: 86%;
+    // Raised from 86% once the pinned cover got shorter: the scorecard is one
+    // block, the reading is the page (2026-12-01).
+    max-height: 88%;
     display: flex;
     flex-direction: column;
 
@@ -2052,7 +2054,9 @@ $color-skill-cool: #7c3aed;
     // (2026-12-01 report).
     flex-shrink: 0;
     text-align: left;
-    padding-bottom: $spacing-md;
+    // 16rpx, not 24: the cover is pinned, so every rpx here is charged to the
+    // reading on every scroll position (2026-12-01 second pass).
+    padding-bottom: $spacing-sm;
   }
 
   &__detail-cover-head {
@@ -2074,17 +2078,24 @@ $color-skill-cool: #7c3aed;
   &__detail-cover-traits {
     display: flex;
     flex-wrap: wrap;
-    gap: $spacing-sm;
-    margin-top: $spacing-md;
+    // 40rpx between columns, 16rpx between rows: the column gap keeps the two
+    // halves of a row from reading as one long bar; the row gap is the
+    // tightest that still separates two tracks (2026-12-01 second pass).
+    gap: $spacing-sm $spacing-lg;
+    margin-top: $spacing-sm;
   }
 
   &__detail-cover-trait {
-    // Three per row, two rows: the shape reads at a glance without a 300rpx
-    // block pushing the reading below the fold.
-    width: calc((100% - #{$spacing-sm} * 2) / 3);
+    // Two per row, three rows (2026-12-01 craft pass). The six numbers are the
+    // only data on this sheet, so they get a 32rpx numeral and half the sheet
+    // width each. The old 3-up grid made the payload the same size as its
+    // caption and forced a diagonal scan to compare any two dimensions.
+    width: calc((100% - #{$spacing-lg}) / 2);
     display: flex;
     flex-direction: column;
-    gap: $spacing-xs;
+    // 4rpx: label and track are one object; the 8rpx step read as a gap
+    // between two unrelated rows.
+    gap: $spacing-2xs;
   }
 
   &__detail-cover-trait-head {
@@ -2094,46 +2105,52 @@ $color-skill-cool: #7c3aed;
     gap: $spacing-xs;
   }
 
-  &__detail-cover-trait-label-wrap {
-    display: flex;
-    align-items: center;
-    gap: $spacing-xs;
-    min-width: 0;
-  }
-
-  &__detail-cover-trait-dot {
-    // Rendered on all six cells (transparent when not the peak) so the dot
-    // gutter is identical everywhere and the strongest label never shifts.
-    flex: 0 0 auto;
-    width: 8rpx;
-    height: 8rpx;
-    border-radius: 50%;
-  }
-
   &__detail-cover-trait-label {
-    font-size: $font-size-xs;
+    // Future labels may be longer than today's three characters; the numeral
+    // must keep its own space rather than being pushed off the cell.
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    font-size: $font-size-sm;
     line-height: 1.4;
     color: $color-text-secondary-on-light;
   }
 
   &__detail-cover-trait-value {
+    // Up from 22rpx: the numeral is the payload, not a caption. Quicksand
+    // keeps the six values tabular enough to compare at a glance.
     flex: 0 0 auto;
-    font-size: $font-size-xs;
+    font-size: $font-size-md;
     font-weight: $font-weight-bold;
-    line-height: 1.4;
-    color: $color-text-primary;
+    line-height: 1.1;
+    // The five other scores step back to secondary ink so the peak can own the
+    // darkest numeral on the sheet (it also owns the only deep-filled track);
+    // five equally black numbers marked nothing (2026-12-01).
+    color: $color-text-secondary-on-light;
     font-family: $font-en-brand, system-ui, sans-serif;
   }
 
   &__detail-cover-trait-track {
+    // Ten steps of ten points — the scale is legible even on an empty track,
+    // and the segmented rhythm reads as a measured signal instead of a
+    // generic dashboard progress bar (2026-12-01 craft pass, restoring the
+    // dotted-track language the earlier scorecard used).
     width: 100%;
-    height: 4rpx;
-    border-radius: 2rpx;
-    background: rgba($color-primary, 0.08);
-    overflow: hidden;
+    height: 12rpx;
+    display: flex;
+    gap: 4rpx; // optical: a grid step would swallow the segment caps
   }
 
-  &__detail-cover-trait-fill {
+  &__detail-cover-trait-segment {
+    flex: 1;
+    height: 100%;
+    border-radius: 6rpx;
+    overflow: hidden;
+    background: rgba($color-primary, 0.12);
+  }
+
+  &__detail-cover-trait-segment-fill {
     height: 100%;
     border-radius: inherit;
   }
@@ -2242,31 +2259,39 @@ $color-skill-cool: #7c3aed;
   }
 
   // Inline emphasis inside a beat (2026-12-01). The reading is delivered as
-  // prose, so the key takeaways are marked with weight, ink and a soft
-  // underline — never colour blocks, because the sheet already owns one accent
-  // zone (why-you card).
+  // prose, so the takeaways are marked with weight and ink — never colour
+  // blocks, because the sheet already owns one accent zone (why-you card).
   &__detail-reading-span {
     // Untoned segments simply follow the paragraph; the declaration exists so
     // the base class compiles (the class-coverage gate resolves it in source).
     color: inherit;
 
+    // The beat's topic clause and its action quote. Full ink, no accent: an
+    // accent here competed with the CTA pill below the sheet.
     &--key {
       color: $color-text-primary;
       font-weight: $font-weight-semibold;
     }
 
-    // 靠前 / 中段 / 收着 — the user's own six-dimension results, so this is the
-    // one place the accent hue may appear in the reading body.
-    &--band {
-      color: $color-primary-dark;
+    // Real speech (“这个我需要搭把手”). Still no brand accent — a quote is
+    // already visually distinct and the card must keep exactly one accent zone.
+    &--conclusion {
+      color: $color-text-primary;
       font-weight: $font-weight-semibold;
     }
 
+    // Deficit vocabulary. Muted ink and no weight: the sentence about a
+    // limitation must never be the loudest thing on the card, which is exactly
+    // what the old `--band` accent did to 最费劲.
+    &--caution {
+      color: $color-text-secondary-on-light;
+    }
+
+    // The archetype name. It is not tappable, so it must not carry a link
+    // affordance; weight alone marks it as the label the beat is defining.
     &--name {
-      text-decoration: underline;
-      text-decoration-color: rgba($color-primary, 0.3);
-      text-decoration-thickness: 4rpx;
-      text-underline-offset: 6rpx;
+      color: $color-text-primary;
+      font-weight: $font-weight-semibold;
     }
   }
 
@@ -2332,14 +2357,21 @@ $color-skill-cool: #7c3aed;
   }
 
   &__detail-reading-point-index {
-    flex: 0 0 48rpx;
-    font-family: $font-en-brand, system-ui, sans-serif;
+    // A micro-label column (名字 / 场景 / 原因 / 误会 / 条件 / 试试). The bare
+    // numerals it replaced told the reader nothing about what the paragraph was
+    // doing, and `03` with no denominator read as a truncated table. Chinese
+    // labels need a wider column than 01–09 did, so 72rpx.
+    flex: 0 0 72rpx;
+    text-align: left;
     font-size: $font-size-xs;
     font-weight: $font-weight-bold;
+    letter-spacing: 2rpx;
     // Quiet structure, not emphasis: the archetype hue belongs to the cover
     // chart, and the reading should have one accent zone (why-you card).
-    color: $color-text-secondary-on-light;
-    line-height: 1;
+    color: $color-text-tertiary-on-light;
+    // Baseline alignment against the paragraph's first line (see the parent's
+    // align-items: baseline). A unitless 1 put the label ~7rpx high.
+    line-height: 1.72;
   }
 
   &__detail-reading-point-text {

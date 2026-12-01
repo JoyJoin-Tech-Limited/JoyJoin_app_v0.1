@@ -22,10 +22,10 @@
 | 1.1 | Tap **"保存我的氛围卡"** button | Button enters loading state with phase text ("准备素材中…", "正在渲染全息卡面…", "正在生成朋友圈卡片…"); haptic medium feedback | |
 | 1.2 | Wait for generation (~1-3s) | Toast "氛围卡已生成"; action sheet appears with options | |
 | 1.3 | Observe generated poster (Preview) | Image is sharp (no blurry text or borders) | |
-| 1.4 | Check poster visual elements | Warm accent-tinted gradient card; dark typicality chip top-left (e.g. 典型夸夸仓鼠) + `JOYJOIN · 悦聚` lockup top-right; metallic gold border with bevel hairline + corner registration ticks; coin-ringed circular portrait; eyebrow micro-caps `JOYJOIN ARCHETYPE COLLECTION`; archetype name + tagline; rarity line + `图鉴 · <year>` provenance; rank strip (氛围编号 #X + debossed serial); energy bar with quarter tick marks + hint "你在聚会里的持久活力"; two skill cards with accent inner frames; full-width embossed gold **"限量氛围版"** stamp (tracked text); purple CTA band (see 1.7); footer hairline divider + share caption + `JOYJOIN · 悦聚 — 测测你的氛围命格，找到同频的人`. For partial result data, missing trait/skill/energy/rank/serial/typicality sections are omitted and spacing collapses — never synthetic 50/default claims | |
+| 1.4 | Check poster visual elements | Warm accent-tinted gradient card; dark typicality chip top-left (e.g. 典型夸夸仓鼠) + `JOYJOIN · 悦聚` lockup top-right; metallic gold border with bevel hairline + corner registration ticks; coin-ringed circular portrait with struck-metal highlight/shadow arcs; eyebrow micro-caps `JOYJOIN ARCHETYPE COLLECTION`; archetype name + tagline; attribute medallion + class line (`连接 · 人脉架构师`); one 908×132 stat HUD plate (图鉴编号 / 聚会续航力 + 6px gauge); `合拍气场` type-level compatibility strip (max 3) or 12-tick `气场图鉴` fallback when top matches are absent; two 446×252 skill cards with a corner cost orb, 72px attribute medallion, title, effect, cost meter (`消耗 N 格` / `常驻`), and `主动技能` / `被动天赋` + `连接系` rail; edition rule with a gold **"全息卡面"** seal, `图鉴 · <year>`, and a right-aligned `JOYJOIN` hallmark (not a full-width bar); solid-purple CTA band (see 1.7); footer hairline divider + share caption + `JOYJOIN · 悦聚`. For partial result data, missing trait/skill/energy/rank/typicality sections are omitted and spacing collapses — never synthetic 50/default claims | |
 | 1.5 | Check poster resolution | DPR capped at 2 for memory safety (portrait: 2160×3120 max; square: 1500×1500 max) | |
 | 1.6 | Offline pre-check: enable airplane mode, tap generate | With cached/pre-resolved art, generation completes with the copy-only no-QR band; only QR fetch is skipped. With no usable art candidate, generation fails honestly with retry — no fake offline block | |
-| 1.7 | Check CTA band QR behavior | Logged-in: band shows "12 种氛围命格，你是哪一种？" + "长按识别小程序码，3 分钟测出你的命格" with a white gold-rimmed mini-program code chip on the right. Guest / offline / flag-off: same band, copy-only variant ("微信搜索「悦聚」小程序，3 分钟开测"), no chip. Poster must generate successfully in BOTH modes | |
+| 1.7 | Check CTA band QR behavior | Logged-in: band shows "12 种聚会气场，你是哪一种？" + "长按识别小程序码，3 分钟测出你的聚会气场" with a white gold-rimmed mini-program code chip on the right. Guest / offline / flag-off: same band, copy-only variant ("微信搜索「悦聚」小程序，3 分钟开测"), no chip. Poster must generate successfully in BOTH modes | |
 
 ---
 
@@ -36,7 +36,7 @@
 | 1b.1 | After poster generation, check action sheet includes "保存朋友圈卡片" | Option is present only when square poster generation succeeded | |
 | 1b.2 | On low-end / degradation-tier device | Square poster generation is skipped entirely; square canvas element not rendered; action sheet shows portrait-only options | |
 | 1b.3 | Tap "保存朋友圈卡片" | Square poster (750×750) is saved to album; toast "朋友圈卡片" with success icon | |
-| 1b.4 | Check square poster visual elements | Dark typicality chip + brand lockup chrome; archetype name; coin-ringed hero; tagline; top 3 traits as compact bars tinted with the archetype accent (NOT purple fallback); energy bar; skill badges; rank chip (氛围编号 #X · debossed serial); purple CTA band ("你是哪一种氛围命格？" + QR chip when logged in, copy-only otherwise). Missing sections omit and collapse rather than render defaults | |
+| 1b.4 | Check square poster visual elements | Dark typicality chip + brand lockup chrome; archetype name; coin-ringed hero; tagline; top 3 traits as compact bars tinted with the archetype accent (NOT purple fallback); energy bar; skill badges; rank chip (`图鉴编号 #NN`, no serial); purple CTA band ("你是哪一种聚会气场？" + QR chip when logged in, copy-only otherwise). Missing sections omit and collapse rather than render defaults | |
 | 1b.5 | Check square poster resolution | DPR capped at 2 (1500×1500 max) | |
 
 ---
@@ -49,7 +49,7 @@
 | 2.2 | Tilt device gently (gyroscope) | Card rotates in 3D (`rotateX`/`rotateY` ≤ 10°) smoothly with 0.15s transition | |
 | 2.3 | Lay device flat on table | Card returns to neutral rotation within ~0.3s | |
 | 2.4 | Touch and drag on card | Touch-driven tilt activates as fallback; feels responsive | |
-| 2.5 | Observe "限量氛围版" stamp | Gold gradient bar visible between skill cards and action buttons | |
+| 2.5 | Observe the edition rule | Gold `全息卡面` seal, centered `图鉴 · <year>` chip, and right-aligned `JOYJOIN` on one hairline between skill cards and CTA band | |
 
 ---
 

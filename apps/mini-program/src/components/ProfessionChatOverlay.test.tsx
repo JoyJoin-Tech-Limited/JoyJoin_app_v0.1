@@ -296,6 +296,8 @@ interface RenderOverlayOptions {
   userArchetype?: string
   /** Seeds the shared pools feed cache (read-only mirror, never fetched). */
   pools?: Array<Record<string, unknown>>
+  /** Overrides the prefilled profession text (defaults to 用户体验设计师). */
+  initialValue?: string
 }
 
 function renderOverlay(
@@ -311,7 +313,7 @@ function renderOverlay(
       <ProfessionChatOverlay
         visible
         smartProfession
-        initialValue='用户体验设计师'
+        initialValue={options.initialValue ?? '用户体验设计师'}
         userCity={options.userCity}
         userArchetype={options.userArchetype}
         onSubmit={onSubmit}
@@ -524,14 +526,22 @@ describe('ProfessionChatOverlay · pending-pill affordance (false-affordance fix
     })
     const { view } = await reachRevealCard()
 
-    for (const label of ['补充细分', '补充角色']) {
-      const pill = screen.getByLabelText(label)
-      expect(pill.getAttribute('aria-disabled')).toBe('true')
-      expect(pill.className).toContain('profession-overlay__ladder-pending--disabled')
-      fireEvent.click(pill)
-      // dead tap removed: no tray opens
-      expect(trayChips(view.container).length).toBe(0)
-    }
+    // 细分 has no candidates → the only remaining pending slot
+    const pill = screen.getByLabelText('补充细分')
+    expect(pill.getAttribute('aria-disabled')).toBe('true')
+    expect(pill.className).toContain('profession-overlay__ladder-pending--disabled')
+    fireEvent.click(pill)
+    // dead tap removed: no tray opens
+    expect(trayChips(view.container).length).toBe(0)
+
+    // 角色 is no longer a pending slot: the user said something, so the row
+    // carries their own words (visual spec §3) instead of 待补充.
+    expect(screen.queryByLabelText('补充角色')).toBeNull()
+    expect(
+      view.container.querySelector(
+        '#ladder-row-occupation .profession-overlay__ladder-pill--verbatim',
+      )?.textContent,
+    ).toBe('「用户体验设计师」')
 
     // no row is fillable → the benefit hint must not invite an impossible action
     expect(screen.queryByText('补上职业方向，之后能进更对味的局')).toBeNull()
@@ -714,13 +724,13 @@ describe('ProfessionChatOverlay · 角色 niche fallback (display vs persistence
     })
   })
 
-  it('shows the resolved niche on the 角色 row instead of 待补充', async () => {
+  it('keeps the raw words on the 角色 row and never promotes the niche into it', async () => {
     const { view } = await reachRevealCard()
 
     const occupationRow = view.container.querySelector('#ladder-row-occupation')
-    expect(occupationRow?.querySelector('.profession-overlay__ladder-pill')?.textContent).toBe(
-      '并购顾问',
-    )
+    const rolePill = occupationRow?.querySelector('.profession-overlay__ladder-pill')
+    expect(rolePill?.textContent).toBe('「用户体验设计师」')
+    expect(rolePill?.className).toContain('profession-overlay__ladder-pill--verbatim')
     expect(occupationRow?.querySelector('.profession-overlay__ladder-pending')).toBeNull()
   })
 
@@ -951,7 +961,9 @@ describe('ProfessionChatOverlay · R2 measurement enrichment', () => {
     expect(analyticsMock.interaction).toHaveBeenCalledWith(
       'profession_chat_confirmed',
       expect.objectContaining({
-        pendingRowCount: 2,
+        // 细分 is the only pending row — the 角色 row now carries the user's own
+        // words as a verbatim value, which counts as resolved (visual spec §3).
+        pendingRowCount: 1,
         durationMs: expect.any(Number),
       }),
     )
@@ -1222,5 +1234,130 @@ describe('ProfessionChatOverlay · deleted claim blocks (P1)', () => {
     expect(hintIndex).toBeGreaterThan(-1)
     expect(traitIndex).toBeGreaterThan(hintIndex)
     expect(bridgeIndex).toBeGreaterThan(traitIndex)
+  })
+})
+
+// ── Pre-reveal ask bubble (visual spec §4) ──────────────────────────────────
+// The ask is a PRE-reveal confirmation. The ladder must not exist in the DOM
+// while the question is on screen — asserting first and asking afterwards reads
+// as "the system is probing you" instead of "the system is checking".
+const ASK_RESPONSE = {
+  ...CLASSIFY_RESPONSE,
+  classification: {
+    ...CLASSIFY_RESPONSE.classification,
+    niche: null,
+    standardizedOccupationId: null,
+  },
+  ask: {
+    question: '你说的是哪一种？',
+    candidates: [
+      { id: 'ux_designer', label: '用户体验设计师' },
+      { id: 'ui_visual_designer', label: '界面设计师' },
+      { id: 'product_designer', label: '产品设计师' },
+    ],
+    allowSkip: true,
+  },
+}
+
+function askChips(container: HTMLElement) {
+  return Array.from(
+    container.querySelectorAll<HTMLButtonElement>('.profession-overlay__ask-chip'),
+  )
+}
+
+async function reachAskBubble() {
+  apiRequestMock.mockReset()
+  apiRequestMock.mockResolvedValue(ASK_RESPONSE)
+  const onSubmit = vi.fn()
+  const view = renderOverlay(onSubmit)
+  fireEvent.click(screen.getByLabelText('发送'))
+  await waitFor(() => expect(screen.getByText('你说的是哪一种？')).toBeTruthy(), {
+    timeout: 3000,
+  })
+  return { onSubmit, view }
+}
+
+describe('ProfessionChatOverlay · pre-reveal ask bubble (visual spec §4)', () => {
+  it('asks before asserting: no reveal card while the question is on screen', async () => {
+    const { view } = await reachAskBubble()
+
+    expect(view.container.querySelector('.profession-overlay__ask-bubble')).toBeTruthy()
+    expect(view.container.querySelector('.profession-overlay__reveal-card')).toBeNull()
+    expect(screen.queryByText('悦仔记下了你的职业')).toBeNull()
+  })
+
+  it('renders ≤3 candidate chips and keeps 都不是 a text action, not a 4th chip', async () => {
+    const { view } = await reachAskBubble()
+
+    expect(askChips(view.container)).toHaveLength(3)
+    const skip = screen.getByText(/都不是/)
+    expect(skip.tagName).not.toBe('BUTTON')
+  })
+
+  it('selecting a candidate reveals the ladder and persists that canonical role', async () => {
+    const { onSubmit, view } = await reachAskBubble()
+
+    fireEvent.click(askChips(view.container)[1])
+    await waitFor(() => expect(screen.getByText('悦仔记下了你的职业')).toBeTruthy())
+    expect(view.container.querySelector('.profession-overlay__ask-bubble')).toBeNull()
+
+    fireEvent.click(screen.getByLabelText('确认并继续'))
+    const payload = onSubmit.mock.calls[0][1]
+    expect(payload.standardizedOccupationId).toBe('ui_visual_designer')
+    expect(payload.industrySource).toBe('user')
+  })
+
+  it("skipping keeps the user's own words on the 角色 row and persists no canonical id", async () => {
+    const { onSubmit, view } = await reachAskBubble()
+
+    fireEvent.click(screen.getByText(/都不是/))
+    await waitFor(() => expect(screen.getByText('悦仔记下了你的职业')).toBeTruthy())
+
+    const verbatim = view.container.querySelector('.profession-overlay__ladder-pill--verbatim')
+    expect(verbatim?.textContent).toContain('「用户体验设计师」')
+
+    fireEvent.click(screen.getByLabelText('确认并继续'))
+    expect(onSubmit.mock.calls[0][1].standardizedOccupationId ?? null).toBeNull()
+  })
+
+  it('meters the ask lifecycle', async () => {
+    analyticsMock.interaction.mockClear()
+    const { view } = await reachAskBubble()
+
+    expect(analyticsMock.interaction).toHaveBeenCalledWith(
+      'profession_ask_shown',
+      expect.objectContaining({ candidateCount: 3 }),
+    )
+
+    fireEvent.click(askChips(view.container)[0])
+    expect(analyticsMock.interaction).toHaveBeenCalledWith(
+      'profession_ask_selected',
+      expect.objectContaining({ occupationId: 'ux_designer', rank: 0 }),
+    )
+  })
+
+  it('lets the user read the untruncated words by tapping the 原话 pill (§7-①)', async () => {
+    apiRequestMock.mockReset()
+    apiRequestMock.mockResolvedValue(ASK_RESPONSE)
+    const onSubmit = vi.fn()
+    const view = renderOverlay(onSubmit, { initialValue: '做具身智能的 运动控制算法' })
+
+    fireEvent.click(screen.getByLabelText('发送'))
+    await waitFor(() => expect(screen.getByText('你说的是哪一种？')).toBeTruthy())
+    fireEvent.click(screen.getByText(/都不是/))
+
+    // 13 code points → the pill truncates; the full sentence must stay reachable
+    // without leaving the card (otherwise the truncation itself is the new lie).
+    const pill = await screen.findByText('「做具身智能的 运动控制算…」')
+    expect(pill.getAttribute('aria-label')).toBe('查看你说的完整内容')
+    expect(view.container.querySelector('.profession-overlay__ladder-verbatim-full')).toBeNull()
+
+    fireEvent.click(pill)
+    expect(
+      view.container.querySelector('.profession-overlay__ladder-verbatim-full')?.textContent,
+    ).toContain('做具身智能的 运动控制算法')
+
+    fireEvent.click(pill)
+    expect(view.container.querySelector('.profession-overlay__ladder-verbatim-full')).toBeNull()
   })
 })

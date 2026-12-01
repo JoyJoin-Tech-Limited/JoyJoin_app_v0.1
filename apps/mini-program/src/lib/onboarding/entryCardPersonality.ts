@@ -14,6 +14,35 @@ export type EntryCardTraitScores = Partial<Record<EntryCardTraitKey, number>>
 const MIN_DEVIATION = 8
 const MAX_TRAITS = 2
 
+/** The one key this line is allowed to carry (profession-persona spec §9). */
+export const ENTRY_CARD_PERSONALITY_LABEL = '相处方式'
+
+export type EntryCardPersonalityParts = { label: string; value: string }
+
+/**
+ * Splits the rendered sentence back into key and value for the entry card's
+ * label track. The builder below stays the single owner of the copy: if it ever
+ * stops carrying a prefix, this returns the whole line as the value instead of
+ * inventing a key or printing one twice.
+ */
+export function splitPersonalityLine(
+  line: string | null | undefined,
+): EntryCardPersonalityParts | null {
+  if (!line || !line.trim()) {
+    return null
+  }
+
+  const separatorIndex = line.indexOf('：')
+  if (separatorIndex <= 0) {
+    return { label: ENTRY_CARD_PERSONALITY_LABEL, value: line }
+  }
+
+  return {
+    label: line.slice(0, separatorIndex),
+    value: line.slice(separatorIndex + 1),
+  }
+}
+
 /**
  * Turns the six ACOEXP scores into one quiet, non-clinical line for the
  * entry card. Only the two most distinctive traits are kept; scores are
@@ -57,5 +86,5 @@ export function buildEntryCardPersonalityLine(
     return null
   }
 
-  return `相处方式：${distinctive.map((candidate) => candidate.label).join(' · ')}`
+  return `${ENTRY_CARD_PERSONALITY_LABEL}：${distinctive.map((candidate) => candidate.label).join(' · ')}`
 }

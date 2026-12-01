@@ -1,28 +1,34 @@
 /**
- * Source-lock for the reading's inline emphasis (2026-12-01).
+ * Source-lock for the reading's legacy inline emphasis (rewritten 2026-12-01).
  *
- * The card prints eight prose beats with no markup, so emphasis has to be
- * derived from the sentences themselves. These cases pin the two rules that
- * carry it — the frame clause before `：`/`，`, and the judgement words that
- * close the reading — plus the one invariant that matters more than either: the
- * tokenizer never drops a character, whatever the model wrote.
+ * v2 payloads carry server-segmented spans, so this module only runs for older
+ * readings. It used to tint 最费劲 with the brand accent — the sentence about a
+ * limitation became the loudest thing on the card. What is pinned here:
+ *
+ *   1. the frame clause (`key`) — structure, not colour
+ *   2. deficit vocabulary → `caution` (muted, never accented)
+ *   3. `「…」` → `name` (a label, no underline: nothing is tappable)
+ *   4. `“…”` → `conclusion` (the only accent-eligible fragment)
+ *
+ * Plus the invariant that matters more than any of them: the tokenizer never
+ * drops or rewrites a character.
  */
 import { describe, expect, it } from 'vitest'
 import { buildReadingSegments } from './readingEmphasis'
 
 const ELEPHANT_BEATS = [
-  '「靠谱大象」给人第一印象是稳，但稳只是表面——事情还没乱，你已经想好了第二步。象群走路会等走得慢的那只，没有谁下令。你身上最像它的地方是，你会自动放慢，而且不觉得这是牺牲。',
-  '在人群里，你趋向于先让人安心：你在的时候，房间不会突然散掉。别人说不上来为什么，只是待着更安心。',
-  '你判断一件事要不要接过来，看的是“接下来做什么”——别人还在挑话题，你已经在给这件事找个落点。',
-  '这套方式的代价是，你可能一直在做那个不出声的承重墙。久了，别人会把这份稳当成默认配置。',
-  '能让你松下来的，是有人也替你兜一次底，而不是永远由你来收尾。',
-  '这次六项排下来，责任心和情绪稳定性最省力，外向性最费劲。责任心那一头是答应下来的事，你会自己落地，外向性那一头是你先听，话留在后面；中间的亲和力、正能量性、开放性按场合调度。',
-  '把事办稳排在把话递出去前面——这个先后顺序，和「靠谱大象」是同一个走向。',
-  '想试的话，先开口说一句“这一步我需要搭把手”，再动手。',
+  '「靠谱大象」不是老实。是你习惯先把重的接过来，等别人发现，事情已经落地了。象群走路会等走得慢的那只，没有谁下令。你身上最像它的地方是，你会自动放慢，而且不觉得这是牺牲。',
+  '出岔子的时候你说话反而更慢，先问的不是“怎么搞的”，是“现在缺什么”。',
+  '不确定的部分你先自己消化，交出去的都是能用的。别人看到的稳，是你提前替它试过一遍。',
+  '你咽下去的那些不确定，别人当你不需要帮忙。有人说“你怎么不早说”，你想了想，说“也没多大事”。',
+  '让你不必一直兜底的，是有人在你开口之前，就把你那份也算进去了。',
+  '六项排下来，责任心最省力。开放性最费劲，你更信已经走通的那条路。',
+  '把事办稳排在把话递出去前面。别人说你像「靠谱大象」，大概就是从这儿看出来的。',
+  '想动一下的话，第一次开口就说“这个我需要搭把手”。你会发现没人因此觉得你不行。',
 ]
 
 describe('buildReadingSegments', () => {
-  it('underlines the archetype name in the lead without a frame', () => {
+  it('marks the archetype name as a label in the lead without a frame', () => {
     const segments = buildReadingSegments(ELEPHANT_BEATS[0], { frame: false })
 
     expect(segments[0]).toEqual({ text: '「靠谱大象」', tone: 'name' })
@@ -32,13 +38,13 @@ describe('buildReadingSegments', () => {
   it('marks the frame clause before a colon', () => {
     const segments = buildReadingSegments(ELEPHANT_BEATS[1])
 
-    expect(segments[0]).toEqual({ text: '在人群里，你趋向于先让人安心：', tone: 'key' })
+    expect(segments[0]).toEqual({ text: '出岔子的时候你说话反而更慢，', tone: 'key' })
   })
 
   it('marks a short comma frame when the beat has no colon', () => {
     const segments = buildReadingSegments(ELEPHANT_BEATS[3])
 
-    expect(segments[0]).toEqual({ text: '这套方式的代价是，', tone: 'key' })
+    expect(segments[0]).toEqual({ text: '你咽下去的那些不确定，', tone: 'key' })
   })
 
   it('leaves a long opening clause plain instead of bolding half the sentence', () => {
@@ -48,12 +54,24 @@ describe('buildReadingSegments', () => {
     expect(segments).toEqual([{ text: beat, tone: 'text' }])
   })
 
-  it('tints the judgement words in the six-dimension beat', () => {
+  it('mutes deficit vocabulary instead of accenting it', () => {
+    // The reported bug: 最费劲 printed in the brand accent. It is now a muted
+    // segment and never a `key` or `conclusion` one. 最省力 stays plain prose —
+    // a score is not a takeaway, in either direction.
     const segments = buildReadingSegments(ELEPHANT_BEATS[5])
-    const bands = segments.filter((segment) => segment.tone === 'band')
+    const caution = segments.filter((segment) => segment.tone === 'caution')
 
-    expect(bands.map((segment) => segment.text)).toEqual(['最省力', '最费劲'])
-    expect(segments[0]).toEqual({ text: '这次六项排下来，', tone: 'key' })
+    expect(caution.map((segment) => segment.text)).toEqual(['最费劲'])
+    expect(segments.some((segment) => segment.tone === 'conclusion')).toBe(false)
+    expect(segments.filter((segment) => segment.tone === 'key')).toHaveLength(1)
+    expect(segments[0]).toEqual({ text: '六项排下来，', tone: 'key' })
+  })
+
+  it('gives the accent to real speech, not to a score', () => {
+    const segments = buildReadingSegments(ELEPHANT_BEATS[7])
+    const conclusion = segments.filter((segment) => segment.tone === 'conclusion')
+
+    expect(conclusion.map((segment) => segment.text)).toEqual(['“这个我需要搭把手”'])
   })
 
   it('returns the name inside the closing beat as its own segment', () => {

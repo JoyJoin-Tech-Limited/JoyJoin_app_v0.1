@@ -10,7 +10,6 @@ import type {
 } from '@shared/ai/onboarding'
 import AIGCLabel from '../ai-content/AIGCLabel'
 import AIContentReportButton from '../ai-content/AIContentReportButton'
-import JoyJoinIcon from '../ui/JoyJoinIcon'
 import { haptics } from '../../lib/utils/haptics'
 
 export type InsightRevealLineRole = ProfileTaglineLineRole
@@ -351,11 +350,23 @@ export default function InsightRevealCard({
   return (
     <View className='insight-reveal'>
       <View className='profile-review__section-label'>
-        <JoyJoinIcon emoji='✨' tier='mood' size={24} className='profile-review__section-label-icon' />
+        {/* No icon: the section is opened by the label and by the one hairline
+            that separates the declared facts above from the inference below.
+            A ✨ glyph here was a second opening grammar (the chapters use a
+            tick) and the wrong seam — the AIGC footer already carries the
+            disclosure. */}
         <Text className='profile-review__section-label-text'>悦仔的观察</Text>
         {/* Section-level label is the legacy v1 behaviour only; the v2 shape
             carries one aggregated footer label instead (Amendment A1 AC-16). */}
-        {!isV2 ? <AIGCLabel meta={tagline?.meta?.aigc} /> : null}
+        {!isV2 ? (
+          <AIGCLabel
+            meta={tagline?.meta?.aigc}
+            className='profile-review__section-label-aigc'
+          />
+        ) : null}
+        {isV2 ? (
+          <View className='profile-review__section-label-rule' aria-hidden='true' />
+        ) : null}
       </View>
 
       {isLoading ? (
@@ -415,9 +426,11 @@ export default function InsightRevealCard({
 
           {evidence.length > 0 ? (
             <View className={`insight-reveal__evidence ${evidenceMotionClass}`}>
-              {/* AC-15: 20rpx microcopy above the de-tagged pill row */}
-              <Text className='insight-reveal__evidence-caption'>来自你的选择</Text>
               <View className='insight-reveal__evidence-pills'>
+                {/* AC-15: the 20rpx citation label is the row's first member,
+                    not a line above it — it names these pills, so it belongs on
+                    their baseline. */}
+                <Text className='insight-reveal__evidence-caption'>来自你的选择</Text>
                 {evidence.map((item, index) => (
                   <View key={`evidence-${index}`} className='insight-reveal__evidence-pill'>
                     <View className='insight-reveal__evidence-dot' />

@@ -132,7 +132,25 @@ const BANNED_WORDS = [
 
 const BANNED_SENTENCE_PATTERNS = [
   { regex: /你是.{1,30}的人/, label: '"你是...的人"句型' },
-  { regex: /对于.{2,20}来说/g, label: '"对于...来说"出现过多' },
+  { regex: /对于.{2,20}来说/, label: '"对于...来说"出现过多' },
+  // The scaffolds the curated reading used to be built from. They survive
+  // model paraphrasing almost unchanged, so a single template in the reference
+  // copy came back as twelve reports with the same cadence.
+  { regex: /这套方式/, label: '"这套方式/这套方式的代价"' },
+  { regex: /按场合调度/, label: '"按场合调度"' },
+  { regex: /同一个走向/, label: '"和…是同一个走向"' },
+  { regex: /在人群里，你趋向于先/, label: '"在人群里，你趋向于先…"' },
+  { regex: /情绪价值/, label: '"情绪价值"' },
+  { regex: /关系条件/, label: '"关系条件"（元语言）' },
+  // Workshop vocabulary: these describe the draft, not the reader.
+  { regex: /这一拍/, label: '"这一拍"（写作过程说明）' },
+  { regex: /这套机制/, label: '"这套机制"（元语言）' },
+  // The complaint that started the reading rewrite: a quoted line that explains
+  // the person instead of sounding like one. These are the exact strings a
+  // model reproduces after reading the old reference copy.
+  { regex: /我刚才是.{1,6}的/, label: '"我刚才是…的"说明式台词' },
+  { regex: /热起来之后/, label: '"热起来之后"时间副词句' },
+  { regex: /想试的话/, label: '"想试的话…"建议模板' },
 ];
 
 const PATHOLOGIZING_PHRASES = ['你容易', '你倾向于', '你往往', '你总是'];
@@ -172,7 +190,7 @@ const CONCRETE_ACTION_VERBS = [
 
 // ─── Scoring ──────────────────────────────────────────────────────────────────
 
-export type CraftContext = 'analysis' | 'comment' | 'coaching' | 'narrative' | 'lite';
+export type CraftContext = 'analysis' | 'reading' | 'comment' | 'coaching' | 'narrative' | 'lite';
 
 /**
  * Whether rhythm and imagery checks should apply for this context.
@@ -182,6 +200,7 @@ export type CraftContext = 'analysis' | 'comment' | 'coaching' | 'narrative' | '
 function shouldCheckRhythmAndImagery(context: CraftContext): boolean {
   switch (context) {
     case 'analysis':
+    case 'reading':
     case 'narrative':
       return true;
     case 'comment':
@@ -258,10 +277,24 @@ function calculateScore(diag: Omit<CraftDiagnostics, 'craftScore' | 'passes' | '
   }
 
   // Axiom 7: Landing (12.5 pts) — skipped for short text.
-  // Two landing shapes: 'analysis' is an interpretation surface and must land on
-  // a relationship condition; every other context lands on an action step.
+  //
+  // Three landing shapes:
+  // - 'analysis'   — a continuous interpretation must land on a relationship
+  //                  condition (the whole text is the reading).
+  // - 'reading'    — the eight-beat result sheet carries the condition in its
+  //                  fifth beat and a concrete move in its eighth. Judging its
+  //                  tail as "actionable" (what 'analysis' does) fought the
+  //                  prompt, which asks for exactly that move, so the model was
+  //                  retried away from the beat the surface needs. Only the
+  //                  abstract compliment ending is penalised here.
+  // - everything else — lands on an action step.
   if (!skipFormChecks) {
-    if (context === 'analysis') {
+    if (context === 'reading') {
+      if (diag.landingIsAbstractSummary) {
+        score -= 8;
+        issues.push('结尾是抽象保证（相信你/属于你/一定会），换成一个具体动作或一句能说出口的话');
+      }
+    } else if (context === 'analysis') {
       if (diag.landingIsAbstractSummary) {
         score -= 8;
         issues.push('结尾为抽象总结，落点不够利落');
@@ -329,16 +362,11 @@ export function validateCraft(text: string, context: CraftContext = 'analysis'):
 
   // Banned words
   const banned = BANNED_WORDS.filter(w => text.includes(w));
-  // The verdict beat is the ONE place a type statement is allowed: an
-  // interpretation opens by naming the pattern ("你是那种…的人"), then earns it
-  // with four beats of evidence. The pattern ban targets AI slop like
-  // "你是一个善于思考的人" — generic descriptors that assert nothing testable —
-  // so we exempt only a leading verdict sentence, and only in interpretation
-  // contexts. Any occurrence after the first sentence still fails.
-  const patternScanText =
-    context === 'analysis' ? text.replace(/^\s*你是那种[^。]*。/, '') : text;
+  // No exemptions. The old analysis-context carve-out legalised a leading
+  // "你是那种…的人" as "the verdict beat", and the model dutifully opened with
+  // it every time. A type statement is now a type statement everywhere.
   const bannedPatterns = BANNED_SENTENCE_PATTERNS
-    .filter(p => p.regex.test(patternScanText))
+    .filter(p => p.regex.test(text))
     .map(p => p.label);
   const allBanned = [...banned, ...bannedPatterns];
 

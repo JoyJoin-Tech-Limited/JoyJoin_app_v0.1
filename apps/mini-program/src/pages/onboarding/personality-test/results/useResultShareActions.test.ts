@@ -84,6 +84,7 @@ function createDeps(overrides: Partial<ResultShareActionsDeps> = {}): ResultShar
     energyLevel: 4,
     archetypeRank: 1,
     serialNumber: '#10001',
+    topMatches: [],
     deviceTier: { isDegradation: false },
     shareAnimatedClipEnabled: false,
     analytics: {
@@ -469,7 +470,6 @@ describe('useResultShareActions poster sharing', () => {
       passiveSkillTitle: '',
       passiveSkillEffect: '',
       confidenceLabel: undefined,
-      rarityLabel: undefined,
       energyLevel: undefined,
     })
 

@@ -6,11 +6,13 @@ import {
   countResolvedTiers,
   createLadderStateFromClassification,
   deriveTiersFromOccupation,
+  formatVerbatimLabel,
   normalizeLabelForDedup,
   rescopeCorrectionCandidates,
   resolveVisibleLadderRows,
   shouldMergeSegmentAndRole,
   toPersistedClassificationFields,
+  toVerbatimOccupation,
   type LadderTier,
   type LadderValue,
   type ProfessionLadderState,
@@ -288,7 +290,7 @@ describe('professionLadderReducer · classification state + persistence', () => 
     expect(state?.occupation?.label).toBe('前端工程师')
   })
 
-  it('leaves 角色 unresolved when no canonical id AND no niche exists (never uses raw text)', () => {
+  it('falls back to the user\'s own words when no canonical id AND no niche exists', () => {
     const state = createLadderStateFromClassification({
       occupationId: '我是个很特别的自由职业者',
       standardizedOccupationId: null,
@@ -300,9 +302,13 @@ describe('professionLadderReducer · classification state + persistence', () => 
       industryNicheLabel: null,
     })
 
-    expect(state?.occupation).toBeNull()
-    expect(state?.occupationSource).toBeNull()
-    expect(countResolvedTiers(state)).toBe(1)
+    // 2026-12-01 (visual spec §1/§3): 原话 is a legal terminal state — the role
+    // row shows what the user said instead of a 「待补充」 slot. It must still
+    // never masquerade as a canonical occupation.
+    expect(state?.occupation?.label).toBe('我是个很特别的自由职业者')
+    expect(state?.occupationSource).toBe('verbatim')
+    expect(state?.standardizedOccupationId).toBeNull()
+    expect(countResolvedTiers(state)).toBe(2)
   })
 
   it('marks the canonical 角色 row as occupationSource=canonical', () => {
@@ -357,6 +363,87 @@ describe('professionLadderReducer · classification state + persistence', () => 
   })
 })
 
+describe('professionLadderReducer · verbatim 角色行 (visual spec §3)', () => {
+  it('returns null for blank input — an empty quote is not a role', () => {
+    expect(toVerbatimOccupation('   ')).toBeNull()
+    expect(toVerbatimOccupation(null)).toBeNull()
+    expect(toVerbatimOccupation(undefined)).toBeNull()
+  })
+
+  it('strips emoji and collapses whitespace before display', () => {
+    const value = toVerbatimOccupation('做具身智能的 🦾   运动控制')
+    expect(value?.label).toBe('做具身智能的 运动控制')
+  })
+
+  it('truncates at 12 code points and appends one ellipsis', () => {
+    const value = toVerbatimOccupation('一二三四五六七八九十甲乙丙丁')
+    expect(value?.label).toBe('一二三四五六七八九十甲乙…')
+    expect(Array.from(value!.label).length).toBe(13) // 12 + …
+  })
+
+  it('counts code points, not UTF-16 units (no split surrogate pairs)', () => {
+    const value = toVerbatimOccupation('𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷')
+    expect(Array.from(value!.label).filter((char) => char === '…').length).toBe(1)
+    expect(value!.label).not.toContain('\uFFFD')
+  })
+
+  it('verbatim outranks the niche label — a niche is an industry fact, not a role', () => {
+    const state = createLadderStateFromClassification({
+      occupationId: '做具身智能的',
+      standardizedOccupationId: null,
+      industryCategory: 'tech',
+      industryCategoryLabel: '科技互联网',
+      industrySegmentNew: 'ai_ml',
+      industrySegmentLabel: '人工智能',
+      industryNiche: 'ml_engineer',
+      industryNicheLabel: '机器学习工程师',
+    })
+
+    expect(state?.occupation?.label).toBe('做具身智能的')
+    expect(state?.occupationSource).toBe('verbatim')
+    expect(state?.niche?.label).toBe('机器学习工程师') // still shown on 细分
+    expect(state?.standardizedOccupationId).toBeNull()
+  })
+
+  it('keeps the niche fallback only for records with no raw text at all', () => {
+    const state = createLadderStateFromClassification({
+      occupationId: '',
+      standardizedOccupationId: null,
+      industryCategory: 'tech',
+      industryCategoryLabel: '科技互联网',
+      industrySegmentNew: 'ai_ml',
+      industrySegmentLabel: '人工智能',
+      industryNiche: 'ml_engineer',
+      industryNicheLabel: '机器学习工程师',
+    })
+
+    expect(state?.occupationSource).toBe('niche')
+    expect(state?.occupation?.label).toBe('机器学习工程师')
+  })
+
+  it('wraps the display label in quotes without touching the stored text', () => {
+    expect(formatVerbatimLabel('做具身智能的')).toBe('「做具身智能的」')
+    expect(formatVerbatimLabel('  做具身智能的  ')).toBe('「做具身智能的」')
+    expect(formatVerbatimLabel(null)).toBe('')
+  })
+
+  it('promotes a verbatim row to canonical on correction, clearing the raw-id slot', () => {
+    const verbatim = createLadderStateFromClassification({
+      occupationId: '做具身智能的',
+      standardizedOccupationId: null,
+    })!
+
+    const corrected = applyTierCorrection(verbatim, 'occupation', {
+      id: 'robotics_engineer',
+      label: '机器人工程师',
+    })
+
+    expect(corrected.occupationSource).toBe('canonical')
+    expect(corrected.standardizedOccupationId).toBe('robotics_engineer')
+    expect(corrected.occupation?.label).toBe('机器人工程师')
+  })
+})
+
 describe('professionLadderReducer · niche fallback (display vs persistence namespaces)', () => {
   // 并购顾问 case: the taxonomy resolves niche ma_advisory but there is no
   // canonical OCCUPATIONS id — the 角色 row must show 并购顾问, not 待补充.
@@ -371,11 +458,15 @@ describe('professionLadderReducer · niche fallback (display vs persistence name
     industryNicheLabel: '并购顾问',
   }
 
-  it('shows the resolved niche on the 角色 row instead of 待补充', () => {
+  it('keeps the raw words on the 角色 row and never promotes the niche into it', () => {
     const state = createLadderStateFromClassification(maAdvisoryClassification)
 
-    expect(state?.occupation).toEqual({ id: 'ma_advisory', label: '并购顾问' })
-    expect(state?.occupationSource).toBe('niche')
+    // Visual spec §1: the role row shows what the user said. The niche is an
+    // industry fact and stays on the taxonomy rows, never on the role row.
+    expect(state?.occupation).toEqual({ id: '__verbatim__', label: '并购顾问' })
+    expect(state?.occupationSource).toBe('verbatim')
+    expect(state?.niche).toEqual({ id: 'ma_advisory', label: '并购顾问' })
+    expect(state?.segment?.label).toBe('投资银行')
     expect(countResolvedTiers(state)).toBe(3)
   })
 

@@ -22,8 +22,18 @@ import AIGCLabel from '../../../../components/ai-content/AIGCLabel'
 import AIContentReportButton from '../../../../components/ai-content/AIContentReportButton'
 import { useAIGCLabelsEnabled } from '../../../../hooks/useAIGCLabelsEnabled'
 import type { ArchetypeCardVariant } from '../archetypeVariants'
-import { normalizeMatchScore, type TypicalityLabel } from './resultHelpers'
+import {
+  TRAIT_TRACK_SEGMENTS,
+  computeTraitTrackFill,
+  normalizeMatchScore,
+  type TypicalityLabel,
+} from './resultHelpers'
 import { buildReadingSegments } from './readingEmphasis'
+import {
+  READING_BEAT_ORDER,
+  type ReadingBeat,
+  type ReadingSpan,
+} from '@shared/personality/readingBeats'
 import SignalRetestPrompt from './SignalRetestPrompt'
 import GuestEventPreviewSection from '../../../../components/onboarding/GuestEventPreviewSection'
 
@@ -37,9 +47,13 @@ const CARD_GRADIENT_MID = '#fff8ee'
 const DETAIL_SHEET_SLIDE_UP_MS = 350
 
 /**
- * Renders one reading beat with its inline emphasis (frame clause, band word,
- * archetype name). Module scope on purpose: it is pure markup, so the sheet can
- * re-render on scroll without rebuilding the segmenter for every row.
+ * Renders one reading beat with its inline emphasis (frame clause, caution
+ * vocabulary, archetype name, quoted speech). Module scope on purpose: it is
+ * pure markup, so the sheet can re-render on scroll without rebuilding the
+ * segmenter for every row.
+ *
+ * This is the legacy path. It only runs for payloads written before
+ * `reading-v2`; v2 beats arrive already segmented (see renderReadingSpans).
  */
 function renderReadingBeat(beat: string, index: number, frame: boolean) {
   return buildReadingSegments(beat, { frame }).map((segment, segmentIndex) => (
@@ -52,6 +66,26 @@ function renderReadingBeat(beat: string, index: number, frame: boolean) {
       }
     >
       {segment.text}
+    </Text>
+  ))
+}
+
+/**
+ * v2 spans, segmented by whoever wrote the beat. Tone is a semantic decision
+ * made at authoring time, which is why a limitation can no longer be accented:
+ * the server never marks a `caution` beat's spans.
+ */
+function renderReadingSpans(spans: ReadingSpan[], keyPrefix: string) {
+  return spans.map((span, index) => (
+    <Text
+      key={`${keyPrefix}-${index}`}
+      className={
+        span.tone === 'plain'
+          ? 'personality-results__detail-reading-span'
+          : `personality-results__detail-reading-span personality-results__detail-reading-span--${span.tone}`
+      }
+    >
+      {span.text}
     </Text>
   ))
 }
@@ -73,7 +107,6 @@ interface FinalStageProps {
   generationPhase?: string
   energyLevel?: number
   archetypeRank?: number
-  serialNumber?: string
   variants?: ArchetypeCardVariant[]
   selectedVariantIndex?: number
   onGeneratePoster: () => void
@@ -93,6 +126,9 @@ interface FinalStageProps {
   xiaoyueAnalysis?: {
     headline: string
     analysis: string
+    /** v2: six pre-segmented beats. Absent on older payloads. */
+    reading?: { version: string; beats: ReadingBeat[] }
+    readingVersion?: string
     socialRole: string
     bestScene: string
     microAction: string
@@ -189,7 +225,6 @@ export default function FinalStage({
   generationPhase,
   energyLevel,
   archetypeRank,
-  serialNumber,
   variants,
   selectedVariantIndex,
   onGeneratePoster,
@@ -496,10 +531,29 @@ export default function FinalStage({
       raw.match(/[^。！？]+[。！？]?/g)?.map((part) => part.trim()).filter(Boolean) ?? []
     return bySentence.length > 1 ? bySentence : [raw]
   }, [xiaoyueAnalysis])
-  // Honest extent rather than a duration: the server caps the reading at 640
+  // v2 payload: six beats, already segmented by the server. The shape is
+  // trusted only when it matches the contract exactly — a drifted payload (five
+  // or seven paragraphs) falls back to the prose path rather than silently
+  // dropping a paragraph.
+  const structuredBeats = useMemo(() => {
+    const beats = xiaoyueAnalysis?.reading?.beats
+    if (!beats || beats.length !== READING_BEAT_ORDER.length) return null
+    const complete = beats.every(
+      (beat, index) =>
+        beat.key === READING_BEAT_ORDER[index] &&
+        Boolean(beat.text?.trim()) &&
+        Array.isArray(beat.spans) &&
+        beat.spans.length > 0,
+    )
+    return complete ? beats : null
+  }, [xiaoyueAnalysis])
+  const hasReading = structuredBeats !== null || readingBeats.length > 0
+  // Honest extent rather than a duration: the server caps the reading at 760
   // characters, so a minute estimate could only ever print "1 分钟" — false
   // precision. The character count is a fact the reader can verify at a glance.
-  const readingChars = readingBeats.join('').length
+  const readingChars = structuredBeats
+    ? structuredBeats.map((beat) => beat.text).join('').length
+    : readingBeats.join('').length
   // The hero prints these same tags as one dot-joined line; the insight card
   // re-reads them as a label row so the key words are scannable on their own.
   const insightTags = xiaoyueAnalysis?.expressionTags ?? []
@@ -581,11 +635,6 @@ export default function FinalStage({
               >
                 <Text aria-hidden='true'>{typicalityLabel.prefix} </Text>
                 <Text style={{ color: typicalityLabel.accent }} aria-hidden='true'>{typicalityLabel.name}</Text>
-              </Text>
-            ) : null}
-            {typeof visual.rarityPercentage === 'number' ? (
-              <Text className='personality-results__hero-spec personality-results__hero-spec--rarity'>
-                稀有度 {Math.round(visual.rarityPercentage)}%
               </Text>
             ) : null}
             {isRareVariant ? (
@@ -750,10 +799,9 @@ export default function FinalStage({
             </View>
 
             {/* Rank badges */}
-            {(typeof archetypeRank === 'number' && serialNumber) ? (
+            {typeof archetypeRank === 'number' ? (
               <View className='personality-results__pokemon-rank-row'>
-                <Text className='personality-results__pokemon-rank-chip'>氛围编号 #{archetypeRank}</Text>
-                <Text className='personality-results__pokemon-rank-chip personality-results__pokemon-rank-chip--gold'>{serialNumber}</Text>
+                <Text className='personality-results__pokemon-rank-chip'>图鉴编号 #{String(archetypeRank).padStart(2, '0')}</Text>
               </View>
             ) : null}
 
@@ -777,7 +825,7 @@ export default function FinalStage({
             {renderableSkillSet ? (
               <View className='personality-results__pokemon-skill-grid'>
                 <View className='personality-results__pokemon-skill personality-results__pokemon-skill--warm'>
-                  <Text className='personality-results__pokemon-skill-label'>氛围技能</Text>
+                  <Text className='personality-results__pokemon-skill-label'>主动技能</Text>
                   <Text className='personality-results__pokemon-skill-name'>
                     {renderableSkillSet.activeSkill.name}
                   </Text>
@@ -786,7 +834,7 @@ export default function FinalStage({
                   </Text>
                 </View>
                 <View className='personality-results__pokemon-skill personality-results__pokemon-skill--cool'>
-                  <Text className='personality-results__pokemon-skill-label'>氛围天赋</Text>
+                  <Text className='personality-results__pokemon-skill-label'>被动天赋</Text>
                   <Text className='personality-results__pokemon-skill-name'>
                     {renderableSkillSet.passiveSkill.name}
                   </Text>
@@ -799,7 +847,7 @@ export default function FinalStage({
 
             {/* Collectible edition stamp */}
             <View className='personality-results__pokemon-holo-stamp'>
-              <Text className='personality-results__pokemon-holo-stamp-text'>限量氛围版</Text>
+              <Text className='personality-results__pokemon-holo-stamp-text'>全息卡面</Text>
             </View>
 
             <View className='personality-results__pokemon-actions'>
@@ -970,43 +1018,54 @@ export default function FinalStage({
               <View className='personality-results__detail-cover-head'>
                 <Text className='personality-results__detail-eyebrow'>气场精读</Text>
                 <Text className='personality-results__detail-title'>{displayArchetypeName}</Text>
-                {/* The grid shows six numbers and no unit; without this the
-                    reader has to guess what 59 means (2026-12-01 review). */}
-                <Text className='personality-results__detail-cover-scale'>最强项带圆点 · 满分 100</Text>
+                {/* Unit only. The rule text ("strongest is dotted") was
+                    explaining the chart to the reader instead of letting the
+                    chart talk: the peak now carries its own weight through ink
+                    and bar density (2026-12-01 second craft pass). */}
+                <Text className='personality-results__detail-cover-scale'>满分 100</Text>
               </View>
               {traitEntries.length > 0 && (
                 <View className='personality-results__detail-cover-traits'>
                   {traitEntries.map((trait) => {
                     const isTop = topTraitKeys.has(trait.key)
+                    // Ten steps per track, one step per 10 points. The boundary
+                    // step fills fractionally so the bar always agrees with the
+                    // numeral (39 must not read as 30) — the math lives in
+                    // computeTraitTrackFill so it is tested at the edges.
+                    const { filledSteps, boundaryPercent } = computeTraitTrackFill(trait.value)
                     return (
                       <View
                         key={trait.key}
                         className='personality-results__detail-cover-trait'
+                        aria-label={`${trait.label} ${trait.value} 分${isTop ? '，最强项' : ''}`}
                       >
                         <View className='personality-results__detail-cover-trait-head'>
-                          <View className='personality-results__detail-cover-trait-label-wrap'>
-                            {/* The gutter is reserved on every cell so the
-                                strongest row never shifts its label left edge;
-                                the dot itself is the single "strongest" mark. */}
-                            <View
-                              className='personality-results__detail-cover-trait-dot'
-                              style={{ background: isTop ? deepAccent : 'transparent' }}
-                              aria-hidden='true'
-                            />
-                            <Text className='personality-results__detail-cover-trait-label'>{trait.label}</Text>
-                          </View>
-                          <Text className='personality-results__detail-cover-trait-value'>
+                          <Text className='personality-results__detail-cover-trait-label'>{trait.label}</Text>
+                          <Text
+                            className='personality-results__detail-cover-trait-value'
+                            style={isTop ? { color: deepAccent } : undefined}
+                          >
                             {trait.value}
                           </Text>
                         </View>
                         <View className='personality-results__detail-cover-trait-track'>
-                          <View
-                            className='personality-results__detail-cover-trait-fill'
-                            style={{
-                              width: `${trait.value}%`,
-                              background: visual.accent,
-                            }}
-                          />
+                          {Array.from({ length: TRAIT_TRACK_SEGMENTS }, (_, step) => (
+                            <View
+                              key={step}
+                              className='personality-results__detail-cover-trait-segment'
+                            >
+                              <View
+                                className='personality-results__detail-cover-trait-segment-fill'
+                                style={{
+                                  width: `${step < filledSteps ? 100 : step === filledSteps ? boundaryPercent : 0}%`,
+                                  // The peak's bar is the same deep ink as its
+                                  // numeral: the "strongest" mark is the data
+                                  // itself, not a decoration beside it.
+                                  background: isTop ? deepAccent : visual.accent,
+                                }}
+                              />
+                            </View>
+                          ))}
                         </View>
                       </View>
                     )
@@ -1037,7 +1096,7 @@ export default function FinalStage({
                       scrolls. The avatar signs the piece as a 56rpx masthead,
                       which buys ~35% more measure per line than the old
                       200rpx left column. ── */}
-                  {readingBeats.length > 0 && (
+                  {hasReading && (
                     <View
                       className={`personality-results__detail-reading ${detailDeferEntrance ? 'personality-results__detail-reading--deferred' : ''}`}
                     >
@@ -1058,43 +1117,71 @@ export default function FinalStage({
                         />
                       </View>
 
-                      <Text className='personality-results__detail-reading-lead'>
-                        {renderReadingBeat(readingBeats[0], 0, false)}
-                      </Text>
-                      {readingBeats.length >= 3 ? (
+                      {structuredBeats ? (
                         <>
+                          <Text className='personality-results__detail-reading-lead'>
+                            {renderReadingSpans(structuredBeats[0].spans, 'reading-lead')}
+                          </Text>
                           <View className='personality-results__detail-reading-points-head'>
                             <Text className='personality-results__detail-reading-points-label'>精读要点</Text>
                           </View>
                           <View className='personality-results__detail-reading-points'>
-                            {readingBeats.slice(1).map((beat, index) => (
+                            {structuredBeats.slice(1).map((beat) => (
                               <View
-                                key={`reading-beat-${index}`}
+                                key={`reading-beat-${beat.key}`}
                                 className='personality-results__detail-reading-point'
                               >
                                 <Text className='personality-results__detail-reading-point-index'>
-                                  {String(index + 1).padStart(2, '0')}
+                                  {beat.label}
                                 </Text>
                                 <Text className='personality-results__detail-reading-point-text'>
-                                  {renderReadingBeat(beat, index + 1, true)}
+                                  {renderReadingSpans(beat.spans, `reading-${beat.key}`)}
                                 </Text>
                               </View>
                             ))}
                           </View>
                         </>
                       ) : (
-                        readingBeats.slice(1).map((beat, index) => (
-                          <Text
-                            key={`reading-beat-${index}`}
-                            className='personality-results__detail-reading-beat'
-                          >
-                            {renderReadingBeat(beat, index + 1, true)}
+                        <>
+                          <Text className='personality-results__detail-reading-lead'>
+                            {renderReadingBeat(readingBeats[0], 0, false)}
                           </Text>
-                        ))
+                          {readingBeats.length >= 3 ? (
+                            <>
+                              <View className='personality-results__detail-reading-points-head'>
+                                <Text className='personality-results__detail-reading-points-label'>精读要点</Text>
+                              </View>
+                              <View className='personality-results__detail-reading-points'>
+                                {readingBeats.slice(1).map((beat, index) => (
+                                  <View
+                                    key={`reading-beat-${index}`}
+                                    className='personality-results__detail-reading-point'
+                                  >
+                                    <Text className='personality-results__detail-reading-point-index'>
+                                      {String(index + 1).padStart(2, '0')}
+                                    </Text>
+                                    <Text className='personality-results__detail-reading-point-text'>
+                                      {renderReadingBeat(beat, index + 1, true)}
+                                    </Text>
+                                  </View>
+                                ))}
+                              </View>
+                            </>
+                          ) : (
+                            readingBeats.slice(1).map((beat, index) => (
+                              <Text
+                                key={`reading-beat-${index}`}
+                                className='personality-results__detail-reading-beat'
+                              >
+                                {renderReadingBeat(beat, index + 1, true)}
+                              </Text>
+                            ))
+                          )}
+                        </>
                       )}
                     </View>
                   )}
-                  {readingBeats.length === 0 && (
+                  {!hasReading && (
                     <Text className='personality-results__detail-reading-empty'>
                       {isLoadingAnalysis
                         ? '悦仔正在整理你的这份解读…'
@@ -1228,7 +1315,7 @@ export default function FinalStage({
                 last section (which read as a dead zone). */}
             <View className='personality-results__detail-footer'>
               <View className='personality-results__detail-footer-meta'>
-                {aigcLabelsEnabled && (readingBeats.length > 0 || Boolean(pullQuote)) && shouldShowAIGCLabel(xiaoyueAnalysis?.meta?.aigc) && (
+                {aigcLabelsEnabled && (hasReading || Boolean(pullQuote)) && shouldShowAIGCLabel(xiaoyueAnalysis?.meta?.aigc) && (
                   <AIContentReportButton
                     variant='text'
                     className='personality-results__detail-footer-report'

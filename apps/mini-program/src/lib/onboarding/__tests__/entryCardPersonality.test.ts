@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildEntryCardPersonalityLine } from '../entryCardPersonality'
+import { buildEntryCardPersonalityLine, splitPersonalityLine } from '../entryCardPersonality'
 
 describe('buildEntryCardPersonalityLine', () => {
   it('keeps the two most distinctive traits and uses the matching end label', () => {
@@ -71,5 +71,28 @@ describe('buildEntryCardPersonalityLine', () => {
         P: 50,
       }),
     ).toBe('相处方式：热情亲近 · 传统务实')
+  })
+})
+
+describe('splitPersonalityLine', () => {
+  it('splits the rendered sentence into the label track key and value', () => {
+    expect(splitPersonalityLine('相处方式：热情亲近 · 传统务实')).toEqual({
+      label: '相处方式',
+      value: '热情亲近 · 传统务实',
+    })
+  })
+
+  it('returns null for an empty line so no empty row is rendered', () => {
+    expect(splitPersonalityLine(null)).toBeNull()
+    expect(splitPersonalityLine(undefined)).toBeNull()
+    expect(splitPersonalityLine('   ')).toBeNull()
+  })
+
+  it('falls back to the whole line as the value if the prefix ever leaves', () => {
+    // The builder owns the copy; a future rewording must not print the key twice.
+    expect(splitPersonalityLine('热情亲近 · 传统务实')).toEqual({
+      label: '相处方式',
+      value: '热情亲近 · 传统务实',
+    })
   })
 })

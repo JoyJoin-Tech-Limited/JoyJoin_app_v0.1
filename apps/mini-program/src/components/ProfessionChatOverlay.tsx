@@ -53,6 +53,7 @@ import {
   applyTierCorrection,
   countResolvedTiers,
   createLadderStateFromClassification,
+  formatVerbatimLabel,
   rescopeCorrectionCandidates,
   resolveVisibleLadderRows,
   toPersistedClassificationFields,
@@ -138,6 +139,18 @@ export interface ProfessionChatOverlayProps {
   onSkip: () => void
 }
 
+/**
+ * Pre-reveal disambiguation payload. The server only ships this when it heard
+ * an occupation-ish word (domain or function) — a bare company name never
+ * produces an ask. Presence means: render the bubble and do NOT reveal yet.
+ * See `docs/design/profession-persona-visual-spec-20261201.md` §4.
+ */
+interface ProfessionAskPayload {
+  question: string
+  candidates: Array<{ id: string; label: string }>
+  allowSkip: true
+}
+
 interface UnderstandProfessionResponse {
   reaction: string
   reactionHint: string
@@ -157,6 +170,11 @@ interface UnderstandProfessionResponse {
   meta?: AIResponseMeta
   /** Optional while the backend contract lands in parallel — absent → 「待补充」 only. */
   correctionCandidates?: ProfessionCorrectionCandidates
+  /**
+   * Pre-reveal 三选一. Present → ask first, reveal after. The server suppresses
+   * its LLM `reactionHint` whenever this is sent, so one turn never asks twice.
+   */
+  ask?: ProfessionAskPayload
   archetypeContext?: {
     primaryArchetype: string | null
     traits: string[]
@@ -226,6 +244,12 @@ export default function ProfessionChatOverlay({
   const [ladderState, setLadderState] = useState<ProfessionLadderState | null>(null)
   const [openTier, setOpenTier] = useState<LadderTier | null>(null)
   const [correctionCandidates, setCorrectionCandidates] = useState<ProfessionCorrectionCandidates | null>(null)
+  // Pre-reveal 三选一. Non-null means the card is deliberately NOT rendered yet
+  // (visual spec §4.1: never assert first, ask later).
+  const [askData, setAskData] = useState<ProfessionAskPayload | null>(null)
+  // §7-① — which verbatim text is expanded for full reading. Keyed by the text
+  // itself so a new classification starts collapsed with no extra reset path.
+  const [verbatimExpandedFor, setVerbatimExpandedFor] = useState<string | null>(null)
   const [aigcMeta, setAigcMeta] = useState<AIGCMeta | undefined>(undefined)
   // Read-only tag section source — displayTags + server archetype traits ride
   // the classify response; kept out of `classificationData` so they never leak
@@ -334,6 +358,7 @@ export default function ProfessionChatOverlay({
       setLadderState(null)
       setOpenTier(null)
       setCorrectionCandidates(null)
+      setAskData(null)
       setAigcMeta(undefined)
       setTraitTagData(null)
       setLadderScrollTarget('')
@@ -578,6 +603,7 @@ export default function ProfessionChatOverlay({
         // Deterministic local path carries no server meta → no AIGC label (AC-12)
         setAigcMeta(undefined)
         setCorrectionCandidates(null)
+        setAskData(null)
         setTraitTagData(null)
         setPillSweepActive(localLadder !== null)
         setShowRevealCard(localLadder !== null)
@@ -646,6 +672,7 @@ export default function ProfessionChatOverlay({
           setShowRevealCard(false)
           setClassificationData(null)
           setCorrectionCandidates(null)
+          setAskData(null)
           setAigcMeta(undefined)
           setTraitTagData(null)
           setPillSweepActive(false)
@@ -699,9 +726,18 @@ export default function ProfessionChatOverlay({
         })
         // Render on row data, not tag count (§6.7 / AC-14)
         setPillSweepActive(nextLadder !== null)
-        setShowRevealCard(nextLadder !== null)
+        // Ask-first disclosure (visual spec §4.1): when the server can name the
+        // candidates, the result card must not mount before the user answers —
+        // "assert first, ask later" reads as probing, not confirming.
+        const ask = data.ask && nextLadder ? data.ask : null
+        setAskData(ask)
+        setShowRevealCard(nextLadder !== null && !ask)
         if (nextLadder) {
-          haptics('success')
+          if (ask) {
+            analytics.interaction('profession_ask_shown', { candidateCount: ask.candidates.length })
+          } else {
+            haptics('success')
+          }
           analytics.interaction('profession_chat_classification_success', {
             tierCount: countResolvedTiers(nextLadder),
             confidence: data.confidence,
@@ -741,6 +777,7 @@ export default function ProfessionChatOverlay({
       setLadderState(null)
       setOpenTier(null)
       setCorrectionCandidates(null)
+      setAskData(null)
       setAigcMeta(undefined)
       setTraitTagData(null)
       setPillSweepActive(false)
@@ -875,6 +912,55 @@ export default function ProfessionChatOverlay({
     setShowMaxSendHint(false)
     handleSkip()
   }, [handleSkip])
+
+  /**
+   * 追问三选一 — answers land through the SAME reducer path as the post-hoc
+   * tray (`applyTierCorrection('occupation', …)`), so what the user picks is
+   * exactly what persists (AC-13). Then, and only then, the card reveals.
+   */
+  const handleAskSelect = useCallback((choice: LadderValue, rank: number) => {
+    if (!ladderState) return
+    const next = applyTierCorrection(ladderState, 'occupation', choice)
+    if (next === ladderState) return
+    correctedTiersRef.current.add('occupation')
+    setLadderState(next)
+    setClassificationData((current) => {
+      if (!current) return current
+      return { ...current, ...toPersistedClassificationFields(next) }
+    })
+    setCorrectionCandidates((current) => rescopeCorrectionCandidates(current, 'occupation', choice))
+    setAskData(null)
+    setPillSweepActive(true)
+    setShowRevealCard(true)
+    haptics('success')
+    analytics.interaction('profession_ask_selected', {
+      occupationId: choice.id,
+      rank,
+    })
+  }, [ladderState, analytics])
+
+  /** 「都不是」— keep the user's own words as the role row, stop guessing. */
+  const handleAskSkip = useCallback(() => {
+    const hadVerbatim = ladderState?.occupationSource === 'verbatim'
+    setAskData(null)
+    setPillSweepActive(true)
+    setShowRevealCard(true)
+    haptics('light')
+    analytics.interaction('profession_ask_skipped', { hadVerbatim })
+    if (hadVerbatim) analytics.interaction('profession_verbatim_shown', { tier: 'occupation' })
+  }, [ladderState, analytics])
+
+  /**
+   * 「不想说」— a preference, not missing data. Nothing is persisted as a
+   * profession; the overlay closes through the existing skip path. (The
+   * `user_declined` marker is reserved for the edit-profile surface, where an
+   * empty profession block can be re-opened on demand.)
+   */
+  const handleAskDecline = useCallback(() => {
+    setAskData(null)
+    analytics.interaction('profession_declined', {})
+    handleSkip()
+  }, [analytics, handleSkip])
 
   /** Open / collapse the inline correction tray for one row (§6.3 — one row at a time). */
   const handleOpenCorrection = useCallback((tier: LadderTier) => {
@@ -1078,6 +1164,41 @@ export default function ProfessionChatOverlay({
               thinkingLabel={thinkingLabel}
             />
           )}
+          {/*
+            追问气泡 — chips live INSIDE the bubble (the assistant is offering
+            options), never below it (that position reads as a system toolbar).
+            「都不是」 is a text button, not a fourth chip: once it becomes a
+            chip, the "three candidates" promise is broken.
+          */}
+          {askData && !showRevealCard && (
+            <View
+              className='profession-overlay__ask-bubble'
+              role='group'
+              aria-label={askData.question}
+            >
+              <Text className='profession-overlay__ask-question'>{askData.question}</Text>
+              <View className='profession-overlay__ask-chips'>
+                {askData.candidates.map((candidate, index) => (
+                  <Chip
+                    key={candidate.id}
+                    label={candidate.label}
+                    compact
+                    className='profession-overlay__ask-chip'
+                    ariaLabel={`是${candidate.label}`}
+                    onClick={() => handleAskSelect(candidate, index)}
+                  />
+                ))}
+              </View>
+              <View className='profession-overlay__ask-actions'>
+                <Text className='profession-overlay__ask-skip' onClick={handleAskSkip}>
+                  都不是 ›
+                </Text>
+                <Text className='profession-overlay__ask-decline' onClick={handleAskDecline}>
+                  不想说
+                </Text>
+              </View>
+            </View>
+          )}
           {showRevealCard && ladderState && (
             <View
               className={[
@@ -1111,6 +1232,19 @@ export default function ProfessionChatOverlay({
                   const candidates = correctionCandidates?.[row.tier] ?? []
                   const isOpen = openTier === row.tier
                   const hasCandidates = candidates.length > 0
+                  // 原话态 — the user's own words, quoted and demoted. Never a
+                  // role assertion; the industry labels stay on the row above.
+                  const isVerbatimRole = row.tier === 'occupation'
+                    && ladderState.occupationSource === 'verbatim'
+                  // §7-① — the 12-char truncation must have an exit, or the
+                  // truncation itself becomes the lie. Keyed by the text (not a
+                  // boolean) so a new classification starts collapsed without
+                  // needing a reset in every path.
+                  const verbatimFullText = isVerbatimRole
+                    ? (classificationData?.occupationId?.trim() || row.value?.label || '')
+                    : ''
+                  const isVerbatimExpanded = Boolean(verbatimFullText)
+                    && verbatimExpandedFor === verbatimFullText
                   return (
                     <View
                       key={row.tier}
@@ -1125,19 +1259,30 @@ export default function ProfessionChatOverlay({
                         {row.value ? (
                           <View className='profession-overlay__ladder-pill-wrap'>
                             <Chip
-                              label={row.value.label}
+                              label={isVerbatimRole ? formatVerbatimLabel(row.value.label) : row.value.label}
                               compact
                               ariaLabel={
-                                hasCandidates
-                                  ? `更换${row.label}：${row.value.label}`
-                                  : `${row.label}：${row.value.label}`
+                                isVerbatimRole && verbatimFullText
+                                  ? '查看你说的完整内容'
+                                  : hasCandidates
+                                    ? `更换${row.label}：${row.value.label}`
+                                    : `${row.label}：${row.value.label}`
                               }
                               className={[
                                 'profession-overlay__ladder-pill',
+                                isVerbatimRole ? 'profession-overlay__ladder-pill--verbatim' : '',
                                 pillSweepActive ? 'profession-overlay__ladder-pill--sweep' : '',
                                 hasCandidates ? '' : 'profession-overlay__ladder-pill--static',
                               ].filter(Boolean).join(' ')}
-                              onClick={hasCandidates ? () => handleOpenCorrection(row.tier) : undefined}
+                              onClick={
+                                isVerbatimRole && verbatimFullText
+                                  ? () => setVerbatimExpandedFor((current) => (
+                                    current === verbatimFullText ? null : verbatimFullText
+                                  ))
+                                  : hasCandidates
+                                    ? () => handleOpenCorrection(row.tier)
+                                    : undefined
+                              }
                             />
                           </View>
                         ) : (
@@ -1172,6 +1317,13 @@ export default function ProfessionChatOverlay({
                           <Text className='profession-overlay__ladder-change-text'>{LADDER_CHANGE_COPY}</Text>
                         </View>
                       </View>
+                      {isVerbatimExpanded && (
+                        <View className='profession-overlay__ladder-verbatim-full' aria-live='polite'>
+                          <Text className='profession-overlay__ladder-verbatim-full-text'>
+                            {verbatimFullText}
+                          </Text>
+                        </View>
+                      )}
                       {correctionAck?.tier === row.tier && (
                         <View className='profession-overlay__ladder-ack-block' aria-live='polite'>
                           <Text className='profession-overlay__ladder-ack'>{LADDER_ACK_COPY}</Text>

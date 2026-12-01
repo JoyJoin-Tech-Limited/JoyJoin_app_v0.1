@@ -57,8 +57,14 @@ function waitFor(ms: number): Promise<void> {
 
 // Wizard step exit animation duration (kept in sync with the step-exit
 // keyframes in index.scss). The outgoing card plays this, then the incoming
-// card mounts with the existing step-fade-in entry.
-const STEP_EXIT_MS = 140
+// card mounts with the step-fade-in entry (0.34s in index.scss).
+//
+// 140ms/12rpx read as a hard cut on device: the card was gone before the eye
+// could register movement, so the swap looked like the finished card had
+// already been packed away. The tuck now travels 40rpx with a 0.96 scale over
+// 220ms — the shortest exit that still reads as "this card went into the box"
+// while staying under the ~250ms responsive ceiling.
+const STEP_EXIT_MS = 220
 // Branded completion beat: how long the CTA holds its 已保存 state (with the
 // coach bubble speaking the submit-success voice line) before navigating —
 // mirrors profile-review's isCelebrating precedent.
@@ -255,10 +261,14 @@ export default function EssentialDataPage() {
   // profession hint persists until the field is re-opened or accepted.
   const [professionHint, setProfessionHint] = useState('')
   const [professionClassification, setProfessionClassification] = useState<ProfessionClassificationData | null>(null)
-  // Direction-aware step swap: the outgoing card plays a 140ms exit (forward
-  // slides up, back slides down) before the new card mounts.
+  // Direction-aware step swap: the outgoing card plays a 220ms exit (forward
+  // tucks up, back drops down) before the new card mounts.
   const [isStepExiting, setIsStepExiting] = useState(false)
   const [stepDirection, setStepDirection] = useState<'forward' | 'back'>('forward')
+  // First paint keeps the 0.08s mascot→card stagger; every later swap must
+  // enter immediately, otherwise the delay adds dead air between the outgoing
+  // card leaving and the new one arriving (reads as a dropped frame).
+  const [hasSwappedStep, setHasSwappedStep] = useState(false)
   const stepExitTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   // Loading-shell continuity bridge: hold the shell through a short exit
   // fade once auth resolves so the swap to content never flashes bare bg.
@@ -455,9 +465,9 @@ export default function EssentialDataPage() {
     }
   }, [currentStep, displayName, gender, birthYear, lifeStage, currentCity, intent.length])
 
-  // Direction-aware wizard step swap: the outgoing card plays a 140ms exit
-  // (forward slides up, back slides down), then the new card mounts with the
-  // existing step-fade-in entry. Reduced motion swaps instantly.
+  // Direction-aware wizard step swap: the outgoing card plays a 220ms exit
+  // (forward tucks up, back drops down), then the new card mounts with the
+  // step-fade-in entry. Reduced motion swaps instantly.
   const advanceStep = useCallback((direction: 'forward' | 'back') => {
     if (shouldReduceMotion) {
       setCurrentStep((s) => (direction === 'forward' ? s + 1 : s - 1))
@@ -467,6 +477,7 @@ export default function EssentialDataPage() {
       clearTimeout(stepExitTimerRef.current)
     }
     setStepDirection(direction)
+    setHasSwappedStep(true)
     setIsStepExiting(true)
     stepExitTimerRef.current = setTimeout(() => {
       setCurrentStep((s) => (direction === 'forward' ? s + 1 : s - 1))
@@ -485,7 +496,7 @@ export default function EssentialDataPage() {
     }
   }, [currentStep, analytics, stepConfig.id, isStepValid, isStepExiting, advanceStep])
 
-  // Multi-step jump (content-violation recovery): reuses the same 140ms
+  // Multi-step jump (content-violation recovery): reuses the same 220ms
   // direction-aware exit as advanceStep so error recovery never reads as an
   // abrupt teleport. Direction derives from the target's position.
   const jumpToStep = useCallback((target: number) => {
@@ -499,6 +510,7 @@ export default function EssentialDataPage() {
       clearTimeout(stepExitTimerRef.current)
     }
     setStepDirection(direction)
+    setHasSwappedStep(true)
     setIsStepExiting(true)
     stepExitTimerRef.current = setTimeout(() => {
       setCurrentStep(target)
@@ -829,6 +841,14 @@ export default function EssentialDataPage() {
       ? ' essential-data__card--exit-forward'
       : ' essential-data__card--exit-back'
     : ''
+  const stepMotionClass = `${hasSwappedStep ? ' essential-data__card--swap' : ''}${stepExitClass}`
+  // Field-level positive state. Gated on the user actually editing — a WeChat
+  // prefill must never render as "this is my choice" before they touch it.
+  const displayNameFieldClass = contentViolations.displayName
+    ? ' essential-data__input--error'
+    : displayName.trim() !== '' && !namePrefilledFromWeChat
+      ? ' essential-data__input--filled'
+      : ''
 
   return (
     <View className={pageClass}>
@@ -863,21 +883,27 @@ export default function EssentialDataPage() {
               }
               pose={stepConfig.mascotPose}
               horizontal
-              showGlow
+              // No pulse on the form steps: in this codebase the pulse ring
+              // already means "working" (--loading runs the same animation at
+              // 1.2s). A mascot pulsing forever on a form reads as busy, and
+              // busy read 2 seconds at a time stops being read at all.
+              showGlow={currentStep !== 0}
               avatarSize={currentStep === 1 ? MASCOT_SIZE.sm : ONBOARDING_MASCOT_SIZE}
             />
           </View>
 
           {/* Step 1: Display name */}
           {currentStep === 0 && (
-            <Card className={`essential-data__card essential-data__stage essential-data__stage--2${stepExitClass}`}>
+            <Card className={`essential-data__card essential-data__stage essential-data__stage--2${stepMotionClass}`}>
               <View className='essential-data__field' id='field-displayName'>
                 <Text className='essential-data__label'>
                   昵称<Text className='essential-data__required'>*</Text>
                 </Text>
                 <Input
-                  className={`essential-data__input ${contentViolations.displayName ? 'essential-data__input--error' : ''}`}
+                  className={`essential-data__input${displayNameFieldClass}`}
                   placeholder='大家在活动里会怎么称呼你'
+                  placeholderClass='essential-data__input-placeholder'
+                  aria-label='昵称，必填'
                   type='nickname'
                   confirm-type='done'
                   value={displayName}
@@ -897,7 +923,7 @@ export default function EssentialDataPage() {
                 {namePrefilledFromWeChat && (
                   <Text className='essential-data__hint essential-data__hint--prefill'>已带入你的微信昵称，可以改</Text>
                 )}
-                <Text className='essential-data__hint'>1-20 个字符，会显示在活动和排桌资料里。</Text>
+                <Text className='essential-data__hint'>1–20 个字符</Text>
                 <ContentBlockedError
                   message={contentViolations.displayName || ''}
                   visible={!!contentViolations.displayName}
@@ -914,7 +940,7 @@ export default function EssentialDataPage() {
 
           {/* Step 1: Intent */}
           {currentStep === 1 && (
-            <Card className={`essential-data__card essential-data__stage essential-data__stage--2${stepExitClass}`}>
+            <Card className={`essential-data__card essential-data__stage essential-data__stage--2${stepMotionClass}`}>
               <View className='essential-data__field'>
                 <Text className='essential-data__label'>这次更想收获什么</Text>
                 {intentGrid}
@@ -925,7 +951,7 @@ export default function EssentialDataPage() {
 
           {/* Step 2: About you — gender + birth year + life stage */}
           {currentStep === 2 && (
-            <Card className={`essential-data__card essential-data__stage essential-data__stage--2${stepExitClass}`}>
+            <Card className={`essential-data__card essential-data__stage essential-data__stage--2${stepMotionClass}`}>
               <View className='essential-data__field'>
                 <Text className='essential-data__label'>
                   性别<Text className='essential-data__required'>*</Text>
@@ -951,7 +977,7 @@ export default function EssentialDataPage() {
 
               <View className='essential-data__field'>
                 <Text className='essential-data__label'>
-                  出生年份<Text className='essential-data__picker-badge'>必填</Text>
+                  出生年份<Text className='essential-data__required'>*</Text>
                 </Text>
                 <Picker
                   mode='selector'
@@ -1023,7 +1049,7 @@ export default function EssentialDataPage() {
 
           {/* Step 3: Education + Occupation + Relationship */}
           {currentStep === 3 && (
-            <Card className={`essential-data__card essential-data__stage essential-data__stage--2${stepExitClass}`}>
+            <Card className={`essential-data__card essential-data__stage essential-data__stage--2${stepMotionClass}`}>
               <View className='essential-data__field'>
                 <Text className='essential-data__label'>学历</Text>
                 <View className='essential-data__choice-row essential-data__choice-row--wrap'>
@@ -1137,7 +1163,7 @@ export default function EssentialDataPage() {
 
           {/* Step 4: Location */}
           {currentStep === 4 && (
-            <Card className={`essential-data__card essential-data__stage essential-data__stage--2${stepExitClass}`}>
+            <Card className={`essential-data__card essential-data__stage essential-data__stage--2${stepMotionClass}`}>
               <View className='essential-data__field'>
                 <Text className='essential-data__label'>
                   现居城市<Text className='essential-data__required'>*</Text>

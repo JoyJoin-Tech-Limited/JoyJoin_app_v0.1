@@ -35,55 +35,57 @@ const LEFT_EDGE = 72
 const RIGHT_EDGE = CARD_RIGHT - 72
 const CONTENT_WIDTH = RIGHT_EDGE - LEFT_EDGE
 
-// ── Layout rhythm (2026-10-14 redesign — mirrors the in-app reveal card
-//    vertical rhythm: chrome → hero → rank → energy → skills → stamp →
-//    friend CTA band → footer. All values on the 4px grid; interior bottom
-//    padding ≈ 60px vs 52px top — bottom reads slightly airier by design.) ──
+// ── Layout rhythm (2026-12-01 gamified card v2 — chrome → identity →
+//    stat HUD → compatibility strip → skill loadout → edition rule →
+//    friend CTA band → footer. All values on the 4px grid; missing zones
+//    collapse sequentially rather than leaving empty slots.) ──
 const CHROME_Y = 80
 const CHROME_HEIGHT = 44
 
-const PORTRAIT_X = 104
-const PORTRAIT_Y = 180
+const PORTRAIT_X = 88
+const PORTRAIT_Y = 164
 const PORTRAIT_SIZE = 300
 
-const HERO_TEXT_X = 472
-const HERO_EYEBROW_Y = 204
-const HERO_NAME_Y = 232
+const HERO_TEXT_X = 432
+const HERO_EYEBROW_Y = 188
+const HERO_NAME_Y = 216
 const HERO_NAME_SIZE = 64
-const HERO_TAGLINE_Y = 324
+const HERO_TAGLINE_Y = 300
 const HERO_TAGLINE_LINE_HEIGHT = 44
-const HERO_RARITY_Y = 420
+const HERO_CLASS_Y = 396
 
-const RANK_STRIP_Y = 540
-const RANK_STRIP_HEIGHT = 44
+const STAT_HUD_Y = 484
+const STAT_HUD_HEIGHT = 132
+const STAT_HUD_RADIUS = 28
+const STAT_HUD_GAP = 32
 
-const ENERGY_LABEL_Y = 640
-const ENERGY_TRACK_Y = 684
-const ENERGY_TRACK_HEIGHT = 20
-const ENERGY_HINT_Y = 718
+const COMPAT_STRIP_Y = 648
+const COMPAT_STRIP_HEIGHT = 64
+const COMPAT_STRIP_GAP = 32
 
-const SKILL_Y = 780
-const SKILL_CARD_HEIGHT = 204
+const SKILL_Y = 744
+const SKILL_CARD_HEIGHT = 252
 const SKILL_CARD_RADIUS = 28
 const SKILL_CARD_GAP = 16
+const SKILL_CARD_GAP_AFTER = 28
 
-const STAMP_Y = 1036
-const STAMP_HEIGHT = 48
+const EDITION_RULE_Y = 1024
+const EDITION_RULE_HEIGHT = 48
+const EDITION_RULE_GAP = 36
 
-const CTA_BAND_Y = 1136
-const CTA_BAND_HEIGHT = 216
+const CTA_BAND_Y = 1108
+const CTA_BAND_HEIGHT = 232
 const CTA_BAND_RADIUS = 28
 const CTA_QR_CHIP_SIZE = 168
 const CTA_QR_INSET = 14
 
-const FOOTER_DIVIDER_Y = 1374
+const FOOTER_DIVIDER_Y = 1372
 const FOOTER_SHARELINE_Y = 1404
 const FOOTER_LOCKUP_Y = 1448
 
 // ── Inline color tokens (to promote to CANVAS_PALETTE when convenient) ─
 const COLOR_ENERGY_AMBER = '#fbbf24'
-const COLOR_ENERGY_ORANGE = '#f97316'
-const COLOR_ENERGY_RED = '#ef4444'
+const COLOR_ENERGY_DEEP = '#d97706'
 const COLOR_RANK_LEFT_BG = 'rgba(255, 255, 255, 0.92)'
 const COLOR_RANK_LEFT_BORDER = 'rgba(139, 92, 246, 0.15)'
 const COLOR_RANK_RIGHT_BG = 'rgba(255, 248, 214, 0.94)'
@@ -110,14 +112,20 @@ export interface PersonalitySharePosterInput {
   preResolvedImagePath?: string
   /** Dark typicality chip text (e.g. 典型夸夸仓鼠) — the in-app card's top badge. */
   confidenceLabel?: string
-  rarityLabel?: string
+  /** Elemental attribute (e.g. 连接), already stripped of its emoji prefix. */
+  attributeLabel?: string
+  /** Collectible class title (e.g. 人脉架构师). */
+  cardTitle?: string
   activeSkillTitle: string
   activeSkillEffect: string
+  activeSkillCost?: number
   passiveSkillTitle: string
   passiveSkillEffect: string
+  passiveSkillCost?: number
   energyLevel?: number
   archetypeRank?: number
-  serialNumber?: string
+  /** Compatibility strip from the assessment's top archetype matches. */
+  compatibleMatches?: Array<{ name: string; score: number }>
   /**
    * Local temp path of the referral-attributed mini-program code (server
    * route POST /api/personality/share-qrcode). When absent, the CTA band
@@ -386,22 +394,6 @@ function drawMeasuredTextBlock(
 }
 
 /**
- * Draw the collectible edition stamp — full content width, mirroring the
- * in-app card's gold holo bar (限量氛围版).
- */
-function drawHolographicStamp(ctx: Taro.CanvasContext, barY = STAMP_Y): void {
-  ctx.save()
-  const barX = LEFT_EDGE
-  const barWidth = CONTENT_WIDTH
-  const goldGrad = createMetallicGold(ctx, barX, barY, barX + barWidth, barY)
-  fillRoundedRect(ctx, barX, barY, barWidth, STAMP_HEIGHT, STAMP_HEIGHT / 2, goldGrad)
-  // Inset highlight line — fakes the engraved edge of a foil press stamp.
-  strokeRoundedRect(ctx, barX + 5, barY + 5, barWidth - 10, STAMP_HEIGHT - 10, (STAMP_HEIGHT - 10) / 2, 'rgba(255, 255, 255, 0.55)', 1.5)
-  ctx.restore()
-  drawTrackedText(ctx, '限量氛围版', POSTER_WIDTH / 2, barY + STAMP_HEIGHT / 2, 22, '#4a2e00', 6)
-}
-
-/**
  * Friend-trigger CTA band — the acquisition layer of the poster. Solid brand
  * purple with decorative circles, a playful collection challenge on the left,
  * and the referral-attributed mini-program code in a white chip on the right.
@@ -419,22 +411,16 @@ function drawFriendCtaBand(
   const headline = '12 种聚会气场，你是哪一种？'
 
   const drawBandShell = (): void => {
-    // Dimensional purple: lighter top edge → deeper base, plus a hairline
-    // inner border — reads as a raised button, not a flat rectangle.
-    const bandGradient = ctx.createLinearGradient(bandX, bandY, bandX, bandY + bandH)
-    bandGradient.addColorStop(0, '#9d75f9')
-    bandGradient.addColorStop(0.55, COLOR_BRAND_PURPLE)
-    bandGradient.addColorStop(1, '#7c3aed')
-    fillRoundedRect(ctx, bandX, bandY, bandW, bandH, CTA_BAND_RADIUS, bandGradient)
-    strokeRoundedRect(ctx, bandX + 2, bandY + 2, bandW - 4, bandH - 4, CTA_BAND_RADIUS - 2, 'rgba(255, 255, 255, 0.18)', 2)
+    // Solid brand purple — the CTA is the only filled button shape on the
+    // card. Gradients were purged from JoyJoin CTAs in 2026-05 (AI-slop cue).
+    fillRoundedRect(ctx, bandX, bandY, bandW, bandH, CTA_BAND_RADIUS, COLOR_BRAND_PURPLE)
+    strokeRoundedRect(ctx, bandX + 2, bandY + 2, bandW - 4, bandH - 4, CTA_BAND_RADIUS - 2, 'rgba(255, 255, 255, 0.22)', 2)
 
-    // Decorative circles (brand-safe ornament, same idea as the coupon banner).
+    // One quiet ornament circle — enough to break the flat field without
+    // turning the CTA into a second illustration.
     ctx.save()
     clipRoundedRect(ctx, bandX, bandY, bandW, bandH, CTA_BAND_RADIUS)
-    ctx.setFillStyle(COLOR_CTA_DECOR)
-    ctx.beginPath()
-    ctx.arc(bandX + 60, bandY + 10, 120, 0, Math.PI * 2)
-    ctx.fill()
+    ctx.setFillStyle('rgba(255, 255, 255, 0.06)')
     ctx.beginPath()
     ctx.arc(bandX + bandW - 40, bandY + bandH - 10, 150, 0, Math.PI * 2)
     ctx.fill()
@@ -447,10 +433,10 @@ function drawFriendCtaBand(
     ctx.setFontSize(34)
     ctx.setTextAlign('center')
     ctx.setTextBaseline('middle')
-    ctx.fillText(headline, bandX + bandW / 2, bandY + 82)
+    ctx.fillText(headline, bandX + bandW / 2, bandY + 92)
     ctx.setFillStyle(COLOR_CTA_TEXT_SOFT)
     ctx.setFontSize(22)
-    ctx.fillText('微信搜索「悦聚」小程序，3 分钟开测', bandX + bandW / 2, bandY + 138)
+    ctx.fillText('微信搜索「悦聚」小程序，3 分钟开测', bandX + bandW / 2, bandY + 150)
     ctx.restore()
   }
 
@@ -491,10 +477,10 @@ function drawFriendCtaBand(
   ctx.setFontSize(32)
   ctx.setTextAlign('left')
   ctx.setTextBaseline('middle')
-  ctx.fillText(headline, textX, bandY + 84)
+  ctx.fillText(headline, textX, bandY + 92)
   ctx.setFillStyle(COLOR_CTA_TEXT_SOFT)
   ctx.setFontSize(21)
-  ctx.fillText('长按识别小程序码，3 分钟测出你的聚会气场', textX, bandY + 138)
+  ctx.fillText('长按识别小程序码，3 分钟测出你的聚会气场', textX, bandY + 150)
   ctx.restore()
 }
 
@@ -613,9 +599,306 @@ function drawTopChrome(ctx: Taro.CanvasContext, confidenceLabel?: string): void 
 }
 
 /**
- * Compact share identity block — the in-app card's hero row rendered for
- * print: coin-framed portrait (white disc, purple shadow, metallic gold ring)
- * on the left; archetype name, tagline, and rarity line on the right.
+ * Strip the emoji prefix from an archetype attribute (e.g. "🕸️ 连接" → "连接").
+ * Canvas text must never depend on an emoji font, and the glyph map is keyed on
+ * the normalized Chinese word.
+ */
+function normalizeAttributeLabel(attribute?: string): string {
+  return (attribute ?? '')
+    .replace(/[^\u4e00-\u9fa5A-Za-z·]/g, '')
+    .trim()
+}
+
+/**
+ * Draw a 12-attribute glyph from vector primitives. Every glyph shares one
+ * 32×32 construction grid, one 3px stroke weight and one ink colour so the set
+ * reads as a printed icon family rather than twelve unrelated stickers.
+ */
+function drawAttributeGlyph(
+  ctx: Taro.CanvasContext,
+  attribute: string,
+  centerX: number,
+  centerY: number,
+  size: number,
+  color: string,
+  lineWidth = 3,
+): void {
+  const unit = size / 32
+  const x = (value: number) => centerX - size / 2 + value * unit
+  const y = (value: number) => centerY - size / 2 + value * unit
+  const ctxAny = ctx as unknown as {
+    setLineCap?: (value: string) => void
+    setLineJoin?: (value: string) => void
+  }
+
+  ctx.save()
+  ctx.setStrokeStyle(color)
+  ctx.setLineWidth(lineWidth)
+  if (typeof ctxAny.setLineCap === 'function') ctxAny.setLineCap('round')
+  if (typeof ctxAny.setLineJoin === 'function') ctxAny.setLineJoin('round')
+
+  const stroke = () => ctx.stroke()
+  const circle = (cx: number, cy: number, radius: number) => {
+    ctx.beginPath()
+    ctx.arc(x(cx), y(cy), radius * unit, 0, Math.PI * 2)
+    stroke()
+  }
+
+  switch (attribute) {
+    case '连接': {
+      // Three nodes, two links — reads as a network, not an infinity symbol.
+      circle(9, 16, 3)
+      circle(23, 9, 3)
+      circle(23, 23, 3)
+      ctx.beginPath()
+      ctx.moveTo(x(11.5), y(14.5))
+      ctx.lineTo(x(20.5), y(10.5))
+      stroke()
+      ctx.beginPath()
+      ctx.moveTo(x(11.5), y(17.5))
+      ctx.lineTo(x(20.5), y(21.5))
+      stroke()
+      break
+    }
+    case '热情': {
+      ctx.beginPath()
+      ctx.moveTo(x(16), y(3))
+      ctx.lineTo(x(22), y(12))
+      ctx.lineTo(x(20), y(20))
+      ctx.lineTo(x(16), y(27))
+      ctx.lineTo(x(11), y(21))
+      ctx.lineTo(x(10), y(14))
+      ctx.lineTo(x(16), y(19))
+      ctx.closePath()
+      stroke()
+      ctx.beginPath()
+      ctx.moveTo(x(16), y(12))
+      ctx.lineTo(x(15), y(18))
+      ctx.lineTo(x(18), y(21))
+      stroke()
+      break
+    }
+    case '探索': {
+      circle(16, 16, 10)
+      ctx.beginPath()
+      ctx.moveTo(x(16), y(7))
+      ctx.lineTo(x(20), y(16))
+      ctx.lineTo(x(16), y(25))
+      ctx.lineTo(x(12), y(16))
+      ctx.closePath()
+      stroke()
+      break
+    }
+    case '共情': {
+      ctx.beginPath()
+      ctx.moveTo(x(5), y(11))
+      ctx.lineTo(x(8), y(21))
+      ctx.lineTo(x(16), y(25))
+      ctx.lineTo(x(24), y(21))
+      ctx.lineTo(x(27), y(11))
+      stroke()
+      ctx.beginPath()
+      ctx.arc(x(16), y(15), 2.6 * unit, 0, Math.PI * 2)
+      ctx.setFillStyle(color)
+      ctx.fill()
+      break
+    }
+    case '洞察': {
+      ctx.beginPath()
+      ctx.moveTo(x(5), y(16))
+      ctx.lineTo(x(10), y(10))
+      ctx.lineTo(x(16), y(8))
+      ctx.lineTo(x(22), y(10))
+      ctx.lineTo(x(27), y(16))
+      ctx.lineTo(x(22), y(22))
+      ctx.lineTo(x(16), y(24))
+      ctx.lineTo(x(10), y(22))
+      ctx.closePath()
+      stroke()
+      circle(16, 16, 4)
+      ctx.beginPath()
+      ctx.arc(x(14.5), y(14.5), 1.2 * unit, 0, Math.PI * 2)
+      ctx.setFillStyle(color)
+      ctx.fill()
+      break
+    }
+    case '调和': {
+      circle(16, 16, 10)
+      ctx.beginPath()
+      ctx.moveTo(x(13), y(23))
+      ctx.lineTo(x(18), y(20))
+      ctx.lineTo(x(19), y(14))
+      ctx.lineTo(x(23), y(9))
+      stroke()
+      break
+    }
+    case '鼓舞': {
+      ctx.beginPath()
+      ctx.moveTo(x(16), y(3))
+      ctx.lineTo(x(19), y(13))
+      ctx.lineTo(x(29), y(16))
+      ctx.lineTo(x(19), y(19))
+      ctx.lineTo(x(16), y(29))
+      ctx.lineTo(x(13), y(19))
+      ctx.lineTo(x(3), y(16))
+      ctx.lineTo(x(13), y(13))
+      ctx.closePath()
+      stroke()
+      ctx.beginPath()
+      ctx.moveTo(x(6), y(24))
+      ctx.lineTo(x(10), y(21))
+      ctx.moveTo(x(24), y(6))
+      ctx.lineTo(x(21), y(10))
+      stroke()
+      break
+    }
+    case '暖意': {
+      ctx.beginPath()
+      ctx.arc(x(16), y(19), 9 * unit, Math.PI, Math.PI * 2)
+      stroke()
+      ctx.beginPath()
+      for (const [fromX, fromY, toX, toY] of [
+        [16, 5, 16, 1],
+        [8, 8, 5, 5],
+        [24, 8, 27, 5],
+        [4, 16, 1, 16],
+        [28, 16, 31, 16],
+      ] as const) {
+        ctx.moveTo(x(fromX), y(fromY))
+        ctx.lineTo(x(toX), y(toY))
+      }
+      stroke()
+      ctx.beginPath()
+      ctx.moveTo(x(4), y(27))
+      ctx.lineTo(x(28), y(27))
+      stroke()
+      break
+    }
+    case '安定': {
+      circle(16, 8, 4)
+      ctx.beginPath()
+      ctx.moveTo(x(16), y(12))
+      ctx.lineTo(x(16), y(27))
+      ctx.moveTo(x(7), y(18))
+      ctx.lineTo(x(25), y(18))
+      ctx.arc(x(16), y(18), 9 * unit, 0, Math.PI)
+      ctx.moveTo(x(7), y(18))
+      ctx.lineTo(x(4), y(21))
+      ctx.moveTo(x(25), y(18))
+      ctx.lineTo(x(28), y(21))
+      stroke()
+      break
+    }
+    case '真知': {
+      ctx.beginPath()
+      ctx.moveTo(x(4), y(10))
+      ctx.lineTo(x(15), y(13))
+      ctx.lineTo(x(16), y(16))
+      ctx.lineTo(x(17), y(13))
+      ctx.lineTo(x(28), y(10))
+      ctx.lineTo(x(28), y(24))
+      ctx.lineTo(x(17), y(21))
+      ctx.lineTo(x(16), y(18))
+      ctx.lineTo(x(15), y(21))
+      ctx.lineTo(x(4), y(24))
+      ctx.closePath()
+      stroke()
+      ctx.beginPath()
+      ctx.moveTo(x(16), y(16))
+      ctx.lineTo(x(16), y(26))
+      stroke()
+      break
+    }
+    case '灵感': {
+      circle(16, 13, 7)
+      ctx.beginPath()
+      ctx.moveTo(x(13), y(20))
+      ctx.lineTo(x(13), y(24))
+      ctx.moveTo(x(19), y(20))
+      ctx.lineTo(x(19), y(24))
+      ctx.moveTo(x(13), y(25))
+      ctx.lineTo(x(19), y(25))
+      ctx.moveTo(x(16), y(3))
+      ctx.lineTo(x(16), y(1))
+      ctx.moveTo(x(25), y(7))
+      ctx.lineTo(x(27), y(5))
+      stroke()
+      break
+    }
+    case '陪伴': {
+      circle(11, 11, 4)
+      circle(21, 13, 4)
+      ctx.beginPath()
+      ctx.moveTo(x(4), y(24))
+      ctx.lineTo(x(6), y(19))
+      ctx.lineTo(x(11), y(17))
+      ctx.lineTo(x(16), y(19))
+      ctx.lineTo(x(18), y(24))
+      stroke()
+      ctx.beginPath()
+      ctx.moveTo(x(14), y(24))
+      ctx.lineTo(x(16), y(20))
+      ctx.lineTo(x(21), y(18))
+      ctx.lineTo(x(26), y(20))
+      ctx.lineTo(x(28), y(24))
+      stroke()
+      break
+    }
+    default: {
+      ctx.beginPath()
+      ctx.moveTo(x(16), y(4))
+      ctx.lineTo(x(28), y(16))
+      ctx.lineTo(x(16), y(28))
+      ctx.lineTo(x(4), y(16))
+      ctx.closePath()
+      stroke()
+    }
+  }
+  ctx.restore()
+}
+
+/**
+ * Solid identity medallion for the attribute beside the archetype name.
+ */
+function drawAttributeMedallion(
+  ctx: Taro.CanvasContext,
+  attribute: string,
+  x: number,
+  y: number,
+  size: number,
+): void {
+  const centerX = x + size / 2
+  const centerY = y + size / 2
+  const radius = size / 2
+
+  ctx.save()
+  ctx.beginPath()
+  ctx.arc(centerX, centerY, radius, 0, Math.PI * 2)
+  ctx.setFillStyle(PALETTE.textDark)
+  ctx.fill()
+
+  const ring = createMetallicGold(ctx, x, y, x + size, y + size)
+  ctx.beginPath()
+  ctx.arc(centerX, centerY, radius - 1, 0, Math.PI * 2)
+  ctx.setStrokeStyle(ring as unknown as string)
+  ctx.setLineWidth(2)
+  ctx.stroke()
+
+  ctx.beginPath()
+  ctx.arc(centerX, centerY, radius - 6, 0, Math.PI * 2)
+  ctx.setStrokeStyle('rgba(255, 247, 214, 0.32)')
+  ctx.setLineWidth(1)
+  ctx.stroke()
+
+  drawAttributeGlyph(ctx, attribute, centerX, centerY, size * 0.52, PALETTE.badgeDarkText, 2.2)
+  ctx.restore()
+}
+
+/**
+ * Compact share identity block — coin-framed portrait, name, tagline, and the
+ * RPG class line (attribute medallion + class title). Rarity now lives in the
+ * stat HUD, and the edition year lives in the edition rule, so the hero has no
+ * orphaned micro-text.
  */
 function drawCompactIdentity(
   ctx: Taro.CanvasContext,
@@ -648,6 +931,19 @@ function drawCompactIdentity(
   ctx.arc(portraitCenterX, portraitCenterY, portraitRadius + 16, 0, Math.PI * 2)
   ctx.setStrokeStyle(ringGradient as unknown as string)
   ctx.setLineWidth(5)
+  ctx.stroke()
+
+  // Struck-metal relief: a cream highlight at 12 o'clock and a warm shadow at
+  // 6 o'clock inside the gold stroke turn a flat ring into a coin.
+  ctx.beginPath()
+  ctx.arc(portraitCenterX, portraitCenterY, portraitRadius + 16, -Math.PI * 0.95, -Math.PI * 0.55)
+  ctx.setStrokeStyle('rgba(255, 255, 255, 0.62)')
+  ctx.setLineWidth(2)
+  ctx.stroke()
+  ctx.beginPath()
+  ctx.arc(portraitCenterX, portraitCenterY, portraitRadius + 16, Math.PI * 0.05, Math.PI * 0.45)
+  ctx.setStrokeStyle('rgba(120, 80, 20, 0.32)')
+  ctx.setLineWidth(2)
   ctx.stroke()
 
   // Inner rim hairline — the double edge that reads "medal", not "sticker".
@@ -733,177 +1029,379 @@ function drawCompactIdentity(
     color: PALETTE.textSecondary,
   })
 
-  // Rarity line — the collection hook (稀有度 12%), balanced by the edition
-  // provenance micro-text on the right (图鉴 · 2026 — collectibles carry
-  // provenance; derived from the render date, honest year edition).
-  const provenanceText = `图鉴 · ${new Date().getFullYear()}`
-  ctx.save()
-  ctx.setFontSize(16)
-  const provenanceWidth = ctx.measureText(provenanceText).width
-  ctx.restore()
-  const rarityText = fitCanvasTextToWidth(
-    ctx,
-    input.rarityLabel ?? '',
-    RIGHT_EDGE - provenanceWidth - 16 - HERO_TEXT_X,
-    20,
-  )
-  if (rarityText) {
+  // RPG class line: solid attribute medallion + "属性 · 职业". The medallion
+  // carries the colour/identity; the words stay subordinate to the h1 name.
+  const attribute = normalizeAttributeLabel(input.attributeLabel)
+  const cardTitle = (input.cardTitle ?? '').trim()
+  if (attribute || cardTitle) {
+    let textX = HERO_TEXT_X
+    if (attribute) {
+      const medallionSize = 40
+      drawAttributeMedallion(ctx, attribute, HERO_TEXT_X, HERO_CLASS_Y, medallionSize)
+      textX = HERO_TEXT_X + medallionSize + 14
+    }
+
     ctx.save()
-    ctx.setFillStyle(COLOR_RANK_RIGHT_TEXT)
-    ctx.setFontSize(20)
-    ctx.setTextAlign('left')
     ctx.setTextBaseline('top')
-    ctx.fillText(rarityText, HERO_TEXT_X, HERO_RARITY_Y)
+    let cursorX = textX
+    if (attribute) {
+      const attributeText = fitCanvasTextToWidth(ctx, attribute, 160, 26)
+      ctx.setFillStyle(PALETTE.textDark)
+      ctx.setFontSize(26)
+      ctx.setTextAlign('left')
+      ctx.fillText(attributeText, cursorX, HERO_CLASS_Y + 6)
+      cursorX += ctx.measureText(attributeText).width + 12
+      ctx.setFillStyle('rgba(180, 140, 40, 0.7)')
+      ctx.setFontSize(24)
+      ctx.fillText('·', cursorX, HERO_CLASS_Y + 7)
+      cursorX += 14
+    }
+    if (cardTitle) {
+      const classText = fitCanvasTextToWidth(ctx, cardTitle, RIGHT_EDGE - cursorX, 24)
+      ctx.setFillStyle(PALETTE.textMuted)
+      ctx.setFontSize(24)
+      ctx.fillText(classText, cursorX, HERO_CLASS_Y + 8)
+    }
     ctx.restore()
   }
+}
+
+interface StatCell {
+  kind: 'rank' | 'energy'
+  label: string
+  value: string
+}
+
+/**
+ * One engraved instrument plate, not three KPI tiles: a single cream shell,
+ * two inset hairlines, numeric-only columns. Rank + energy only; no rarity
+ * percentage and no session-hash serial are printed.
+ */
+function drawStatHud(
+  ctx: Taro.CanvasContext,
+  hudY: number,
+  input: PersonalitySharePosterInput,
+): void {
+  const cells: StatCell[] = []
+  if (typeof input.archetypeRank === 'number' && Number.isFinite(input.archetypeRank) && input.archetypeRank > 0) {
+    cells.push({ kind: 'rank', label: '图鉴编号', value: `#${String(Math.round(input.archetypeRank)).padStart(2, '0')}` })
+  }
+  if (typeof input.energyLevel === 'number' && Number.isFinite(input.energyLevel)) {
+    cells.push({ kind: 'energy', label: '聚会续航力', value: `${clampPercent(input.energyLevel)}%` })
+  }
+  if (!cells.length) return
+
+  fillRoundedRect(ctx, LEFT_EDGE, hudY, CONTENT_WIDTH, STAT_HUD_HEIGHT, STAT_HUD_RADIUS, 'rgba(255, 253, 250, 0.74)')
+  strokeRoundedRect(ctx, LEFT_EDGE, hudY, CONTENT_WIDTH, STAT_HUD_HEIGHT, STAT_HUD_RADIUS, 'rgba(180, 140, 40, 0.18)', 1)
+
+  const cellWidth = CONTENT_WIDTH / cells.length
+  cells.forEach((cell, index) => {
+    const cellX = LEFT_EDGE + cellWidth * index
+    if (index > 0) {
+      ctx.save()
+      ctx.setFillStyle('rgba(91, 53, 178, 0.12)')
+      ctx.fillRect(cellX, hudY + 24, 1, STAT_HUD_HEIGHT - 48)
+      ctx.restore()
+    }
+
+    const contentX = cellX + 24
+    drawTrackedText(ctx, cell.label, contentX, hudY + 22, 14, PALETTE.textMuted, 1.6, 'left')
+
+    const value = fitCanvasTextToWidth(ctx, cell.value, cellWidth - 48, 40)
+    ctx.save()
+    ctx.setFillStyle(PALETTE.textDark)
+    ctx.setFontSize(40)
+    ctx.setTextAlign('left')
+    ctx.setTextBaseline('top')
+    ctx.fillText(value, contentX, hudY + 46)
+    ctx.restore()
+
+    if (cell.kind === 'energy') {
+      const trackY = hudY + 104
+      const trackWidth = cellWidth - 48
+      fillRoundedRect(ctx, contentX, trackY, trackWidth, 6, 3, PALETTE.traitTrack)
+      const fillWidth = Math.max(24, trackWidth * (clampPercent(input.energyLevel ?? 0) / 100))
+      const energyGradient = ctx.createLinearGradient(contentX, trackY, contentX + fillWidth, trackY)
+      energyGradient.addColorStop(0, COLOR_ENERGY_AMBER)
+      energyGradient.addColorStop(1, COLOR_ENERGY_DEEP)
+      fillRoundedRect(ctx, contentX, trackY, fillWidth, 6, 3, energyGradient)
+
+      ctx.save()
+      clipRoundedRect(ctx, contentX, trackY, trackWidth, 6, 3)
+      ctx.setFillStyle('rgba(255, 255, 255, 0.55)')
+      for (const ratio of [0.25, 0.5, 0.75]) {
+        ctx.fillRect(contentX + trackWidth * ratio - 0.75, trackY, 1.5, 6)
+      }
+      ctx.restore()
+    }
+  })
+}
+
+/**
+ * Type-to-type compatibility strip. It is deliberately framed as an index
+ * between archetypes, never a verdict about real friends. Hidden below two
+ * entries so a single match never becomes a ranking.
+ */
+function drawCompatibilityStrip(
+  ctx: Taro.CanvasContext,
+  stripY: number,
+  matches: PersonalitySharePosterInput['compatibleMatches'],
+): void {
+  const entries = (matches ?? [])
+    .filter((match) => match.name.trim() && Number.isFinite(match.score))
+    .sort((a, b) => b.score - a.score)
+    .slice(0, 3)
+  if (entries.length < 2) return
+
+  ctx.save()
+  ctx.setFillStyle('rgba(180, 140, 40, 0.22)')
+  ctx.fillRect(LEFT_EDGE, stripY, CONTENT_WIDTH, 1)
+  ctx.restore()
+
+  drawTrackedText(ctx, '合拍气场', LEFT_EDGE, stripY + 16, 18, PALETTE.textDark, 1.4, 'left')
+  drawTrackedText(ctx, '原型之间的合拍指数', LEFT_EDGE, stripY + 42, 13, PALETTE.textMuted, 0.8, 'left')
+
+  const entryStartX = LEFT_EDGE + 240
+  const entryWidth = (CONTENT_WIDTH - 240) / entries.length
+  entries.forEach((entry, index) => {
+    const entryX = entryStartX + entryWidth * index
+    const centerY = stripY + 32
+
+    // Neutral four-point star seal — no initials, faces, or avatars.
+    ctx.save()
+    ctx.setStrokeStyle('rgba(180, 140, 40, 0.7)')
+    ctx.setLineWidth(1.4)
+    ctx.beginPath()
+    ctx.moveTo(entryX + 8, centerY - 8)
+    ctx.lineTo(entryX + 11, centerY - 3)
+    ctx.lineTo(entryX + 16, centerY)
+    ctx.lineTo(entryX + 11, centerY + 3)
+    ctx.lineTo(entryX + 8, centerY + 8)
+    ctx.lineTo(entryX + 5, centerY + 3)
+    ctx.lineTo(entryX, centerY)
+    ctx.lineTo(entryX + 5, centerY - 3)
+    ctx.closePath()
+    ctx.stroke()
+    ctx.restore()
+
+    const scoreText = `${Math.round(entry.score)}%`
+    ctx.save()
+    ctx.setFontSize(18)
+    const scoreWidth = ctx.measureText(scoreText).width
+    ctx.restore()
+    const nameText = fitCanvasTextToWidth(ctx, entry.name, entryWidth - 16 - 28 - scoreWidth - 16, 19)
+
+    ctx.save()
+    ctx.setFillStyle(PALETTE.textSecondary)
+    ctx.setFontSize(19)
+    ctx.setTextAlign('left')
+    ctx.setTextBaseline('middle')
+    ctx.fillText(nameText, entryX + 28, centerY)
+
+    ctx.setFillStyle(COLOR_RANK_RIGHT_TEXT)
+    ctx.setFontSize(18)
+    ctx.setTextAlign('right')
+    ctx.fillText(scoreText, entryX + entryWidth - 12, centerY)
+    ctx.restore()
+  })
+}
+
+/**
+ * Set index fallback when compatibility data is unavailable: a 12-tick rail
+ * with the current archetype lit. It is a catalogue position, not progress,
+ * so it never implies "unlocked 1/12" or a collection count we do not own.
+ */
+function drawCollectionIndex(
+  ctx: Taro.CanvasContext,
+  stripY: number,
+  rank: number | undefined,
+  accentColor: string,
+): void {
+  ctx.save()
+  ctx.setFillStyle('rgba(180, 140, 40, 0.22)')
+  ctx.fillRect(LEFT_EDGE, stripY, CONTENT_WIDTH, 1)
+  ctx.restore()
+
+  drawTrackedText(ctx, '气场图鉴', LEFT_EDGE, stripY + 16, 18, PALETTE.textDark, 1.4, 'left')
+  drawTrackedText(ctx, '12 种聚会气场', LEFT_EDGE, stripY + 42, 13, PALETTE.textMuted, 0.8, 'left')
+
+  const activeIndex = typeof rank === 'number' && Number.isFinite(rank) && rank >= 1 && rank <= 12
+    ? Math.round(rank)
+    : 0
+  const trackX = LEFT_EDGE + 240
+  const trackWidth = CONTENT_WIDTH - 240 - 96
+  const step = trackWidth / 11
+  for (let index = 0; index < 12; index += 1) {
+    const active = index + 1 === activeIndex
+    const tickX = trackX + step * index
+    fillRoundedRect(
+      ctx,
+      tickX - (active ? 3 : 1.5),
+      stripY + 27,
+      active ? 6 : 3,
+      active ? 18 : 10,
+      active ? 3 : 1.5,
+      active ? accentColor : 'rgba(91, 53, 178, 0.30)',
+    )
+    if (active) {
+      strokeRoundedRect(ctx, tickX - 3, stripY + 27, 6, 18, 3, 'rgba(180, 140, 40, 0.65)', 1)
+    }
+  }
+
+  const caption = activeIndex > 0 ? `第 ${String(activeIndex).padStart(2, '0')} / 12 类` : '12 类'
   ctx.save()
   ctx.setFillStyle(PALETTE.textMuted)
-  ctx.setFontSize(16)
+  ctx.setFontSize(13)
   ctx.setTextAlign('right')
-  ctx.setTextBaseline('top')
-  ctx.fillText(provenanceText, RIGHT_EDGE, HERO_RARITY_Y + 2)
+  ctx.setTextBaseline('middle')
+  ctx.fillText(caption, RIGHT_EDGE, stripY + 32)
   ctx.restore()
 }
 
 /**
- * Draw the rank strip: left "氛围编号 #X" chip, right gold serial chip.
+ * Edition rule — a hallmarked certificate line instead of a second filled
+ * button. Gold seal left, edition year centered, brand hallmark right.
  */
-function drawRankStrip(
+function drawEditionRule(
   ctx: Taro.CanvasContext,
-  archetypeRank: number | undefined,
-  serialNumber: string | undefined,
-  stripY = RANK_STRIP_Y,
+  ruleY: number,
 ): void {
-  const badgeRadius = RANK_STRIP_HEIGHT / 2
-  const hasRank = typeof archetypeRank === 'number' && Number.isFinite(archetypeRank) && archetypeRank > 0
-  const normalizedSerial = serialNumber?.trim() ?? ''
-  const leftText = hasRank ? `氛围编号 #${archetypeRank}` : ''
-  const rightText = normalizedSerial
-    ? (normalizedSerial.startsWith('#') ? normalizedSerial : `#${normalizedSerial}`)
-    : ''
-  if (!leftText && !rightText) return
+  const sealWidth = 176
+  const sealHeight = 40
+  const sealX = LEFT_EDGE
+  const sealY = ruleY + 4
+  const midY = ruleY + EDITION_RULE_HEIGHT / 2
 
   ctx.save()
-  ctx.setFontSize(20)
-  const leftMeasured = leftText ? ctx.measureText(leftText).width : 0
-  const rightMeasured = rightText ? ctx.measureText(rightText).width : 0
+  ctx.setFillStyle('rgba(180, 140, 40, 0.28)')
+  ctx.fillRect(LEFT_EDGE, midY, CONTENT_WIDTH, 1)
   ctx.restore()
 
-  let leftBadgeWidth = leftText ? Math.max(200, Math.ceil(leftMeasured) + 48) : 0
-  let rightBadgeWidth = rightText ? Math.max(180, Math.ceil(rightMeasured) + 48) : 0
-  const badgeGap = 16
-  if (leftText && rightText && leftBadgeWidth + rightBadgeWidth + badgeGap > CONTENT_WIDTH) {
-    const scale = (CONTENT_WIDTH - badgeGap) / (leftBadgeWidth + rightBadgeWidth)
-    leftBadgeWidth = Math.floor(leftBadgeWidth * scale)
-    rightBadgeWidth = Math.floor(rightBadgeWidth * scale)
-  }
-  leftBadgeWidth = Math.min(leftBadgeWidth, CONTENT_WIDTH)
-  rightBadgeWidth = Math.min(rightBadgeWidth, CONTENT_WIDTH)
+  const sealGradient = createMetallicGold(ctx, sealX, sealY, sealX + sealWidth, sealY + sealHeight)
+  fillRoundedRect(ctx, sealX, sealY, sealWidth, sealHeight, sealHeight / 2, sealGradient)
+  strokeRoundedRect(ctx, sealX + 3, sealY + 3, sealWidth - 6, sealHeight - 6, sealHeight / 2 - 3, 'rgba(255, 255, 255, 0.42)', 1)
+  drawTrackedText(ctx, '全息卡面', sealX + sealWidth / 2, midY, 18, '#5c3d06', 2, 'center')
 
-  if (leftText) {
-    const fittedLeft = fitCanvasTextToWidth(ctx, leftText, leftBadgeWidth - 48, 20)
-    fillRoundedRect(ctx, LEFT_EDGE, stripY, leftBadgeWidth, RANK_STRIP_HEIGHT, badgeRadius, COLOR_RANK_LEFT_BG)
-    strokeRoundedRect(ctx, LEFT_EDGE, stripY, leftBadgeWidth, RANK_STRIP_HEIGHT, badgeRadius, COLOR_RANK_LEFT_BORDER, 1)
-    if (fittedLeft) {
-      ctx.save()
-      ctx.setFillStyle(PALETTE.traitLabel)
-      ctx.setFontSize(20)
-      ctx.setTextAlign('center')
-      ctx.setTextBaseline('middle')
-      ctx.fillText(fittedLeft, LEFT_EDGE + leftBadgeWidth / 2, stripY + RANK_STRIP_HEIGHT / 2)
-      ctx.restore()
-    }
-  }
-
-  if (rightText) {
-    const rightBadgeX = RIGHT_EDGE - rightBadgeWidth
-    const fittedRight = fitCanvasTextToWidth(ctx, rightText, rightBadgeWidth - 48, 20)
-    fillRoundedRect(ctx, rightBadgeX, stripY, rightBadgeWidth, RANK_STRIP_HEIGHT, badgeRadius, COLOR_RANK_RIGHT_BG)
-    strokeRoundedRect(ctx, rightBadgeX, stripY, rightBadgeWidth, RANK_STRIP_HEIGHT, badgeRadius, COLOR_RANK_RIGHT_BORDER, 1)
-
-    // Debossed serial — cream underlay offset +1px below the dark ink fakes
-    // the letterpress dent of a museum plaque number.
-    if (fittedRight) {
-      ctx.save()
-      ctx.setFontSize(20)
-      ctx.setTextAlign('center')
-      ctx.setTextBaseline('middle')
-      ctx.setFillStyle('rgba(255, 255, 255, 0.65)')
-      ctx.fillText(fittedRight, rightBadgeX + rightBadgeWidth / 2, stripY + RANK_STRIP_HEIGHT / 2 + 1.5)
-      ctx.setFillStyle(COLOR_RANK_RIGHT_TEXT)
-      ctx.fillText(fittedRight, rightBadgeX + rightBadgeWidth / 2, stripY + RANK_STRIP_HEIGHT / 2)
-      ctx.restore()
-    }
-  }
-}
-
-function drawEnergyBar(
-  ctx: Taro.CanvasContext,
-  energyLevel: number,
-  labelY = ENERGY_LABEL_Y,
-): void {
-  const label = '聚会续航力'
-  const trackX = LEFT_EDGE
-  const trackY = labelY + (ENERGY_TRACK_Y - ENERGY_LABEL_Y)
-  const hintY = labelY + (ENERGY_HINT_Y - ENERGY_LABEL_Y)
-  const trackWidth = RIGHT_EDGE - LEFT_EDGE
-
+  const year = new Date().getFullYear()
+  const editionText = `图鉴 · ${year}`
   ctx.save()
-  ctx.setFillStyle(PALETTE.traitLabel)
-  ctx.setFontSize(24)
-  ctx.setTextAlign('left')
-  ctx.setTextBaseline('top')
-  ctx.fillText(label, LEFT_EDGE, labelY)
-  ctx.setTextAlign('right')
-  ctx.fillText(`${clampPercent(energyLevel)}%`, RIGHT_EDGE, labelY)
+  ctx.setFontSize(14)
+  const editionWidth = ctx.measureText(editionText).width
+  ctx.setFillStyle(PALETTE.cardFill)
+  ctx.fillRect(POSTER_WIDTH / 2 - editionWidth / 2 - 12, midY - 11, editionWidth + 24, 22)
+  ctx.setFillStyle(PALETTE.textMuted)
+  ctx.setTextAlign('center')
+  ctx.setTextBaseline('middle')
+  ctx.fillText(editionText, POSTER_WIDTH / 2, midY)
   ctx.restore()
 
-  fillRoundedRect(ctx, trackX, trackY, trackWidth, ENERGY_TRACK_HEIGHT, ENERGY_TRACK_HEIGHT / 2, PALETTE.traitTrack)
-
-  const fillWidth = Math.max(40, trackWidth * (clampPercent(energyLevel) / 100))
-  const energyGradient = ctx.createLinearGradient(trackX, trackY, trackX + fillWidth, trackY)
-  energyGradient.addColorStop(0, COLOR_ENERGY_AMBER)
-  energyGradient.addColorStop(0.5, COLOR_ENERGY_ORANGE)
-  energyGradient.addColorStop(1, COLOR_ENERGY_RED)
-  fillRoundedRect(ctx, trackX, trackY, fillWidth, ENERGY_TRACK_HEIGHT, ENERGY_TRACK_HEIGHT / 2, energyGradient)
-
-  // Instrument detailing: hairline tick marks at the quarter points turn a
-  // flat bar into a gauge; a soft glow at the fill tip reads as the live
-  // power level.
-  ctx.save()
-  clipRoundedRect(ctx, trackX, trackY, trackWidth, ENERGY_TRACK_HEIGHT, ENERGY_TRACK_HEIGHT / 2)
-  ctx.setFillStyle('rgba(255, 255, 255, 0.55)')
-  for (const ratio of [0.25, 0.5, 0.75]) {
-    ctx.fillRect(trackX + trackWidth * ratio - 0.75, trackY, 1.5, ENERGY_TRACK_HEIGHT)
-  }
-  try {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const tipGlow = (ctx as any).createRadialGradient(
-      trackX + fillWidth, trackY + ENERGY_TRACK_HEIGHT / 2, 1,
-      trackX + fillWidth, trackY + ENERGY_TRACK_HEIGHT / 2, 16,
-    )
-    tipGlow.addColorStop(0, 'rgba(255, 255, 255, 0.5)')
-    tipGlow.addColorStop(1, 'rgba(255, 255, 255, 0)')
-    ctx.setFillStyle(tipGlow)
-    ctx.fillRect(trackX + fillWidth - 16, trackY - 6, 32, ENERGY_TRACK_HEIGHT + 12)
-  } catch {
-    // No radial-gradient support — ticks alone carry the gauge look.
-  }
-  ctx.restore()
-
-  // In-app parity hint under the bar.
+  // Hallmark, not a fake edition number: the lockup closes the rule and the
+  // year carries the only provenance claim the assessment actually owns.
   ctx.save()
   ctx.setFillStyle(PALETTE.textMuted)
-  ctx.setFontSize(18)
+  ctx.setFontSize(15)
   ctx.setTextAlign('right')
-  ctx.setTextBaseline('top')
-  ctx.fillText('你在聚会里的持久活力', RIGHT_EDGE, hintY)
+  ctx.setTextBaseline('middle')
+  ctx.fillText('JOYJOIN', RIGHT_EDGE, midY)
+  ctx.restore()
+}
+
+/**
+ * Cost orb: the one printed-card detail that makes a skill look equipped.
+ * Active skills show their numeral; passive skills show a dash (常驻), never 0.
+ */
+function drawCostOrb(
+  ctx: Taro.CanvasContext,
+  x: number,
+  y: number,
+  cost: number | undefined,
+  passive: boolean,
+): void {
+  const radius = 18
+  const centerX = x + radius
+  const centerY = y + radius
+
+  ctx.save()
+  ctx.beginPath()
+  ctx.arc(centerX, centerY, radius, 0, Math.PI * 2)
+  ctx.setFillStyle(PALETTE.cardFill)
+  ctx.fill()
+  const ring = createMetallicGold(ctx, x, y, x + radius * 2, y + radius * 2)
+  ctx.beginPath()
+  ctx.arc(centerX, centerY, radius - 1, 0, Math.PI * 2)
+  ctx.setStrokeStyle(ring as unknown as string)
+  ctx.setLineWidth(2.4)
+  ctx.stroke()
+
+  if (passive) {
+    ctx.beginPath()
+    ctx.moveTo(centerX - 5, centerY)
+    ctx.lineTo(centerX + 5, centerY)
+    ctx.setStrokeStyle(COLOR_RANK_RIGHT_TEXT)
+    ctx.setLineWidth(2.4)
+    ctx.stroke()
+  } else {
+    const costText = typeof cost === 'number' && Number.isFinite(cost) ? `${Math.max(0, Math.round(cost))}` : '·'
+    ctx.setFillStyle(COLOR_RANK_RIGHT_TEXT)
+    ctx.setFontSize(22)
+    ctx.setTextAlign('center')
+    ctx.setTextBaseline('middle')
+    ctx.fillText(costText, centerX, centerY)
+  }
+  ctx.restore()
+}
+
+function drawSkillMedallion(
+  ctx: Taro.CanvasContext,
+  attribute: string,
+  x: number,
+  y: number,
+  size: number,
+  accent: string,
+  passive: boolean,
+): void {
+  const centerX = x + size / 2
+  const centerY = y + size / 2
+  const radius = size / 2
+
+  ctx.save()
+  ctx.beginPath()
+  ctx.arc(centerX, centerY, radius, 0, Math.PI * 2)
+  ctx.setFillStyle(toCanvasRGBA(accent, passive ? 0.07 : 0.13))
+  ctx.fill()
+  ctx.beginPath()
+  ctx.arc(centerX, centerY, radius - 1, 0, Math.PI * 2)
+  ctx.setStrokeStyle(toCanvasRGBA(accent, passive ? 0.2 : 0.32))
+  ctx.setLineWidth(1.5)
+  ctx.stroke()
+
+  drawAttributeGlyph(
+    ctx,
+    attribute || '灵感',
+    centerX,
+    centerY,
+    size * 0.46,
+    PALETTE.skillTitle,
+    passive ? 2.4 : 2.9,
+  )
   ctx.restore()
 }
 
 function drawSkillCard(
   ctx: Taro.CanvasContext,
-  options: { x: number; y: number; width: number; title: string; effect: string; label: string; fill: string; accent: string },
+  options: {
+    x: number
+    y: number
+    width: number
+    title: string
+    effect: string
+    typeLabel: string
+    attribute: string
+    cost: number | undefined
+    passive: boolean
+    fill: string
+    accent: string
+  },
 ): void {
   fillRoundedRect(ctx, options.x, options.y, options.width, SKILL_CARD_HEIGHT, SKILL_CARD_RADIUS, options.fill)
   strokeRoundedRect(ctx, options.x, options.y, options.width, SKILL_CARD_HEIGHT, SKILL_CARD_RADIUS, PALETTE.skillCardBorder, 2)
@@ -918,45 +1416,123 @@ function drawSkillCard(
   )
   drawFoilSparkles(ctx, options.x + 4, options.y + 4, options.width - 8, SKILL_CARD_HEIGHT - 8, options.x + options.y)
 
-  drawBadge(ctx, { text: options.label, x: options.x + 24, y: options.y + 20, width: 108, height: 38, fill: options.accent, color: PALETTE.white, fontSize: 18 })
+  // Corner cost orb is printed over the card edge, like a physical TCG cost.
+  drawCostOrb(ctx, options.x + 8, options.y + 8, options.cost, options.passive)
 
+  drawSkillMedallion(
+    ctx,
+    options.attribute,
+    options.x + 24,
+    options.y + 52,
+    72,
+    options.accent,
+    options.passive,
+  )
+
+  const textX = options.x + 112
+  const textWidth = options.width - 136
   drawMeasuredTextBlock(ctx, {
     text: options.title,
-    x: options.x + 24,
-    y: options.y + 74,
+    x: textX,
+    y: options.y + 62,
     maxCharsPerLine: 10,
     maxLines: 1,
-    maxWidth: options.width - 48,
+    maxWidth: textWidth,
     lineHeight: 38,
-    fontSize: 28,
+    fontSize: 30,
     color: PALETTE.skillTitle,
   })
 
   drawMeasuredTextBlock(ctx, {
     text: options.effect,
-    x: options.x + 24,
-    y: options.y + 118,
-    maxCharsPerLine: 14,
+    x: textX,
+    y: options.y + 106,
+    maxCharsPerLine: 15,
     maxLines: 2,
-    maxWidth: options.width - 48,
-    lineHeight: 30,
-    fontSize: 19,
+    maxWidth: textWidth,
+    lineHeight: 32,
+    fontSize: 20,
     color: PALETTE.skillEffect,
   })
+
+  // One-line skills leave a printed-card "stat well" between the effect and
+  // the bottom rail. Fill it with the cost language instead of cream air:
+  // active = 消耗 N 格 with three filled/unfilled pips; passive = 常驻.
+  const effectChars = Array.from(options.effect).length
+  const effectLines = effectChars === 0 ? 0 : effectChars <= 15 ? 1 : 2
+  if (effectLines <= 1) {
+    const meterY = options.y + 168
+    ctx.save()
+    ctx.setFontSize(13)
+    ctx.setTextBaseline('middle')
+    ctx.setTextAlign('left')
+    ctx.setFillStyle(PALETTE.textMuted)
+    if (options.passive) {
+      ctx.fillText('常驻', options.x + 24, meterY)
+      ctx.setFillStyle(options.accent)
+      ctx.fillRect(options.x + 66, meterY - 1, 20, 2)
+    } else {
+      ctx.fillText('消耗', options.x + 24, meterY)
+      const cost = Math.max(0, Math.min(Math.round(options.cost ?? 0), 3))
+      for (let i = 0; i < 3; i += 1) {
+        ctx.beginPath()
+        ctx.arc(options.x + 72 + i * 16, meterY, 5, 0, Math.PI * 2)
+        ctx.setFillStyle(i < cost ? options.accent : 'rgba(255, 255, 255, 0.72)')
+        ctx.fill()
+        ctx.setStrokeStyle(i < cost ? options.accent : 'rgba(91, 53, 178, 0.22)')
+        ctx.setLineWidth(1.2)
+        ctx.stroke()
+      }
+      ctx.setFillStyle(PALETTE.textMuted)
+      ctx.fillText(`${cost} 格`, options.x + 126, meterY)
+    }
+    ctx.restore()
+  }
+
+  // Footer rail: type left, attribute family right. No invented cooldowns or
+  // trigger conditions — the card only prints what the assessment owns.
+  ctx.save()
+  ctx.setFillStyle('rgba(91, 53, 178, 0.12)')
+  ctx.fillRect(options.x + 24, options.y + 196, options.width - 48, 1)
+  ctx.restore()
+
+  drawTrackedText(
+    ctx,
+    options.typeLabel,
+    options.x + 24,
+    options.y + 208,
+    15,
+    PALETTE.skillAttributeText,
+    1.2,
+    'left',
+  )
+  if (options.attribute) {
+    ctx.save()
+    ctx.setFillStyle(PALETTE.textMuted)
+    ctx.setFontSize(15)
+    ctx.setTextAlign('right')
+    ctx.setTextBaseline('middle')
+    ctx.fillText(`${options.attribute}系`, options.x + options.width - 24, options.y + 208)
+    ctx.restore()
+  }
 }
 
 /**
  * Draw the footer: the witty share caption and the brand lockup.
  */
-function drawFooterBand(ctx: Taro.CanvasContext, shareLine: string): void {
+function drawFooterBand(
+  ctx: Taro.CanvasContext,
+  shareLine: string,
+  dividerY = FOOTER_DIVIDER_Y,
+): void {
   // Gold hairline divider above the caption — structured premium rhythm.
   const dividerGrad = createMetallicGold(ctx, POSTER_WIDTH / 2 - 60, 0, POSTER_WIDTH / 2 + 60, 0)
-  fillRoundedRect(ctx, POSTER_WIDTH / 2 - 60, FOOTER_DIVIDER_Y, 120, 3, 1.5, dividerGrad)
+  fillRoundedRect(ctx, POSTER_WIDTH / 2 - 60, dividerY, 120, 3, 1.5, dividerGrad)
 
   drawMeasuredTextBlock(ctx, {
     text: shareLine || '来悦聚测测你的聚会气场，看看默契会带你去哪里',
     x: POSTER_WIDTH / 2,
-    y: FOOTER_SHARELINE_Y,
+    y: dividerY + 32,
     maxCharsPerLine: 30,
     maxLines: 1,
     maxWidth: Math.min(POSTER_WIDTH / 2 - LEFT_EDGE, RIGHT_EDGE - POSTER_WIDTH / 2) * 2,
@@ -971,7 +1547,7 @@ function drawFooterBand(ctx: Taro.CanvasContext, shareLine: string): void {
   ctx.setFontSize(18)
   ctx.setTextAlign('center')
   ctx.setTextBaseline('top')
-  ctx.fillText('JOYJOIN · 悦聚 — 测测你的聚会气场，找到同频的人', POSTER_WIDTH / 2, FOOTER_LOCKUP_Y)
+  ctx.fillText('JOYJOIN · 悦聚', POSTER_WIDTH / 2, dividerY + 76)
   ctx.restore()
 }
 
@@ -992,61 +1568,75 @@ export async function generatePersonalitySharePoster(input: PersonalitySharePost
   const hasRank = typeof input.archetypeRank === 'number'
     && Number.isFinite(input.archetypeRank)
     && input.archetypeRank > 0
-  const hasSerial = Boolean(input.serialNumber?.trim())
-  const hasRankStrip = hasRank || hasSerial
   const hasEnergy = typeof input.energyLevel === 'number' && Number.isFinite(input.energyLevel)
+
+  // Ordered cursor layout: every visible zone owns its slot, and a missing
+  // zone removes the whole slot instead of leaving a cream band behind.
+  let cursor = STAT_HUD_Y
+  const hasHud = hasRank || hasEnergy
+  if (hasHud) {
+    drawStatHud(ctx, cursor, input)
+    cursor += STAT_HUD_HEIGHT + STAT_HUD_GAP
+  }
+
+  const compatibleMatches = (input.compatibleMatches ?? []).filter(
+    (match) => match.name.trim().length > 0 && Number.isFinite(match.score),
+  )
+  if (compatibleMatches.length >= 2) {
+    drawCompatibilityStrip(ctx, cursor, compatibleMatches)
+    cursor += COMPAT_STRIP_HEIGHT + COMPAT_STRIP_GAP
+  } else if (hasRank) {
+    drawCollectionIndex(ctx, cursor, input.archetypeRank, input.accentColor)
+    cursor += COMPAT_STRIP_HEIGHT + COMPAT_STRIP_GAP
+  }
+
+  const attribute = normalizeAttributeLabel(input.attributeLabel)
   const skillCards = [
     {
       title: (input.activeSkillTitle ?? '').trim(),
       effect: (input.activeSkillEffect ?? '').trim(),
-      label: '氛围技能',
+      typeLabel: '主动技能',
+      attribute: attribute || '灵感',
+      cost: input.activeSkillCost,
+      passive: false,
       fill: PALETTE.activeSkillFill,
       accent: PALETTE.activeSkillAccent,
     },
     {
       title: (input.passiveSkillTitle ?? '').trim(),
       effect: (input.passiveSkillEffect ?? '').trim(),
-      label: '氛围天赋',
+      typeLabel: '被动天赋',
+      attribute: attribute || '灵感',
+      cost: input.passiveSkillCost,
+      passive: true,
       fill: PALETTE.passiveSkillFill,
       accent: PALETTE.passiveSkillAccent,
     },
   ].filter((card) => Boolean(card.title || card.effect))
 
-  // Preserve the canonical full-data geometry exactly. Missing sections remove
-  // their whole slot, and every following collectible/CTA block moves up.
-  const rankCompaction = hasRankStrip ? 0 : ENERGY_LABEL_Y - RANK_STRIP_Y
-  const energyCompaction = hasEnergy ? 0 : SKILL_Y - ENERGY_LABEL_Y
-  const skillCompaction = skillCards.length > 0 ? 0 : STAMP_Y - SKILL_Y
-  const energyY = ENERGY_LABEL_Y - rankCompaction
-  const skillY = SKILL_Y - rankCompaction - energyCompaction
-  const stampY = STAMP_Y - rankCompaction - energyCompaction - skillCompaction
-  const ctaY = CTA_BAND_Y - rankCompaction - energyCompaction - skillCompaction
-
-  if (hasRankStrip) {
-    drawRankStrip(ctx, input.archetypeRank, input.serialNumber)
-  }
-
-  if (hasEnergy) {
-    drawEnergyBar(ctx, input.energyLevel as number, energyY)
-  }
-
-  const skillCardWidth = skillCards.length === 1
-    ? CONTENT_WIDTH
-    : (CONTENT_WIDTH - SKILL_CARD_GAP) / 2
-  skillCards.forEach((card, index) => {
-    drawSkillCard(ctx, {
-      ...card,
-      x: LEFT_EDGE + index * (skillCardWidth + SKILL_CARD_GAP),
-      y: skillY,
-      width: skillCardWidth,
+  if (skillCards.length > 0) {
+    const skillCardWidth = skillCards.length === 1
+      ? CONTENT_WIDTH
+      : (CONTENT_WIDTH - SKILL_CARD_GAP) / 2
+    skillCards.forEach((card, index) => {
+      drawSkillCard(ctx, {
+        ...card,
+        x: LEFT_EDGE + index * (skillCardWidth + SKILL_CARD_GAP),
+        y: cursor,
+        width: skillCardWidth,
+      })
     })
-  })
+    cursor += SKILL_CARD_HEIGHT + SKILL_CARD_GAP_AFTER
+  }
 
-  drawHolographicStamp(ctx, stampY)
+  // Edition rule replaces the old full-width stamp pill — the CTA is now the
+  // only filled button shape on the card.
+  drawEditionRule(ctx, cursor)
+  cursor += EDITION_RULE_HEIGHT + EDITION_RULE_GAP
 
+  const ctaY = cursor
   drawFriendCtaBand(ctx, input.qrCodeImagePath, ctaY)
-
-  drawFooterBand(ctx, input.shareLine)
+  drawFooterBand(ctx, input.shareLine, ctaY + CTA_BAND_HEIGHT + 32)
 
   const systemInfo = getWindowInfoCompat()
   const dpr = Math.min(Math.max(systemInfo.pixelRatio || 2, 1), 2)

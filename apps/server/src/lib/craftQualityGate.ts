@@ -62,6 +62,7 @@ export interface CraftQualityParams<T> {
 function getDefaultMaxRetries(context: CraftContext): number {
   switch (context) {
     case 'analysis':
+    case 'reading':
     case 'narrative':
       return 2;
     case 'comment':
@@ -91,8 +92,11 @@ function getDefaultThreshold(context: CraftContext): number {
 function getCraftPrinciples(context: CraftContext): string {
   switch (context) {
     case 'analysis':
-      // Interpretation surface: Axiom 7 lands on a relationship condition.
+      // Continuous interpretation: Axiom 7 lands on a relationship condition.
       return getCraftInstructions('interpretation');
+    case 'reading':
+      // Eight-beat result sheet: condition in beat five, one move in beat eight.
+      return getCraftInstructions('reading');
     case 'narrative':
       return getCraftInstructions();
     case 'comment':

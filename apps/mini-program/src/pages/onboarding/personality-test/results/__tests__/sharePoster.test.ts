@@ -129,14 +129,16 @@ function buildInput(overrides: Partial<PersonalitySharePosterInput> = {}): Perso
     archetypeAssetPng: 'https://cdn.example.com/corgi.png',
     preResolvedImagePath: 'tmp://archetype.png',
     confidenceLabel: '典型开心柯基',
-    rarityLabel: '稀有度 12%',
     activeSkillTitle: '气氛点火器',
     activeSkillEffect: '让刚见面的桌友自然聊起来',
     passiveSkillTitle: '快乐接收站',
     passiveSkillEffect: '稳稳接住每一份善意',
     energyLevel: 88,
     archetypeRank: 1,
-    serialNumber: '#000123',
+    compatibleMatches: [
+      { name: '夸夸仓鼠', score: 92 },
+      { name: '脑洞章鱼', score: 88 },
+    ],
     qrCodeImagePath: QR_PATH,
     ...overrides,
   }
@@ -185,7 +187,7 @@ describe('personality portrait poster — AC-03 QR and export lifecycle', () => 
     // actual rollback: no chip command may survive after that final paint.
     const bandPaints = rects
       .map((rect, index) => ({ rect, index }))
-      .filter(({ rect }) => rect.kind === 'fill' && rect.width === CONTENT_WIDTH && rect.height === 216)
+      .filter(({ rect }) => rect.kind === 'fill' && rect.width === CONTENT_WIDTH && rect.height === 232)
     expect(bandPaints.length).toBeGreaterThanOrEqual(2)
     const finalBandIndex = bandPaints[bandPaints.length - 1].index
     expect(rects.slice(finalBandIndex + 1).some((rect) => rect.width === 168 && rect.height === 168)).toBe(false)
@@ -238,63 +240,66 @@ describe('personality portrait poster — AC-03 optional flow and bounds', () =>
     recorded.exportCanvas.mockReset().mockResolvedValue('tmp://personality-portrait.png')
   })
 
-  it('omits every missing optional section and compacts the following stamp and CTA', async () => {
+  it('omits every missing optional section and compacts the edition and CTA', async () => {
     const full = await render()
     const missing = await render({
       confidenceLabel: undefined,
-      rarityLabel: undefined,
       archetypeRank: undefined,
-      serialNumber: undefined,
       energyLevel: undefined,
       activeSkillTitle: '',
       activeSkillEffect: '',
       passiveSkillTitle: '   ',
       passiveSkillEffect: '',
+      compatibleMatches: [],
     })
 
-    const fullStamp = findRect(full.rects, CONTENT_WIDTH, 48)
-    const missingStamp = findRect(missing.rects, CONTENT_WIDTH, 48)
-    const fullCta = findRect(full.rects, CONTENT_WIDTH, 216)
-    const missingCta = findRect(missing.rects, CONTENT_WIDTH, 216)
-    expect(missingStamp.y).toBeLessThan(fullStamp.y)
+    const fullSeal = findRect(full.rects, 176, 40)
+    const missingSeal = findRect(missing.rects, 176, 40)
+    const fullCta = findRect(full.rects, CONTENT_WIDTH, 232)
+    const missingCta = findRect(missing.rects, CONTENT_WIDTH, 232)
+    expect(missingSeal.y).toBeLessThan(fullSeal.y)
     expect(missingCta.y).toBeLessThan(fullCta.y)
-    expect(missingCta.y - (missingStamp.y + 48)).toBe(52)
+    expect(missingCta.y - (missingSeal.y + 40)).toBe(40)
 
     const missingText = missing.texts.map((call) => call.text)
     for (const omitted of [
       '悦聚氛围卡',
       '聚会续航力',
-      '氛围技能',
-      '氛围天赋',
-      '氛围编号 #1',
-      '#000123',
+      '主动技能',
+      '被动天赋',
+      '图鉴编号',
     ]) {
       expect(missingText).not.toContain(omitted)
     }
   })
 
-  it('renders rank and serial independently instead of reserving an empty half-strip', async () => {
-    const serialOnly = await render({ archetypeRank: undefined, serialNumber: 'SERIAL-42' })
-    expect(serialOnly.texts.map((call) => call.text)).toContain('#SERIAL-42')
-    expect(serialOnly.texts.some((call) => call.text.startsWith('氛围编号'))).toBe(false)
+  it('falls back to the 12-archetype set index when compatibility data is missing', async () => {
+    const { texts, rects } = await render({ compatibleMatches: [] })
+    expect(texts.map((call) => call.text)).toContain('第 01 / 12 类')
+    expect(texts.some((call) => call.text === '气' && call.y === 664)).toBe(true)
+    expect(findRect(rects, CONTENT_WIDTH, 232).y).toBe(1108)
+  })
 
-    const rankOnly = await render({ archetypeRank: 3, serialNumber: undefined })
-    expect(rankOnly.texts.map((call) => call.text)).toContain('氛围编号 #3')
-    expect(rankOnly.texts.some((call) => call.text.includes('SERIAL'))).toBe(false)
+  it('renders the rank HUD cell only when a valid rank exists', async () => {
+    const rankOnly = await render({ energyLevel: undefined })
+    expect(rankOnly.texts.map((call) => call.text)).toContain('#01')
+    expect(rankOnly.texts.some((call) => call.text === '聚会续航力')).toBe(false)
+
+    const noRank = await render({ archetypeRank: undefined })
+    expect(noRank.texts.map((call) => call.text)).not.toContain('#01')
+    expect(noRank.texts.some((call) => call.y === 506 && call.fontSize === 14)).toBe(true)
   })
 
   it('bounds empty, maximum CJK, unbroken ASCII and over-cap text without overlap', async () => {
     const { texts } = await render({
       archetype: '超长聚会气场'.repeat(24),
       confidenceLabel: '典型'.repeat(100),
-      rarityLabel: `稀有度 ${'12%'.repeat(100)}`,
       tagline: 'CJK'.repeat(200),
       activeSkillTitle: 'A'.repeat(500),
       activeSkillEffect: '技'.repeat(500),
       passiveSkillTitle: 'B'.repeat(500),
       passiveSkillEffect: '能'.repeat(500),
       archetypeRank: 999999999,
-      serialNumber: `SERIAL-${'9'.repeat(400)}`,
       shareLine: 'SHARE'.repeat(200),
       energyLevel: 10000,
     })
@@ -315,11 +320,9 @@ describe('personality portrait poster — AC-03 optional flow and bounds', () =>
       .toBeLessThanOrEqual(horizontalBounds(brand as TextCall).left)
 
     const provenance = texts.find((call) => call.text.startsWith('图鉴 · '))
-    const rarity = texts.find((call) => call.y === 420)
+    const hudLabel = texts.find((call) => call.y === 506 && call.fontSize === 14)
     expect(provenance).toBeDefined()
-    expect(rarity).toBeDefined()
-    expect(horizontalBounds(rarity as TextCall).right + 16)
-      .toBeLessThanOrEqual(horizontalBounds(provenance as TextCall).left)
+    expect(hudLabel).toBeDefined()
   })
 
   it('preserves canonical full-data copy and geometry', async () => {
@@ -327,14 +330,16 @@ describe('personality portrait poster — AC-03 optional flow and bounds', () =>
     expect(texts.map((call) => call.text)).toEqual(expect.arrayContaining([
       '典型开心柯基',
       '开心柯基',
+      '#01',
       '气氛点火器',
       '快乐接收站',
       '长按识别小程序码，3 分钟测出你的聚会气场',
     ]))
-    expect(findRect(rects, CONTENT_WIDTH, 48).y).toBe(1036)
-    expect(findRect(rects, CONTENT_WIDTH, 216).y).toBe(1136)
-    expect(texts.find((call) => call.text === '聚会续航力')?.y).toBe(640)
-    expect(texts.find((call) => call.text === '气氛点火器')?.y).toBe(854)
+    expect(findRect(rects, CONTENT_WIDTH, 132).y).toBe(484)
+    expect(findRect(rects, 176, 40).y).toBe(1028)
+    expect(findRect(rects, CONTENT_WIDTH, 232).y).toBe(1108)
+    expect(texts.find((call) => call.y === 506 && call.fontSize === 14)?.y).toBe(506)
+    expect(texts.find((call) => call.text === '气氛点火器')?.y).toBe(806)
     expect(ctx.drawImage).toHaveBeenCalledTimes(2)
   })
 })

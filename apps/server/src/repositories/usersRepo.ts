@@ -16,8 +16,54 @@ import {
   assessmentAnswers,
 } from "@shared/schema";
 import { db } from "../db";
-import { and, eq, ilike, inArray, like, or } from "drizzle-orm";
+import { and, eq, ilike, inArray, like, or, sql } from "drizzle-orm";
+import { INDUSTRY_SOURCE } from "@shared/industrySource";
 import { computeOnboardingNextStep } from "../lib/computeOnboardingNextStep";
+
+/**
+ * 行业/职业字段的“用户归属”守卫名单 (2026-12-01 Q7「纠错即终态」)。
+ *
+ * 语义：`industry_source = 'user'` 表示这组判断是用户自己确认过的
+ * （阶梯「换一个」或事后纠正），自动分类不得覆盖。
+ *
+ * 为什么按 `industry_source` 而不是按字段来源逐列判断：一组成套的
+ * category/segment/niche/label 必须整体保留，混写会造出
+ * “用户选的类别 + AI 猜的细分”这种自相矛盾的组合寄存器。
+ */
+const INDUSTRY_GUARDED_KEYS = [
+  "industryCategory",
+  "industryCategoryLabel",
+  "industrySegmentNew",
+  "industrySegmentLabel",
+  "industryNiche",
+  "industryNicheLabel",
+  "industryRawInput",
+  "industrySource",
+  "industryConfidence",
+  "industryClassifiedAt",
+  "industryLastVerifiedAt",
+] as const satisfies readonly (keyof typeof users)[];
+
+/**
+ * 构造 `updateFullProfile` 的 set 载荷。
+ *
+ * 入参 `industrySource === 'user'` 表示这次写入本身就是用户动作（重新选择/纠正），
+ * 直接放行；否则在 SQL 里逐列做 CAS —— 行上已经是 `'user'` 就保留原值，
+ * 不进应用层、不额外查一次、也不存在读改写竞态。
+ */
+export function buildFullProfileUpdate(
+  profile: UpdateFullProfile,
+): Record<string, unknown> {
+  const values: Record<string, unknown> = { ...profile, updatedAt: new Date() };
+  if (profile.industrySource === INDUSTRY_SOURCE.user) return values;
+
+  for (const key of INDUSTRY_GUARDED_KEYS) {
+    const nextValue = (profile as Record<string, unknown>)[key];
+    if (nextValue === undefined) continue;
+    values[key] = sql`case when ${users.industrySource} = ${INDUSTRY_SOURCE.user} then ${users[key]} else ${nextValue} end`;
+  }
+  return values;
+}
 
 export interface AdminUserFilters {
   search?: string;
@@ -202,7 +248,7 @@ export const usersRepo: UsersRepository = {
   async updateFullProfile(id: string, profile: UpdateFullProfile): Promise<User> {
     const [user] = await db
       .update(users)
-      .set({ ...profile, updatedAt: new Date() })
+      .set(buildFullProfileUpdate(profile))
       .where(eq(users.id, id))
       .returning();
     return user;

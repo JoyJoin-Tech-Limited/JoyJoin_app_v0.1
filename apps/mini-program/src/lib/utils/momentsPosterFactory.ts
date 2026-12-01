@@ -473,27 +473,21 @@ function drawSkillBadges(
   return badgeHeight
 }
 
-function drawRankSerialChip(
+function drawRankChip(
   ctx: Taro.CanvasContext,
   x: number,
   y: number,
   width: number,
   archetypeRank: number,
-  serialNumber: string,
 ): number {
   const badgeHeight = 24
   const badgeRadius = 12
 
-  const parts: string[] = []
-  if (typeof archetypeRank === 'number' && Number.isFinite(archetypeRank) && archetypeRank > 0) {
-    parts.push(`氛围编号 #${archetypeRank}`)
+  if (!(typeof archetypeRank === 'number' && Number.isFinite(archetypeRank) && archetypeRank > 0)) {
+    return 0
   }
-  if (serialNumber.trim()) {
-    parts.push(serialNumber.trim())
-  }
-  if (parts.length === 0) return 0
 
-  const text = parts.join(' · ')
+  const text = `图鉴编号 #${String(Math.round(archetypeRank)).padStart(2, '0')}`
   ctx.save()
   ctx.setFontSize(13)
   const textWidth = ctx.measureText(text).width
@@ -505,7 +499,7 @@ function drawRankSerialChip(
   fillRoundedRect(ctx, badgeX, y, badgeWidth, badgeHeight, badgeRadius, 'rgba(255,255,255,0.92)')
   strokeRoundedRect(ctx, badgeX, y, badgeWidth, badgeHeight, badgeRadius, 'rgba(139,92,246,0.15)', 1)
 
-  // Debossed serial (portrait parity — letterpress dent on the plaque).
+  // Debossed catalogue number (portrait parity — letterpress dent on the plaque).
   const fittedText = fitSquareTextToWidth(ctx, text, badgeWidth - 22, 13)
   if (fittedText) {
     ctx.save()
@@ -553,7 +547,6 @@ export interface PersonalitySquarePosterInput {
     passiveSkill: { name: string }
   }
   archetypeRank?: number
-  serialNumber?: string
   /** Dark typicality chip text (e.g. 典型夸夸仓鼠) — the in-app card's top badge. */
   typicalityChip?: string
   /**
@@ -755,8 +748,8 @@ export async function generatePersonalitySquarePoster(
   const hasRank = typeof input.archetypeRank === 'number'
     && Number.isFinite(input.archetypeRank)
     && input.archetypeRank > 0
-  if (hasRank || input.serialNumber?.trim()) {
-    drawRankSerialChip(ctx, contentX, cursorY, contentW, input.archetypeRank ?? 0, input.serialNumber ?? '')
+  if (hasRank) {
+    drawRankChip(ctx, contentX, cursorY, contentW, input.archetypeRank ?? 0)
   }
 
   // Friend-trigger CTA band — portrait poster parity: dimensional purple

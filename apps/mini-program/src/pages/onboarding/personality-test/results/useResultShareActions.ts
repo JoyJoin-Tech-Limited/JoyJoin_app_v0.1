@@ -1,7 +1,8 @@
 import Taro, { useDidHide, useDidShow } from '@tarojs/taro'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ARCHETYPE_BY_ID } from '@shared/personality/archetypeNames'
 import type { ArchetypeSkillSet } from '@shared/personality/archetypeSkills'
+import type { AnonymousAssessmentTopMatch } from '../../../../lib/auth/anonymousOnboarding'
 import type { ArchetypeCardVariant } from '../archetypeVariants'
 import type { ArchetypeVisual } from '../visuals'
 import { apiRequestBinary } from '../../../../lib/api/api'
@@ -11,7 +12,7 @@ import { getMascotDisplayName } from '../../../../lib/mascot/mascotDisplay'
 import { fetchShareQrCodeImage } from '../../../../lib/referral/shareQrCode'
 import { generatePersonalitySquarePoster, type PersonalitySquarePosterInput } from '../../../../lib/utils/momentsPosterFactory'
 import { generatePersonalitySharePoster, type PersonalitySharePosterInput } from './sharePoster'
-import { resolveCurrentCanvasImage, type TypicalityLabel } from './resultHelpers'
+import { normalizeMatchScore, resolveCurrentCanvasImage, type TypicalityLabel } from './resultHelpers'
 import type { useOnboardingAnalytics } from '../../../../hooks/onboarding/useOnboardingAnalytics'
 
 type ResultPageAnalytics = ReturnType<typeof useOnboardingAnalytics>
@@ -65,6 +66,7 @@ export interface ResultShareActionsDeps {
   energyLevel?: number
   archetypeRank?: number
   serialNumber: string | undefined
+  topMatches: AnonymousAssessmentTopMatch[]
   deviceTier: { isDegradation: boolean }
   shareAnimatedClipEnabled: boolean
   analytics: ResultPageAnalytics
@@ -92,6 +94,7 @@ export function useResultShareActions(deps: ResultShareActionsDeps) {
     energyLevel,
     archetypeRank,
     serialNumber,
+    topMatches,
     deviceTier,
     shareAnimatedClipEnabled,
     analytics,
@@ -123,6 +126,21 @@ export function useResultShareActions(deps: ResultShareActionsDeps) {
   const deferredCleanupPathsRef = useRef(new Set<string>())
 
   const selectedVariant = variants[selectedVariantIndex]
+  // Top compatibility matches are real assessment output. Names resolve through
+  // the canonical archetype table so the poster and the in-app 默契搭档 sheet
+  // cannot label the same match differently.
+  const compatibleMatches = useMemo(
+    () => topMatches.slice(0, 3).map((match) => ({
+      name: ARCHETYPE_BY_ID[match.archetype]?.nameCn ?? match.archetype,
+      score: normalizeMatchScore(Number(match.score)),
+    })),
+    [topMatches],
+  )
+  // `skillSet.attribute` ships with an emoji prefix (e.g. "🕸️ 连接"). Canvas
+  // must never render emoji, so keep the wordmark only.
+  const attributeLabel = skillSet?.attribute
+    ? skillSet.attribute.replace(/[^\u4e00-\u9fa5A-Za-z·]/g, '').trim()
+    : ''
   const sharedPosterKey = {
     displayArchetype,
     displayArchetypeName,
@@ -137,6 +155,7 @@ export function useResultShareActions(deps: ResultShareActionsDeps) {
     energyLevel,
     archetypeRank,
     serialNumber,
+    compatibleMatches,
     user: user ? ((user as { id?: string }).id ?? 'authenticated') : 'guest',
   }
   const portraitCacheKey = JSON.stringify({ kind: 'portrait', ...sharedPosterKey })
@@ -515,17 +534,17 @@ export function useResultShareActions(deps: ResultShareActionsDeps) {
           archetypeAssetPng: visual.assetPng,
           preResolvedImagePath: resolvedArchetypeImage.path,
           confidenceLabel: typicalityLabel ? `${typicalityLabel.prefix}${typicalityLabel.name}` : undefined,
-          rarityLabel:
-            typeof visual.rarityPercentage === 'number'
-              ? `稀有度 ${Math.round(visual.rarityPercentage)}%`
-              : undefined,
+          attributeLabel,
+          cardTitle: skillSet?.cardTitle ?? '',
           activeSkillTitle: skillSet?.activeSkill.name ?? '',
           activeSkillEffect: skillSet?.activeSkill.shortEffect ?? '',
+          activeSkillCost: skillSet?.activeSkill.energyCost,
           passiveSkillTitle: skillSet?.passiveSkill.name ?? '',
           passiveSkillEffect: skillSet?.passiveSkill.shortEffect ?? '',
+          passiveSkillCost: skillSet?.passiveSkill.energyCost,
           energyLevel,
           archetypeRank,
-          serialNumber,
+          compatibleMatches,
           qrCodeImagePath,
         }
         nextPortraitPath = await generatePersonalitySharePoster(posterInput)
@@ -550,7 +569,6 @@ export function useResultShareActions(deps: ResultShareActionsDeps) {
               ? { activeSkill: { name: skillSet.activeSkill.name }, passiveSkill: { name: skillSet.passiveSkill.name } }
               : undefined,
             archetypeRank,
-            serialNumber,
             typicalityChip: typicalityLabel ? `${typicalityLabel.prefix}${typicalityLabel.name}` : undefined,
             qrCodeImagePath,
           }
@@ -613,6 +631,8 @@ export function useResultShareActions(deps: ResultShareActionsDeps) {
     }
   }, [
     archetypeRank,
+    attributeLabel,
+    compatibleMatches,
     deviceTier.isDegradation,
     displayArchetype,
     displayArchetypeName,

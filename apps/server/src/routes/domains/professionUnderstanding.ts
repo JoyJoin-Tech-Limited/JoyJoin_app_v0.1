@@ -14,6 +14,7 @@ import {
   type ProfessionOccupationResolution,
 } from "../../lib/occupationResolution";
 import { archetypeRegistry } from "@shared/personality";
+import { buildProfessionAsk, type ProfessionAsk } from "../../lib/professionAsk";
 import { XIAOYUE_CRAFT_PRINCIPLES } from "../../prompts/craft";
 import { buildAIGCMeta, buildFallbackAIMeta, buildLiveAIMeta, type AIResponseMeta } from "@shared/types/aiMeta";
 import { moderateGeneratedContent } from "../../lib/aiContentModeration";
@@ -140,6 +141,13 @@ interface UnderstandProfessionResponse {
     segment: Array<{ id: string; label: string }>;
     occupation: Array<{ id: string; label: string }>;
   };
+  /**
+   * Evidence-triggered clarifying question asked BEFORE the result card is
+   * revealed. Present only when a role/domain word was recognised and the
+   * shortlist actually disambiguates something (see lib/professionAsk.ts).
+   * When present, `reactionHint` is suppressed — one question per turn.
+   */
+  ask?: ProfessionAsk;
   archetypeContext?: {
     primaryArchetype: string | null;
     traits: string[];
@@ -688,9 +696,14 @@ export function registerProfessionUnderstandingRoutes(app: Express): void {
         reactionProvider = null;
       }
 
-      const finalHint = (!moderation.safe || reactionFallbackUsed) ? '' : reactionHint;
+      let finalHint = (!moderation.safe || reactionFallbackUsed) ? '' : reactionHint;
 
       const resolved = await occupationResolutionPromise;
+      // Ask only when a role/domain word was actually heard. Deterministic and
+      // synchronous: it can never blow the route budget, and it must be
+      // computed before `reactionHint` so the two never co-occur.
+      const ask = buildProfessionAsk(description, resolved.standardizedOccupationId);
+      if (ask) finalHint = '';
       const hasCorrectionCandidates =
         resolved.correctionCandidates.category.length > 0 ||
         resolved.correctionCandidates.segment.length > 0 ||
@@ -715,6 +728,7 @@ export function registerProfessionUnderstandingRoutes(app: Express): void {
           standardizedOccupationId: resolved.standardizedOccupationId,
         },
         ...(hasCorrectionCandidates ? { correctionCandidates: resolved.correctionCandidates } : {}),
+        ...(ask ? { ask } : {}),
         source,
         confidence: classification.confidence,
         archetypeContext: {
@@ -740,6 +754,7 @@ export function registerProfessionUnderstandingRoutes(app: Express): void {
         processingTimeMs: Date.now() - startTime,
         hasArchetype: archetypeContext.primaryArchetype !== null,
         hasStandardizedOccupationId: resolved.standardizedOccupationId !== null,
+        askCandidateCount: ask ? ask.candidates.length : 0,
         occupationResolutionThreshold: OCCUPATION_RESOLUTION_THRESHOLD,
         correctionCandidateCounts: {
           category: resolved.correctionCandidates.category.length,

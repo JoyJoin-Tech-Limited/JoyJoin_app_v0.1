@@ -52,6 +52,7 @@ The **Taro mini-program** (`apps/mini-program`) is the **launch-primary** client
 - [`design/empty-state-visual-strategy-20261109.md`](./design/empty-state-visual-strategy-20261109.md) — no-data editorial empty-state decision tree, component governance, and render/native gates
 - [`design/mini-program-visual-consistency-audit-20261110.md`](./design/mini-program-visual-consistency-audit-20261110.md) — 47-route consistency/render audit, shared contracts, fixes and remaining native gates
 - [`design/lovart-brief-gathering-room.md`](./design/lovart-brief-gathering-room.md)
+- [`design/lovart-skill-icon-brief-20261201.md`](./design/lovart-skill-icon-brief-20261201.md) — 12 attribute + 24 skill icon prompts, output specs, and integration notes
 - [`reference/ui-matching-reveal-improvements.md`](./reference/ui-matching-reveal-improvements.md)
 
 ### Ops and maintainers

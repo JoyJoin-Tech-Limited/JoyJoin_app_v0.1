@@ -1,26 +1,30 @@
 /**
- * Typographic emphasis for the 气场精读 reading (2026-12-01).
+ * Legacy fallback emphasis for the 气场精读 reading (rewritten 2026-12-01).
  *
- * The reading arrives as one newline-joined string, so the only hierarchy we
- * have inside a beat is what we can reclaim from its own punctuation. Two
- * structural rules, no keyword lists:
+ * v2 payloads arrive pre-segmented (`reading.beats[].spans`), so this module
+ * only runs for readings written before that contract. It used to have a
+ * keyword list that painted 最费劲 in the brand accent — the one sentence about
+ * a limitation became the loudest thing on the card. Emphasis is a claim about
+ * what a sentence means, and a lexicon cannot make that claim.
  *
- *   1. The frame clause — the opening `……：` (or a short `……，`) that names the
- *      dimension the beat is about. It is what a reader scanning the card
- *      actually reads, so it gets weight and full ink.
- *   2. The band words 靠前 / 中段 / 收着 in the six-dimension beat. They are the
- *      user's own test results, so they are the one place the accent colour is
- *      allowed to appear in the reading body.
+ * What survives is punctuation-only structure:
  *
- * The archetype name inside 「」 is underlined wherever it appears: the card is
- * titled with that name, and the closing beat returns to it.
+ *   1. The frame clause — the opening `……：` (or a short `……，`) that names what
+ *      the beat is about. `key`: full ink, no accent.
+ *   2. Deficit vocabulary (shared list) — `caution`: muted ink, never accented,
+ *      never bold. Naming a weak spot must not raise its voice.
+ *   3. The archetype name in 「」 — `name`: a quiet label, no underline. It is
+ *      not tappable, so it must not look tappable.
+ *   4. Real speech in “…” — `conclusion`: the one accent-eligible fragment,
+ *      because it is the line the reader would actually say.
  *
  * The tokenizer never rewrites text — `segments.map(s => s.text).join('')` is
- * always the input. Unfamiliar phrasing simply yields one plain segment, which
- * is why a model-written beat that ignores the house rhythm still renders.
+ * always the input. Unfamiliar phrasing yields one plain segment.
  */
 
-export type ReadingTone = 'text' | 'key' | 'band' | 'name'
+import { READING_DEFICIT_WORDS } from '@shared/personality/readingBeats'
+
+export type ReadingTone = 'text' | 'key' | 'caution' | 'name' | 'conclusion'
 
 export interface ReadingSegment {
   text: string
@@ -37,7 +41,8 @@ const FRAME_MAX_WITH_COLON = 20
 const FRAME_MAX_WITH_COMMA = 14
 
 const NAME_TOKEN = /「[^」]{1,12}」/
-const BAND_TOKEN = /最省力|最费劲|都在高位|整体偏低/
+const SPOKEN_TOKEN = /“[^”]{2,24}”/
+const DEFICIT_TOKEN = new RegExp(READING_DEFICIT_WORDS.join('|'))
 
 function takeFrame(beat: string): string {
   const colon = beat.match(/^([^：:]{2,}[：:])/)
@@ -47,6 +52,12 @@ function takeFrame(beat: string): string {
   if (comma && comma[1].length <= FRAME_MAX_WITH_COMMA) return comma[1]
 
   return ''
+}
+
+function toneOf(token: string): ReadingTone {
+  if (token.startsWith('「')) return 'name'
+  if (token.startsWith('“')) return 'conclusion'
+  return 'caution'
 }
 
 export function buildReadingSegments(
@@ -63,7 +74,10 @@ export function buildReadingSegments(
   }
 
   const rest = frame ? text.slice(frame.length) : text
-  const tokenPattern = new RegExp(`${NAME_TOKEN.source}|${BAND_TOKEN.source}`, 'g')
+  const tokenPattern = new RegExp(
+    `${NAME_TOKEN.source}|${SPOKEN_TOKEN.source}|${DEFICIT_TOKEN.source}`,
+    'g',
+  )
   let cursor = 0
 
   for (const match of rest.matchAll(tokenPattern)) {
@@ -71,10 +85,7 @@ export function buildReadingSegments(
     if (at > cursor) {
       segments.push({ text: rest.slice(cursor, at), tone: 'text' })
     }
-    segments.push({
-      text: match[0],
-      tone: match[0].startsWith('「') ? 'name' : 'band',
-    })
+    segments.push({ text: match[0], tone: toneOf(match[0]) })
     cursor = at + match[0].length
   }
 

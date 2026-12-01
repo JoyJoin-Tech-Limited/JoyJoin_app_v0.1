@@ -170,7 +170,9 @@
     position: relative;
     @include card-premium;
     padding: 0;
-    margin-bottom: $spacing-md;
+    // 16rpx: the 排桌参考 note directly below annotates this card, so it must
+    // read as attached to it rather than floating between card and gift.
+    margin-bottom: $spacing-sm;
     border-radius: $card-radius-lg;
     border: 3rpx solid rgba($color-primary, 0.18);
     overflow: hidden;
@@ -263,17 +265,22 @@
   &__identity {
     position: relative;
     z-index: 2;
-    padding: $spacing-md $spacing-md $spacing-sm;
+    // The chapter below owns the seam: 8rpx here keeps the hook inside the
+    // identity group instead of floating it between two blocks.
+    padding: $spacing-md $spacing-md $spacing-xs;
     text-align: left;
   }
 
   &__poster-name {
     display: block;
     font-family: $font-cn-display;
-    font-size: 48rpx;
+    font-size: $font-size-2xl;
     font-weight: $font-weight-bold;
     color: $color-text-primary;
-    line-height: 1.3;
+    // The name is the card's largest type, so it needs the tightest line box:
+    // 1.3 pushed the first line off the poster edge and left a loose gap above
+    // the meta run directly beneath it.
+    line-height: $line-height-tight;
     word-break: keep-all;
     overflow-wrap: break-word;
   }
@@ -293,11 +300,26 @@
   }
 
   // The persona line is a comparison, not a headline: it sits under the fact
-  // line at a quieter size so the three facts stay the first read.
+  // line at a quieter size so the three facts stay the first read. 24rpx is the
+  // entry-card body token — the retired 26rpx literal was the card's only
+  // off-ladder size (entry-card-optimization spec §4: 40/32/28/24/22/20 only).
+  // centre, not baseline: with an 88rpx tap box pulled in by -24rpx margins,
+  // baseline alignment lets the row grow back toward 88rpx (the button's
+  // baseline sits inside its 88rpx border box, which the negative margins
+  // cannot shift). `center` keeps the row height at one text line and leaves
+  // the 88rpx hit area intact.
+  &__persona-row {
+    display: flex;
+    align-items: center;
+    gap: $spacing-xs;
+    margin-top: $spacing-xs;
+  }
+
   &__persona-line {
     display: block;
-    margin-top: $spacing-xs;
-    font-size: 26rpx;
+    flex: 1;
+    min-width: 0;
+    font-size: $font-size-sm;
     line-height: 1.5;
     color: $color-text-secondary-on-light;
   }
@@ -307,7 +329,7 @@
   &__hook-line {
     display: block;
     margin-top: $spacing-xs;
-    font-size: 26rpx;
+    font-size: $font-size-sm;
     line-height: 1.5;
     color: $color-text-secondary-on-light;
   }
@@ -320,18 +342,15 @@
     color: $color-text-tertiary-on-light;
   }
 
-  // "这不是我" is a correction, not a CTA: right-aligned, quiet, and padded to a
-  // 48rpx tap target so it is reachable without competing with the facts above.
-  &__persona-veto-row {
-    display: flex;
-    justify-content: flex-end;
-    margin-top: $spacing-xs;
-  }
-
+  // "这不是我" is a correction, not a CTA: it rides the persona line's own row
+  // so it costs no vertical space, and the 88rpx tap target is bought with
+  // negative margins (same technique as 修改资料) instead of a second line.
   &__persona-veto {
     display: flex;
     align-items: center;
-    min-height: 48rpx;
+    flex-shrink: 0;
+    min-height: 88rpx;
+    margin: (-$spacing-md) 0;
     padding: 0 $spacing-xs;
   }
 
@@ -340,14 +359,16 @@
     color: $color-text-tertiary-on-light;
   }
 
-  // ─── Chapters (小档案 / 想找 / 兴趣热量) ─────────────────────────────────
+  // ─── Chapters (小档案 / 兴趣热量) ─────────────────────────────────────────
   // Facts before inference: the self-declared profile is the first thing a
-  // reader sees, and 悦仔的观察 follows it. One 32rpx accent tick marks each
+  // reader sees, and 悦仔的观察 follows it. One 16rpx accent tick marks each
   // chapter; no full-width rules inside the card.
   &__chapter {
     position: relative;
     z-index: 2;
-    padding: $spacing-lg $spacing-md 0;
+    // 24rpx, not 40: four equal 40rpx bands read as a form. The chapter head's
+    // own 8rpx bottom margin does the rest of the seam.
+    padding: $spacing-md $spacing-md 0;
     text-align: left;
   }
 
@@ -356,23 +377,28 @@
     align-items: center;
     gap: $spacing-xs;
     min-height: 40rpx;
-    margin-bottom: $spacing-sm;
+    margin-bottom: $spacing-xs;
   }
 
+  // 16×16rpx visible mark: the retired 4rpx sliver was too weak to open a
+  // section, and its 20rpx padding split the mark from its own label.
   &__chapter-tick {
-    width: 24rpx;
-    height: 24rpx;
-    padding-right: 20rpx;
+    width: 16rpx;
+    height: 16rpx;
+    padding-right: $spacing-xs;
     box-sizing: border-box;
     background-clip: content-box;
     flex-shrink: 0;
     border-radius: 2rpx;
   }
 
+  // The chapter title is an eyebrow, not a heading: quieter and smaller than
+  // the values beneath it, which is what separates a key from its value.
   &__chapter-title {
-    font-size: $font-size-sm;
+    font-size: $font-size-xs;
     font-weight: $font-weight-semibold;
-    color: $color-text-primary;
+    letter-spacing: 2rpx;
+    color: $color-text-secondary-on-light;
     line-height: 1.4;
   }
 
@@ -380,6 +406,9 @@
     display: flex;
     align-items: center;
     justify-content: flex-end;
+    // Never squeeze the one correction entry on a long eyebrow or large system
+    // font; the eyebrow is the item that gives way (it can ellipsis).
+    flex-shrink: 0;
     min-width: 88rpx;
     min-height: 88rpx;
     margin: (-$spacing-md) 0 (-$spacing-md) auto;
@@ -396,6 +425,7 @@
     font-weight: $font-weight-semibold;
     color: $color-text-primary;
     line-height: 1.4;
+    white-space: nowrap;
   }
 
   &__role-line {
@@ -427,29 +457,70 @@
     overflow-wrap: break-word;
   }
 
-  &__intent-line {
-    display: -webkit-box;
+  // One label track for every self-declared fact: 行业 / 相处方式 / 想找 share a
+  // 96rpx key column, so three short values read as one spec sheet instead of
+  // three free-floating lines with an empty right half. 96rpx holds a
+  // 4-character key at 22rpx with room for the 16rpx gutter.
+  &__fact-row {
+    display: flex;
+    align-items: baseline;
+    gap: $spacing-sm;
+    margin-top: $spacing-xs;
+  }
+
+  &__fact-label {
+    flex: 0 0 96rpx;
+    font-size: $font-size-xs;
+    font-weight: $font-weight-semibold;
+    color: $color-text-secondary-on-light;
+    line-height: 1.5;
+  }
+
+  &__fact-value {
+    flex: 1;
+    min-width: 0;
     font-size: $font-size-sm;
     font-weight: $font-weight-medium;
     color: $color-text-primary;
     line-height: 1.5;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
-    overflow: hidden;
+    overflow-wrap: break-word;
   }
 
   // ─── Interest heat ────────────────────────────────────────────────────────
+  // Two columns, not one: three single-line rows left a 470rpx empty track
+  // between each label and its tier word. Half-width rows turn that void into
+  // a second column of content — no bar, no fill, just the honest text.
   &__heat-list {
     display: flex;
-    flex-direction: column;
-    gap: $spacing-xs;
+    flex-wrap: wrap;
+    // 8rpx between rows: two 40rpx rows + this gap = 88rpx, which keeps the
+    // "this is a table" read of the old 3×48rpx column while spending 56rpx less.
+    row-gap: $spacing-xs;
   }
 
   &__heat-row {
     display: flex;
     align-items: center;
-    gap: $spacing-sm;
-    min-height: 48rpx;
+    gap: $spacing-xs;
+    flex: 0 0 50%;
+    box-sizing: border-box;
+    min-height: $spacing-lg;
+
+    &:nth-child(odd) {
+      padding-right: $spacing-sm;
+    }
+
+    &:nth-child(even) {
+      padding-left: $spacing-sm;
+    }
+
+    // Odd item count: the last row takes the whole track so the tier word lands
+    // on the card's right edge (the same 616rpx rail as 修改资料 / 热量结论 /
+    // 完整小档案) instead of leaving ~300rpx of hole above the island.
+    &:last-child:nth-child(odd) {
+      flex-basis: 100%;
+      padding-right: 0;
+    }
   }
 
   &__heat-label {
@@ -474,17 +545,29 @@
     text-align: right;
   }
 
+  // The skeleton mirrors the loaded grid (two columns, 40rpx rows) so the
+  // chapter does not reflow when the interests land.
   &__heat-skeleton {
     display: flex;
-    flex-direction: column;
-    gap: $spacing-xs;
+    flex-wrap: wrap;
+    row-gap: $spacing-xs;
   }
 
   &__heat-skeleton-row {
     display: flex;
     align-items: center;
-    gap: $spacing-sm;
-    min-height: 48rpx;
+    gap: $spacing-xs;
+    flex: 0 0 50%;
+    box-sizing: border-box;
+    min-height: $spacing-lg;
+
+    &:nth-child(odd) {
+      padding-right: $spacing-sm;
+    }
+
+    &:nth-child(even) {
+      padding-left: $spacing-sm;
+    }
   }
 
   &__heat-skeleton-label {
@@ -541,27 +624,29 @@
     line-height: 1.5;
   }
 
-  // ─── Insight chapter (the card's one white island) ───────────────────────
-  &__personality-line {
-    display: block;
-    margin-top: $spacing-xs;
-    font-size: $font-size-xs;
-    line-height: 1.5;
-    color: $color-text-secondary-on-light;
-  }
-
+  // Sits in the chapter head's free right slot: the summary reads on the same
+  // baseline as the label it summarises instead of costing a 41rpx line below
+  // the data it summarises.
   &__heat-category {
     display: block;
-    margin-top: $spacing-xs;
+    flex: 0 1 auto;
+    min-width: 0;
+    max-width: 60%;
+    margin-left: auto;
     font-size: $font-size-xs;
     line-height: 1.5;
     color: $color-text-secondary-on-light;
+    text-align: right;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 
   &__insight-chapter {
     position: relative;
     z-index: 2;
-    padding: $spacing-lg $spacing-md 0;
+    // Same 24rpx seam as the fact chapters (was 40).
+    padding: $spacing-md $spacing-md 0;
     text-align: left;
   }
 
@@ -570,10 +655,15 @@
     display: flex;
     align-items: center;
     gap: $spacing-xs;
-    flex-wrap: wrap;
+    // nowrap so the hairline can never fall to a second line (where it would
+    // read as a stray dash). The label text is what shrinks, not the rule.
+    flex-wrap: nowrap;
+    min-width: 0;
     min-height: 40rpx;
-    margin-bottom: $spacing-sm;
-    color: $color-primary;
+    margin-bottom: $spacing-xs;
+    // 22rpx small print: the bright brand purple measures 4.23:1 on this
+    // tinted poster, so the eyebrow takes the dark step (≈5.7:1).
+    color: $color-primary-dark;
     font-size: $font-size-xs;
     font-weight: $font-weight-semibold;
 
@@ -582,33 +672,48 @@
     }
   }
 
-  &__section-label-icon {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 24rpx;
-    height: 24rpx;
-    flex-shrink: 0;
-  }
-
   &__section-label-text {
+    min-width: 0;
     font-size: $font-size-xs;
     font-weight: $font-weight-semibold;
     line-height: 1.4;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  // v1 keeps the compliance chip on this row; it must never be truncated.
+  &__section-label-aigc {
+    flex-shrink: 0;
+  }
+
+  // The card's ONE hairline, and it belongs to the seam that actually needs one:
+  // declared facts → inference. 48rpx floor: below that it stops reading as a
+  // line continuing to the edge and starts reading as a dash.
+  &__section-label-rule {
+    flex: 1 1 auto;
+    min-width: 48rpx;
+    height: 1rpx;
+    margin-left: $spacing-sm;
+    background: rgba($color-border, 0.6);
   }
 
   // ─── Card footer: save the card + the fold into its back side ────────────
+  // 24rpx top, not 40: both actions already stand 88rpx tall, so the extra
+  // 40rpx was pure air right above the fold edge.
   &__card-footer {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: $spacing-sm;
-    padding: $spacing-lg $spacing-md $spacing-md;
+    padding: $spacing-md $spacing-md $spacing-sm;
   }
 
   &__share-action {
-    flex: 1;
-    min-width: 0;
+    // 120rpx floor = 「存下这张卡」 at 24rpx: the save action never gets clipped
+    // by the archive cluster beside it.
+    flex: 1 1 auto;
+    min-width: 120rpx;
   }
 
   &__purpose {
@@ -631,17 +736,19 @@
     min-width: 0;
   }
 
+  // The kicker is a prefix, not a heading: inline it so 「排桌参考」 and its
+  // sentence share one flowing paragraph instead of a 35rpx line for 4 glyphs.
   &__purpose-kicker {
-    display: block;
+    display: inline;
+    margin-right: $spacing-xs;
     font-size: $font-size-xs;
     font-weight: $font-weight-semibold;
     color: $color-text-secondary-on-light;
-    line-height: 1.4;
+    line-height: 1.5;
   }
 
   &__purpose-text {
-    display: block;
-    margin-top: 4rpx;
+    display: inline;
     font-size: $font-size-xs;
     color: $color-text-primary;
     line-height: 1.5;
@@ -649,7 +756,7 @@
 
   &__purpose-note {
     display: block;
-    margin-top: 4rpx;
+    margin-top: $spacing-xs;
     font-size: $font-size-xs;
     color: $color-text-secondary-on-light;
     line-height: 1.5;
@@ -659,7 +766,9 @@
     display: flex;
     align-items: center;
     justify-content: flex-end;
+    flex: 0 0 auto;
     gap: 8rpx;
+    min-width: 0;
     min-height: 88rpx;
     margin-right: -$spacing-md;
     padding-left: $spacing-sm;
@@ -680,26 +789,45 @@
     }
   }
 
+  // One line, not two: 「完整小档案 · 家乡 · 学历」 reads as one address for the
+  // fold. The 88rpx tap height is unchanged — only the stacking is gone.
   &__archive-entry-copy {
     display: flex;
-    flex-direction: column;
-    align-items: flex-end;
-    gap: 4rpx;
+    align-items: baseline;
+    gap: $spacing-xs;
+    min-width: 0;
   }
 
   &__archive-entry-text {
+    flex: 0 0 auto;
     font-size: $font-size-xs;
     font-weight: $font-weight-medium;
     // Inline archiveAccentText overrides this to inherit the card's accent.
     color: $color-text-secondary-on-light;
     line-height: 1.4;
+    white-space: nowrap;
     transition: opacity 0.16s ease, color 0.16s ease;
   }
 
-  &__archive-hint {
+  // The separator must never be the element that shrinks.
+  &__archive-dot {
+    flex-shrink: 0;
     font-size: $font-size-xs;
     color: $color-text-secondary-on-light;
     line-height: 1.4;
+  }
+
+  // The only element allowed to give way in the footer: 家乡 · 学历 is a
+  // preview of the card back, so 「完整小档案 · 家乡…」 stays true when clipped.
+  &__archive-hint {
+    flex: 0 1 auto;
+    min-width: 0;
+    font-size: $font-size-xs;
+    color: $color-text-secondary-on-light;
+    line-height: 1.4;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 
   &__archive-entry-fold {

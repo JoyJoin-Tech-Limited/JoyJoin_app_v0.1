@@ -1,8 +1,11 @@
 @use '../../styles/variables' as *;
 
 // BoxJourneySpine — 装盒进度 spine (2026-07-31, Phase 2 of the continuous
-// blind-box onboarding). Kept visually quiet (0.75 opacity) so it never
-// reads as a second progress bar next to FormStepper's segmented micro bar.
+// blind-box onboarding). Kept visually quiet through per-surface alpha so it
+// never reads as a second progress bar next to FormStepper's segmented micro
+// bar — but the label must stay readable. A blanket root `opacity: 0.75`
+// multiplied with the label's own alpha (≈3.3:1) and dimmed the text with the
+// artwork; each surface now carries its own quietness instead.
 // Subpackage WXSS trap: consuming pages MUST also @use this file.
 
 .box-journey-spine {
@@ -11,7 +14,6 @@
   gap: 12rpx;
   height: 64rpx;
   padding-top: 16rpx;
-  opacity: 0.75;
   box-sizing: border-box;
 }
 
@@ -20,7 +22,8 @@
   width: 48rpx;
   height: 48rpx;
   flex-shrink: 0;
-  border: 2rpx solid rgba($color-text-primary-warm, 0.3);
+  // Quiet by its own alpha (was 30% of warm ink under a 0.75 root opacity).
+  border: 2rpx solid rgba($color-primary, 0.24);
   border-radius: 10rpx;
   box-sizing: border-box;
   background: $color-surface;
@@ -90,7 +93,7 @@
   height: 10rpx;
   border-radius: 5rpx;
   background: $color-surface;
-  border: 2rpx solid rgba($color-text-primary-warm, 0.3);
+  border: 2rpx solid rgba($color-primary, 0.24);
   box-sizing: border-box;
   box-shadow: 0 2rpx 4rpx rgba($color-text-primary-warm, 0.12);
   // Lid visibly settles toward closed as the box fills: most ajar at step 1,
@@ -124,7 +127,8 @@
 
 .box-journey-spine__text {
   font-size: 24rpx;
-  color: rgba($color-text-primary-warm, 0.72);
+  // ~5.6:1. The old rgba(ink,0.72) under a 0.75 root opacity landed at 3.3:1.
+  color: $color-text-secondary-warm;
   line-height: 1;
   letter-spacing: 1rpx;
   white-space: nowrap;

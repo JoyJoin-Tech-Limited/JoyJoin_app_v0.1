@@ -1114,6 +1114,57 @@ async function captureExtendedData({ index = 1, withPill = false } = {}) {
   )
 }
 
+async function captureExtendedDataMilestone({ at = 'settled' } = {}) {
+  return withBrowserPage(
+    { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 },
+    async (page) => {
+      await page.goto(`${H5_BASE_URL}/#/pages/onboarding/extended-data/index`, {
+        waitUntil: 'domcontentloaded',
+        timeout: 60000,
+      })
+      await interceptAuthNextStep(page, 'extended-data')
+      await clearAndSeedStorage(page)
+      await page.reload({ waitUntil: 'domcontentloaded', timeout: 60000 })
+
+      await page.waitForSelector('.extended-data__interest-card', { timeout: 15000 })
+      await page.waitForTimeout(600)
+
+      // Three selections cross MIN_INTERESTS and fire the 'unlocked' milestone.
+      const cards = await page.$$('.extended-data__interest-card')
+      for (const card of cards.slice(0, 3)) {
+        await card.click()
+        await page.waitForTimeout(120)
+      }
+
+      await page.waitForSelector('.extended-data__milestone-toast', { timeout: 5000 })
+
+      // Regression lock for the 2026-12 position jump: the entrance keyframes
+      // used to run on the fixed wrapper and overwrite its translate(-50%, -50%)
+      // centring, so the toast sat off-centre for the whole entrance (0–0.35s)
+      // and jumped to centre only when the animation ended. Centring is the
+      // invariant at every stage; the wrapper must never animate.
+      const assertCentered = async (stage) => {
+        const box = await page.locator('.extended-data__milestone-toast').boundingBox()
+        if (!box) throw new Error(`[${stage}] milestone toast is not visible`)
+        const cx = box.x + box.width / 2
+        const cy = box.y + box.height / 2
+        if (Math.abs(cx - 195) > 2 || Math.abs(cy - 422) > 2) {
+          throw new Error(
+            `[${stage}] milestone toast is off-centre at ${cx.toFixed(1)},${cy.toFixed(1)}`,
+          )
+        }
+      }
+
+      // 'enter' samples mid-entrance (the frame that used to jump); 'settled'
+      // samples the resting state after the spring finishes.
+      const waitMs = at === 'enter' ? 120 : 600
+      await page.waitForTimeout(waitMs)
+      await assertCentered(at)
+      return screenshotViewport(page)
+    }
+  )
+}
+
 // ─── Gathering room (集结房间, 2026-08-15) ──────────────────────
 // Presence arrives over the mock WS endpoint (/ws on the mock server): after
 // USER_JOINED the mock replies ROOM_PRESENCE_STATE with five of the six fixture
@@ -1874,6 +1925,8 @@ register('onboarding-essential-exit', () => captureEssentialData({ captureExitFr
 register('onboarding-essential-step2', captureEssentialDataStep2)
 register('onboarding-welcome-back', captureWelcomeBack)
 register('onboarding-extended-data', captureExtendedData)
+register('onboarding-extended-data-milestone', () => captureExtendedDataMilestone())
+register('onboarding-extended-data-milestone-enter', () => captureExtendedDataMilestone({ at: 'enter' }))
 register('onboarding-extended-data-pill', () => captureExtendedData({ withPill: true }))
 register('onboarding-extended-data-long', () => captureExtendedData({ index: 4, withPill: true }))
 register('matching-status-puzzle-prelude', captureMatchingStatusPuzzlePrelude)

@@ -60,7 +60,7 @@ export const ONBOARDING_VOICE_STEP_IDS: readonly OnboardingVoiceStepId[] = [
 ];
 
 const TIER_B_LINES: Record<OnboardingVoiceStepId, string> = {
-  'essential-displayName': '嘿！给自己起个响亮的名字吧，活动中大家会这么叫你~',
+  'essential-displayName': '嘿，起个响亮的名字吧——大家会这么叫你。',
   'essential-intent': '先说说你想收获什么，我才知道该把你安排在哪桌~',
   'essential-aboutYou': '告诉我你的基本情况，我帮你安排年龄和阶段都同频的朋友~',
   'essential-professionalProfile': '学历+行业一起搞定，说不定能遇到同行大佬！',
@@ -85,7 +85,7 @@ type ArchetypeVoiceMap = Record<string, Record<OnboardingVoiceStepId, string>>;
 
 const TIER_A_LINES: ArchetypeVoiceMap = {
   corgi: {
-    'essential-displayName': '名字就是你在桌上的第一张名片，柯基——挑一个一开口就带笑场的！',
+    'essential-displayName': '起个名字吧，柯基——挑个一开口就笑场的。',
     'essential-intent': '先选好想玩的方向，我就把你的场子安排上。',
     'essential-aboutYou': '说说你的年龄和阶段，柯基——我把你排进最热闹的那一桌！',
     'essential-professionalProfile': '说说你的职业吧，说不定桌上就有人等着被你点燃。',
@@ -103,7 +103,7 @@ const TIER_A_LINES: ArchetypeVoiceMap = {
     'discover-arrival': '柯基，发现页已经帮你留意同频的局了——回去把第一场热闹占上',
   },
   rooster: {
-    'essential-displayName': '给你起个名字吧，小太阳——稳定输出的人，名字也要让人记得住。',
+    'essential-displayName': '给你起个名字吧，小太阳——稳定输出的人，名字也要好记。',
     'essential-intent': '先选好想要的方向，我就把你放进最舒服的那桌。',
     'essential-aboutYou': '填好基本信息和你现在的阶段，我帮你找到节奏合拍、聊得到一块的同桌。',
     'essential-professionalProfile': '聊聊你的职业身份，说不定能遇到和你一样靠谱的同频人。',
@@ -121,7 +121,7 @@ const TIER_A_LINES: ArchetypeVoiceMap = {
     'discover-arrival': '小太阳，发现页有节奏合拍的局在等你——按你的步调回来看看就好',
   },
   hamster_praise: {
-    'essential-displayName': '起个名字吧，仓鼠——你这么会发现别人的好，名字也要甜甜的。',
+    'essential-displayName': '起个名字吧，仓鼠——名字也要甜甜的，像你一样。',
     'essential-intent': '先选好想要的方向，我就把你和最会接住你好意的人排一桌。',
     'essential-aboutYou': '填好基本信息和你现在的阶段，我帮你把值得你发现亮点的人和好故事安排到身边。',
     'essential-professionalProfile': '说说你的职业吧，说不定桌上就有人等着被你看见。',
@@ -139,7 +139,7 @@ const TIER_A_LINES: ArchetypeVoiceMap = {
     'discover-arrival': '仓鼠，悦仔在发现页替你留意值得夸的同频伙伴——记得回来发现他们的好',
   },
   fox: {
-    'essential-displayName': '起个名字吧，狐狸——一开口就能把天聊出火花的那种。',
+    'essential-displayName': '起个名字吧，狐狸——一开口就把天聊出火花。',
     'essential-intent': '先选好想要的方向，我就把你的局安排得有滋有味。',
     'essential-aboutYou': '填好基本信息和你的阶段，我帮你挖一桌接得住你梗的宝藏。',
     'essential-professionalProfile': '聊聊你的职业，说不定桌上就有和你一样有趣的故事。',
@@ -175,7 +175,7 @@ const TIER_A_LINES: ArchetypeVoiceMap = {
     'discover-arrival': '海豚，发现页会帮你留意气场相合的局——觉得舒服了，就回来看看',
   },
   spider: {
-    'essential-displayName': '起个名字吧，织网师——你的名字，会是你网里的第一个结点。',
+    'essential-displayName': '起个名字吧，织网师——它是你网里的第一个结点。',
     'essential-intent': '先选好想要的方向，我就把你的网撒向最对的那桌。',
     'essential-aboutYou': '填好基本信息和你的阶段，我帮你把对的人慢慢牵线到同一桌。',
     'essential-professionalProfile': '聊聊你的职业，说不定能织出一条意想不到的连线。',
@@ -193,7 +193,7 @@ const TIER_A_LINES: ArchetypeVoiceMap = {
     'discover-arrival': '织网师，发现页已经搭好第一条线——回来把同频的人织进你的网里',
   },
   koala: {
-    'essential-displayName': '起个名字吧，考拉——让人一听就觉得安心的那种就很好。',
+    'essential-displayName': '起个名字吧，考拉——让人一听就觉得安心。',
     'essential-intent': '先选好想要的方向，我就把你放进最温柔的那一桌。',
     'essential-aboutYou': '填好基本信息和你的阶段，我帮你找到最能接住你、让你放松做自己的那桌。',
     'essential-professionalProfile': '说说你的职业吧，说不定有人正需要你的那份稳。',
@@ -283,7 +283,7 @@ const TIER_A_LINES: ArchetypeVoiceMap = {
     'discover-arrival': '龟龟，发现页帮你慢慢留意合适的局——按你的速度回来看看就好',
   },
   cat: {
-    'essential-displayName': '起个名字吧，猫猫——低调一点也没关系，懂的人自然会记住。',
+    'essential-displayName': '起个名字吧，猫猫——低调也没关系，懂的人会记住。',
     'essential-intent': '先选好想要的方向，我就把你放进对味的那一桌。',
     'essential-aboutYou': '填好基本信息和你的阶段，我帮你找到值得你出现、也值得你走出舒适圈的那桌。',
     'essential-professionalProfile': '说说你的职业吧，说不定桌上就有你想深聊的人。',
