@@ -166,8 +166,8 @@ export function buildAdminInterestView(
   };
 }
 
-/** 热度 3 / 10 / 25 对应 感兴趣 / 很热衷 / 必聊项（点 1 / 2 / 3 次）；必聊项优先排同好。 */
+/** 热度 3 / 10 / 25 对应 感兴趣 / 喜欢 / 热衷（点 1 / 2 / 3 次）；热衷优先排同好。 */
 export const INTEREST_HEAT_LEGEND =
   `热度 ${INTEREST_HEAT_BY_LEVEL[1]} / ${INTEREST_HEAT_BY_LEVEL[2]} / ${INTEREST_HEAT_BY_LEVEL[3]} 对应 ` +
   `${INTEREST_LEVEL_LABELS[1]} / ${INTEREST_LEVEL_LABELS[2]} / ${INTEREST_LEVEL_LABELS[3]}` +
-  "（点 1 / 2 / 3 次）；必聊项优先排同好。";
+  "（点 1 / 2 / 3 次）；热衷优先排同好。";

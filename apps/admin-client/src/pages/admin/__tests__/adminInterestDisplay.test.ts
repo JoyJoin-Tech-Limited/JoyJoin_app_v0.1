@@ -73,10 +73,10 @@ describe("admin interest view", () => {
     });
     expect(view.rows.find((row) => row.topicId === "play-ktv")).toMatchObject({
       level: 3,
-      levelLabel: "必聊项",
+      levelLabel: "热衷",
       heat: 25,
     });
-    expect(getInterestLevelLabel(2)).toBe("很热衷");
+    expect(getInterestLevelLabel(2)).toBe("喜欢");
     expect(getInterestLevelLabel(undefined)).toBe("感兴趣");
   });
 
@@ -179,7 +179,7 @@ describe("admin interest view", () => {
 
   it("states the 3 / 10 / 25 scale in the legend", () => {
     expect(INTEREST_HEAT_LEGEND).toContain("3 / 10 / 25");
-    expect(INTEREST_HEAT_LEGEND).toContain("感兴趣 / 很热衷 / 必聊项");
-    expect(INTEREST_HEAT_LEGEND).toContain("必聊项优先排同好");
+    expect(INTEREST_HEAT_LEGEND).toContain("感兴趣 / 喜欢 / 热衷");
+    expect(INTEREST_HEAT_LEGEND).toContain("热衷优先排同好");
   });
 });

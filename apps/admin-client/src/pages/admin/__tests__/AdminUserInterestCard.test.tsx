@@ -65,7 +65,7 @@ describe("AdminUserInterestCard", () => {
   it("explains the 3 / 10 / 25 scale once", () => {
     render(<AdminUserInterestCard interests={screenshotInterests()} />);
 
-    expect(screen.getByText(/热度 3 \/ 10 \/ 25 对应 感兴趣 \/ 很热衷 \/ 必聊项/)).toBeTruthy();
+    expect(screen.getByText(/热度 3 \/ 10 \/ 25 对应 感兴趣 \/ 喜欢 \/ 热衷/)).toBeTruthy();
   });
 
   it("replaces the old level-3-only chip block", () => {
