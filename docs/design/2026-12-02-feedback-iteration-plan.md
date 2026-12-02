@@ -2,8 +2,8 @@
 
 > 范围：测试反馈中尚未动工的 5 组 —— 文案四站（原 4/5/3/2）、原 6、信息减法（原 11/16/18）、主链路（原 17）、兴趣页（原 10/图 3）。
 > 不在本计划：Station 0（vivo 组局揭晓页卡死，P0，另行修复）、Station 7（形象栈已删）、Station 10a（fail-closed 导航已在工作区）。
-> 状态：**执行中（2026-12-02 晚）**。Wave A 文案四站、Wave B 信息减法、Wave D 主链路已落地；当前共 11 个本地提交（未推送）。统一文案闸门已接入 `npm run guardrails`；UIUX signoff 已产出，3 个 blocking P1 与 P3-B / E4-A / E4-B 已修并重新出图。Wave C 兴趣「其他」仍未开始（Tier 3，需先写 Sprint Contract）。
-> 剩余执行计划见 **§5**：Wave C → 验证发布；Q1（「我的」入口去留）与 Q3（pre-reveal carousel 去留）仍需产品拍板。工作区实际状态与账本差异在 §5.0 修正。
+> 状态：**执行中（2026-12-02 深夜）**。Wave A 文案四站、Wave B 信息减法、Wave D 主链路、Wave C 兴趣「其他」代码已落地；统一文案闸门已接入 `npm run guardrails`；UIUX signoff 的 3 个 blocking P1 与 P3-B / E4-A / E4-B 已修。Wave C 合同已由 verifier ACK，18 条 AC 生效；迁移 `0110_custom_interest_topics.sql` 已在本地 apply，staging/production 仍需手动 apply。
+> 剩余：Wave C 影子 10 池证据（当前 INSUFFICIENT_DATA）、真实设备/DevTools 截图、Q1/Q2/Q3 产品拍板、提交与 PR。工作区实际状态与账本差异在 §5.0 修正。
 
 ## 0. 现状账本
 
@@ -18,7 +18,7 @@
 | 信息减法 | 8 | 完成（2026-12-02） | 兴趣页、结果页、排桌中、活动详情、基础资料、资料确认、活动反馈已按「一屏一任务 / 最多三层」逐屏删减；`essentialDataLayerContract` / `profileReviewLayerContract` / `eventFeedbackFlow` 锁定关键删除 |
 | 文案逐句压缩 | — | Batch 1+2 完成（2026-12-02） | Batch 1：兴趣页 4 条、排桌中 6 条、结果页/发现页 2 条，12 条 304→199 字（约 -34.5%）；Batch 2：活动详情/基础资料/资料确认/活动反馈 + `onboardingVoice` / `eventFaq` / `errorBaselines` / `emptyStates`，16 行 before/after 已入 charter §14；Batch 3（source-lock + copy-length 基线）待做 |
 | 主链路 | 9 | 完成（2026-12-02） | `docs/design/2026-12-02-main-flow-ledger.md` 555 行（17 屏 / 约 32–38 taps / 5 次强制确认）；D2 入场卡收口、D3 单一揭晓面接线修复、D4 成功页去重已提交 `0e8ad467a`；Q1/Q3 仍待产品拍板 |
-| 兴趣页 | 11 | 未动（Wave C，Tier 3） | 指示语已移入悦仔气泡；分类仍是封闭分类法，无「其他」。自定义兴趣需 contract + 表 + 审核 + shadow，必须先写 Sprint Contract，不与 Wave A/B/D 混提 |
+| 兴趣页 | 11 | 完成（Wave C，2026-12-02） | 每类「+ 其他」+ 行内输入 + custom chip；服务端权威归一化/审核表/审核台/语义画像；匹配走 `custom:` 命名空间且 flag 默认关；影子 10 池证据待积累 |
 
 ---
 
@@ -263,15 +263,15 @@
 
 | 任务 | 内容 | 负责 | 验收 |
 |---|---|---|---|
-| C0 | Sprint Contract 先行：锁「自定义兴趣不新增匹配维度、不改 6D 权重」、flag 默认关、影子模式、迁移与回滚；verifier ACK 后才动代码 | verifier + backend-engineer | 合同 ACK |
-| C1 | 共享契约：`InterestSelectionDraft` 扩 custom 字段；`buildStructuredInterestsPayload` 先归一化（trim/NFKC/小写/去标点）再走 taxonomy label/synonyms → custom slug，不再静默丢弃 | backend-engineer | 类型/单测绿；涮锅→hotpot |
-| C2 | 数据：`custom_interest_topics`（slug 唯一、category、status、merged_into、use_count）+ `user_interests.selections` 打标；迁移手动 apply staging 后再部署 | backend-engineer | 迁移 + 回填脚本；journal 同步 |
-| C3 | 服务端校验：1–8 字、每类 ≤3、内容安全、去重/并发 upsert、限流；错误码进 shared | backend-engineer | 非法输入有码；并发不重复 |
-| C4 | 排桌：解析 `custom:` 命名空间；pending 精确 slug、approved 同权、merged 重定向；影子模式只记录会匹配到谁；快照测试全绿 | backend-engineer | 6D 权重不变；shadow diff 为空或全可解释 |
-| C5 | 审核台 `/admin/interests`：pending 列表、合并/拉黑/回填、audit-logged、合并幂等 | backend-engineer + admin-client | 操作有审计；重复合并无副作用 |
-| C6 | 语义画像：仅 approved 进 embedding，pending 不进 | ai-engineer | 队列/回填可验证 |
-| C7 | UI：每类末尾「+ 其他」磁贴 → 行内输入 → chip；覆盖空/输入中/超长/重复/敏感词拒绝/断网；编辑资料可删改；UIUX 先审方向再审图 | taro-engineer + uiux-design-reviewer | 全部状态有图 + PASS；文案过 charter |
-| C8 | 验收与灰度：≤3/类、1–8 字、敏感词拦截、刷新不丢、同 slug 同组、合并回填、影子无分组变化；flag 默认关，观察后再开 | qa-agent + product-manager | 验收表全绿；flag 可即时关回 |
+| C0 | ✅ Sprint Contract 已 ACK：18 条 AC + Harness pillars；锁「自定义兴趣不新增匹配维度、不改 6D 权重」、flag 默认关、影子模式、迁移与回滚 | verifier + backend-engineer | `.git/.orchestration/sprints/sprint-contract.20261202_custom_interests.md`；gate `ok:true` |
+| C1 | ✅ 共享契约：`InterestSelectionDraft` 扩 `customLabel/customCategoryId`；`buildStructuredInterestsPayload` 归一化 + taxonomy 优先 + custom slug；`customInterests.test.ts` 8 测 | backend-engineer | `涮锅`/`ＨＯＴＰＯＴ`→hotpot；custom 保留 |
+| C2 | ✅ 数据：`custom_interest_topics`（slug 唯一、category、status、merged_into、use_count）+ 迁移 `0110`；journal 同步；本地已 apply | backend-engineer | 表/索引/check 已建；staging/production 待手动 apply |
+| C3 | ✅ 服务端校验：1–8 字、每类 ≤3、内容安全、批量 upsert、`use_count` distinct-user、限流、coded errors | backend-engineer | `customInterestValidation.test.ts` 8 测；本地 smoke 通过 |
+| C4 | ✅ 排桌：`custom:` 解析 + 独立 `preloadCustomInterestTopics` + flag-off 全量排除非 taxonomy；shadow 双跑使用**全新 `pairScoreCache` + alternate interestsCache** | backend-engineer | `customInterestMatching.test.ts` 7 测；`interestSignalBoundary` 9 测 |
+| C5 | ✅ 审核台 `/admin/interests`：pending 列表、通过/合并/拉黑、audit-logged、幂等；用户兴趣卡仍显示持久化 label | backend-engineer + admin-client | admin RBAC 4 路由全过；`AdminInterestsPage` |
+| C6 | ✅ 语义画像：仅 approved 进 `profile_document`；`customTopicVersion` 进入版本向量；审核动作 bump `updated_at` 并 queue | ai-engineer | `userSemanticProfileService.test.ts` 含 approved-only + version 测试 |
+| C7 | ✅ UI：每类末尾「+ 其他」→ 行内 1–8 字输入 → chip；超长/重复/每类上限/断网/服务端错误；草稿带 `customLabelsById`/`customCategoriesById`；编辑资料可删改 | taro-engineer | typecheck/build PASS；真实设备截图待补 |
+| C8 | ⏳ 验收与灰度：本地验收通过；10 个测试池影子证据尚未积累，audit 当前 `INSUFFICIENT_DATA`；flag 默认关 | qa-agent + product-manager | 补齐 10 池后跑 `npm run audit:custom-interest-shadow -- --min-pools=10` |
 
 **回滚**：`customInterestsMatchingEnabled` 即时关回；custom 字段只增不改；关回后自定义兴趣仍展示，只是不参与排桌；旧入口保留 7 天。
 
@@ -309,7 +309,7 @@
 - [ ] 原 1/2/3/4/5/6/7/8/10/11/16/17/18 全部关闭，或有明确延期结论与负责人。
 - [ ] charter §14 Batch 2/3 表完整；统一文案闸门进 guardrails。
 - [ ] 所有改动屏有 `uiux-design-reviewer` PASS 或 P2 延期记录。
-- [ ] Wave C 合同 ACK、迁移已 apply staging、flag 默认关、影子报告附上。
+- [ ] Wave C 合同 ACK、迁移已 apply staging（本地已完成；staging/production 待手动）、flag 默认关、影子报告附上（当前 INSUFFICIENT_DATA）。
 - [ ] Station 0 有复现/修复结论。
 - [ ] guardrails / typecheck / tests / build / performance audit 全绿。
 - [ ] 文档同步完成；每个 Phase 有可回滚 commit。
