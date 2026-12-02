@@ -22,7 +22,7 @@ interface SquadUnboxingAnalysisBubbleProps {
   /** 桌型诊断 footer gate (2026-10-14 PRD A1): the fan-phase locked column
    *  cannot afford the diagnosis row (~54rpx) — it clipped mid-glyph as the
    *  designated squeeze victim. Page passes `deckPhase !== 'fan'` so the row
-   *  debuts in the relaxed post-fold column, mirroring the 桌卡 gate. */
+   *  debuts in the relaxed post-fold column. */
   showDiagnosis: boolean
   aigcMeta?: AIGCMeta
   onVerdictComplete: () => void
@@ -121,17 +121,19 @@ export default function SquadUnboxingAnalysisBubble({
                   enabled={!shouldReduceMotion && !isDegradation && (bubbleNarration?.kind !== 'member' || animateFocusedNarration)}
                   showCursor={false}
                   // BUG B (2026-07-28): clamp the narration so a long
-                  // member intro can never spill over the 桌卡 strip
-                  // in the locked revealed column.
+                  // member intro can never spill past the locked revealed
+                  // column's footer reserve.
                   // 2026-08-19 the budget tightened 4 → 3 lines.
                   // 2026-10-15 correction: `numberOfLines` is an alipay-only
                   // Taro prop (inert on WeChat + H5 — it was silently dropped
                   // by the spread, so long narration was hard-cut mid-glyph),
                   // so the real clamp now lives in index.scss
-                  // (`-webkit-line-clamp`). The group voice gets 4 lines —
-                  // the 2026-10-15 fold-state budget (soul paragraph + 桌卡 +
-                  // full panel against a non-scrolling column) only ellipsizes
-                  // the rare 3-leg buildSquadSoulBubbleText worst case.
+                  // (`-webkit-line-clamp`). Both stay at 4: the 2026-12-02
+                  // 桌卡 removal briefly widened this to 5 to fit a 3-leg soul
+                  // paragraph, but the paragraph itself was the thing to fix
+                  // (its `groupDynamics` leg is gone; the 桌型诊断 chips say it),
+                  // so the box went back to 4 and the reclaimed height went to
+                  // the 今晚这桌 panel instead.
                   numberOfLines={4}
                   onComplete={() => {
                     squadUnboxingAnalytics.track('squad_unboxing_bubble_reveal_complete', {

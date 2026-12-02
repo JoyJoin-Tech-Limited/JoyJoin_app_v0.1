@@ -26,6 +26,7 @@ import { logAITrace } from './lib/aiTraceLogger';
 import { logger } from './lib/logger';
 import { buildAIGCMeta, buildFallbackAIMeta, buildLiveAIMeta, type AIResponseMeta } from '@shared/types/aiMeta';
 import { moderateGeneratedContent } from './lib/aiContentModeration';
+import { findReviewBlockedVocab } from '@shared/copy/terms';
 import { clampThemeTitle, THEME_TAGLINE_MAX_GRAPHEMES } from './lib/themeTitleClamp';
 
 // Validate API keys at module initialization
@@ -89,6 +90,14 @@ function sanitizeThemeHighlights(input: unknown): string[] {
     .filter((highlight): highlight is string => typeof highlight === 'string')
     .map((highlight) => highlight.trim())
     .filter((highlight) => highlight.length > 0)
+    // WeChat review posture, fail-closed: a highlight that carries blocked
+    // vocabulary (匹配/社交/灵魂/撮合/AI) is DROPPED, not corrected. This is the
+    // single chokepoint every writer passes through — the moderated AI path, the
+    // template fallback, and the structural validator — so a prompt regression or
+    // a stale pre-gate row can never surface 「匹配精准」 on the reveal panel.
+    // Dropping one tag beats degrading the whole theme to fallback: the title and
+    // the surviving tags are still true to the table.
+    .filter((highlight) => findReviewBlockedVocab(highlight) === null)
     .slice(0, 4);
 }
 

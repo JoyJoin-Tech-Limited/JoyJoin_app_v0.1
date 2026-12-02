@@ -90,13 +90,22 @@ describe('squad-unboxing page composition', () => {
     expect(pageSource).toContain("isInteractiveSession && unflippedCount > 0 && deckPhase === 'fan' && dealSettled")
   })
 
-  it('debuts the transition line + 桌卡 only after the deck leaves the fan phase (2026-08-19 auto-pocket)', () => {
-    // Inside the locked fan-phase column they rendered clipped (~830-900rpx
-    // of content vs a ~563rpx budget). They now mount once the deck folds
+  it('debuts the transition line only after the deck leaves the fan phase (2026-08-19 auto-pocket)', () => {
+    // Inside the locked fan-phase column it rendered clipped (~830-900rpx
+    // of content vs a ~563rpx budget). It now mounts once the deck folds
     // (auto-pocket handoff or manual collapse) — a revisit starts pocketed
     // so the gate passes there too.
     expect(pageSource).toContain("allCardsUp && deckPhase !== 'fan' ? (")
-    expect(pageSource).toContain("allCardsUp && deckPhase !== 'fan' && members.length > 0 ? (")
+  })
+
+  it('keeps the 桌卡 artifact retired (2026-12-02 PM: the strip cost the locked column its bottom row)', () => {
+    // The collectible banner + its poster-save CTA were removed outright: the
+    // revealed column is a non-scrolling viewport and the strip (~145rpx) was
+    // squeezing the Xiaoyue bubble and the 今晚这桌 panel. Nothing may
+    // reintroduce the artifact or its promise line without a fresh budget.
+    expect(pageSource).not.toContain('SquadTableCard')
+    expect(pageSource).not.toContain('squad-unboxing__table-card')
+    expect(pageSource).not.toContain('全员揭晓后，这桌会送你一张桌卡')
   })
 
   it('routes focused member explanations into the Xiaoyue dock without mounting a blank detail frame', () => {

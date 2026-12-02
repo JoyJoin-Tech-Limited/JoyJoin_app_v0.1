@@ -1,4 +1,4 @@
-import { View, Text, ScrollView, Image, Canvas } from '@tarojs/components'
+import { View, Text, ScrollView, Image } from '@tarojs/components'
 import Taro, { useRouter, useDidShow, useShareAppMessage, useUnload } from '@tarojs/taro'
 import { useEffect, useCallback, useMemo, useRef, useState } from 'react'
 import { DEFAULT_MASCOT_DISPLAY_NAME } from '@shared/mascotConfig'
@@ -19,28 +19,19 @@ import DragRevealRibbon from './DragRevealRibbon'
 import XiaoyueHostImage from './XiaoyueHostImage'
 import SquadDeckStage from './SquadDeckStage'
 import DeckCollapsePill from './DeckCollapsePill'
-import SquadTableCard from './SquadTableCard'
 import SquadUnboxingAnalysisBubble from './SquadUnboxingAnalysisBubble'
 import SquadUnboxingPocketHint from './SquadUnboxingPocketHint'
 import SquadUnboxingSuccessOverlay from './SquadUnboxingSuccessOverlay'
 import SquadUnboxingTonightsPanel from './SquadUnboxingTonightsPanel'
 import {
-  drawSquadTableCardPoster,
-  SQUAD_TABLE_CARD_CANVAS_ID,
-  SQUAD_TABLE_CARD_POSTER_HEIGHT,
-  SQUAD_TABLE_CARD_POSTER_WIDTH,
-} from './squadTableCardPoster'
-import {
   SQUAD_DECK_POCKETED_ANNOUNCEMENT,
   buildDeckPillStripModel,
-  buildEventBriefDate,
   buildFocusedMemberBubbleText,
   buildFocusedNarrativeModel,
   buildRevealChipLabel,
   buildSelfCardBubbleText,
   buildSquadSoulBubbleText,
   buildWhosComingLine,
-  getChemistryWord,
   getDeckPillChemistryClass,
   getMemberName,
   getSelfSquadRoleLabel,
@@ -127,7 +118,6 @@ export default function SquadUnboxingPage() {
     refetch,
     tease,
     tableDiagnosis,
-    analysisThemeTags,
   } = useSquadUnboxingController({ groupId, routerParams: router.params, focusedIndex: focusedCardIndex, resetSignal })
 
   const { isDegradation } = useDeviceTier()
@@ -656,13 +646,6 @@ export default function SquadUnboxingPage() {
     return undefined
   }, [unflippedCount, isInteractiveSession, shouldReduceMotion, isDegradation])
 
-  // 这桌的桌卡 (2026-07-24 P2): the collectible + poster-save flow.
-  const [tableCardSaving, setTableCardSaving] = useState(false)
-  // Canvas retention (2026-07-24 perf audit fix): the hidden poster canvas
-  // holds a ~13MB backing store; after a successful save it unmounts. A
-  // repeat save remounts and waits a beat before drawing.
-  const [posterSaved, setPosterSaved] = useState(false)
-
   // Pill view models (AC-03): strip + chemistry-tinted ring. Memoized on the
   // flip set so a freshly revealed card swaps its back-chip for a mini.
   const pillStripModel = useMemo(
@@ -722,7 +705,7 @@ export default function SquadUnboxingPage() {
   // folded: 2026-10-15 visual validation measured the locked fan column at
   // ~372px against a 392px stack (5-line paragraph + panel), which pushed the
   // panel's last row and bottom corners behind the dock — so, like the
-  // transition line, 桌卡 and theme row, the reflection debuts in the relaxed
+  // transition line and the theme row, the reflection debuts in the relaxed
   // post-fold column. The fan all-up voice is the short burst line, which
   // doubles as the invitation to fold.
   const bubbleText = bubbleNarration?.kind === 'burst'
@@ -750,7 +733,6 @@ export default function SquadUnboxingPage() {
           : buildSquadSoulBubbleText(
             archetypeMixCopy,
             groupAnalysis?.groupThemeCompanion || matchExplanationCopy,
-            groupAnalysis?.groupDynamics,
           )
 
   // The burst line sits first in the voice chain and is written once by 全部翻开,
@@ -762,25 +744,11 @@ export default function SquadUnboxingPage() {
     setBubbleNarration((current) => (current?.kind === 'burst' ? null : current))
   }, [deckPhase])
 
-  // Event-brief card: structured date block + shared OracleCard corner vignette.
-  const briefDate = buildEventBriefDate(group?.finalDateTime ?? pool?.dateTime)
-  // 桌卡 derivatives (2026-07-24 P2): date line reuses the brief breakdown;
-  // place line mirrors the 地点 row.
-  const tableCardDateLine = briefDate
-    ? `${briefDate.month}${briefDate.day}日·${briefDate.weekday}`
-    : ''
-  const tableCardPlaceLine = group?.venueName || [pool?.city, pool?.district].filter(Boolean).join(' · ') || ''
-  const tableCardChemistryWord = getChemistryWord(groupAnalysis?.overallChemistry)
-
   // ── 今晚这桌 panel derivatives (2026-10-14 PRD D15/D16) ────────────────────
   const whosComingLine = useMemo(
     () => buildWhosComingLine(members, groupAnalysis?.overallChemistry),
     [members, groupAnalysis?.overallChemistry],
   )
-  const openingHook = useMemo(() => {
-    const tag = analysisThemeTags?.[0]
-    return tag ? `今晚的开场，从${tag}聊起。` : ''
-  }, [analysisThemeTags])
 
   // ── 邀请奖励到账 / 权益回显 (2026-10-14 PRD E19) ──────────────────────────
   // Extracted to useInviteRewardLines (page-size discipline + unit surface).
@@ -791,62 +759,6 @@ export default function SquadUnboxingPage() {
     entitlementMode: currentUser?.entitlementMode,
   })
 
-  const handleSaveTableCard = useCallback(async () => {
-    if (tableCardSaving) return
-    if (isDegradation) {
-      Taro.showToast({ title: '当前设备不支持生成桌卡', icon: 'none', duration: 1800 })
-      return
-    }
-    setTableCardSaving(true)
-    haptics('medium')
-    squadUnboxingAnalytics.track('squad_unboxing_table_card_tap', {
-      groupId,
-      screen: 'squad-unboxing',
-    })
-    try {
-      if (posterSaved) {
-        // Canvas was retired after the last save — remount and let it attach.
-        setPosterSaved(false)
-        await new Promise((resolve) => setTimeout(resolve, 500))
-      }
-      const filePath = await drawSquadTableCardPoster({
-        members,
-        currentUserId,
-        chemistryWord: tableCardChemistryWord,
-        dateLine: tableCardDateLine,
-        placeLine: tableCardPlaceLine,
-        groupNumber: group?.groupNumber ?? null,
-      })
-      await Taro.saveImageToPhotosAlbum({ filePath })
-      setPosterSaved(true)
-      haptics('success')
-      squadUnboxingAnalytics.track('squad_unboxing_table_card_saved', {
-        groupId,
-        screen: 'squad-unboxing',
-      })
-      Taro.showToast({ title: '桌卡已存进相册', icon: 'success', duration: 1800 })
-    } catch (error) {
-      squadUnboxingAnalytics.track('squad_unboxing_table_card_save_failed', {
-        groupId,
-        screen: 'squad-unboxing',
-        message: error instanceof Error ? error.message : String(error),
-      })
-      Taro.showToast({ title: '保存没成功，打开相册权限后再试试', icon: 'none', duration: 2000 })
-    } finally {
-      setTableCardSaving(false)
-    }
-  }, [
-    tableCardSaving,
-    isDegradation,
-    posterSaved,
-    groupId,
-    members,
-    currentUserId,
-    tableCardChemistryWord,
-    tableCardDateLine,
-    tableCardPlaceLine,
-    group?.groupNumber,
-  ])
   // Warm the fan's archetype art during the reveal so cards never paint blank
   // frames on 4G (skeleton covers first paint; this shrinks the decode gap).
   useEffect(() => {
@@ -1065,38 +977,12 @@ export default function SquadUnboxingPage() {
                 <Text className='squad-unboxing__table-transition-text'>都认识了，就差一张桌子</Text>
               </View>
             ) : null}
-            {/* 这桌的桌卡 (2026-07-24 P2): the collectible artifact + poster
-                save. Persists on re-entry — the return hook. Mount-gated with
-                the transition line (2026-08-19): it debuts in the relaxed
-                post-fold column, never clipped inside the fan phase. */}
-            {allCardsUp && deckPhase !== 'fan' && members.length > 0 ? (
-              <SquadTableCard
-                members={members}
-                currentUserId={currentUserId}
-                chemistryWord={tableCardChemistryWord}
-                dateLine={tableCardDateLine}
-                saving={tableCardSaving}
-                onSave={handleSaveTableCard}
-              />
-            ) : null}
-            {/* 桌卡预告 (2026-10-14 PRD D17): before the reveal completes, one
-                quiet line seeds the collectible so the save-CTA later is not a
-                cold surprise. Debuts in the relaxed post-fold column (same
-                gate as the 桌卡 it预告s), never clipped inside the fan. */}
-            {!allCardsUp && deckPhase !== 'fan' && dealSettled && members.length > 0 ? (
-              <View className='squad-unboxing__table-card-teaser' aria-hidden='true'>
-                <Text className='squad-unboxing__table-card-teaser-text'>
-                  全员揭晓后，这桌会送你一张桌卡
-                </Text>
-              </View>
-            ) : null}
             <SquadUnboxingTonightsPanel
               group={group}
               pool={pool}
               groupAnalysis={groupAnalysis}
               groupThemeHighlights={groupThemeHighlights}
               whosComingLine={whosComingLine}
-              openingHook={openingHook}
               showThemeRow={deckPhase !== 'fan'}
               dealSettled={dealSettled}
               allCardsUp={allCardsUp}
@@ -1269,7 +1155,7 @@ export default function SquadUnboxingPage() {
           {/* Manual fold affordance (2026-10-15): auto-pocket refuses to arm
               once any card has been focused (掌控感), so the tap-by-tap path —
               the North-star 「有探索的确认」 route — used to have NO way into the
-              relaxed post-fold column, where the theme row / 桌卡 / return
+              relaxed post-fold column, where the theme row / return
               thread live. Same chip slot as the reveal chip (the two are
               mutually exclusive: that one needs unflippedCount > 0, this one
               needs every card face-up). `autoFoldPending` keeps it from
@@ -1316,10 +1202,10 @@ export default function SquadUnboxingPage() {
                 2026-10-15: gated to the relaxed post-fold column — in the
                 locked fan column it measured top 819.7 (entirely below the
                 viewport, behind the dock), the same born-clipped fate the
-                2026-08-19 work fixed for the transition line + 桌卡. */}
+                2026-08-19 work fixed for the transition line. */}
             {allCardsUp && deckPhase !== 'fan' ? (
               <Text className='squad-unboxing__return-thread'>
-                活动结束后，悦仔会把这桌的故事收进回忆卡，记得回来。
+                活动结束后，这桌的故事会收进「足迹」，记得回来看看。
               </Text>
             ) : null}
 
@@ -1333,23 +1219,6 @@ export default function SquadUnboxingPage() {
           entitlementLine={entitlementLine}
           onRewardTap={handleRewardTap}
           onEntitlementTap={handleEntitlementTap}
-        />
-      ) : null}
-
-      {/* Hidden poster canvas (2026-07-24 P2): mounted only when the 桌卡 is
-          available so low-end devices never hold the ~13MB bitmap (perf
-          audit fix: degradation tier is excluded from the gate). */}
-      {allCardsUp && members.length > 0 && !isDegradation && !posterSaved ? (
-        <Canvas
-          canvasId={SQUAD_TABLE_CARD_CANVAS_ID}
-          style={{
-            width: `${SQUAD_TABLE_CARD_POSTER_WIDTH}px`,
-            height: `${SQUAD_TABLE_CARD_POSTER_HEIGHT}px`,
-            position: 'fixed',
-            left: '-9999px',
-            top: 0,
-          }}
-          aria-hidden='true'
         />
       ) : null}
     </View>

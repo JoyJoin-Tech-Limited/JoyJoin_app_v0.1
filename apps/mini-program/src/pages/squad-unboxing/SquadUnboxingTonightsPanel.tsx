@@ -18,13 +18,10 @@ interface SquadUnboxingTonightsPanelProps {
   /** who's-coming 摘要行 (2026-10-14 PRD D15) — e.g. 「6 位同桌 · 25–34 岁 ·
    *  暖意融融的一桌」. Prebuilt by the page, '' renders nothing. */
   whosComingLine: string
-  /** 今晚开场钩子 (PRD D16) — first theme tag, e.g. 「今晚的开场，从科技聊起。」
-   *  No tag → line omitted. */
-  openingHook: string
-  /** 主题/亮点/开场钩子 row — 2026-10-15: this row measures 145.6px and the
+  /** 主题/亮点 row — 2026-10-15: this row measures 145.6px and the
    *  revealed fan column only offers ~407px against a 402px panel, so it
    *  debuts in the relaxed post-fold column — the same idiom the 2026-08-19
-   *  auto-pocket work established for the 「都认识了」 transition line + 桌卡
+   *  auto-pocket work established for the 「都认识了」 transition line
    *  (shipped post-fold rather than born half-cut). false in the fan phase. */
   showThemeRow: boolean
   dealSettled: boolean
@@ -39,7 +36,6 @@ export default function SquadUnboxingTonightsPanel({
   groupAnalysis,
   groupThemeHighlights,
   whosComingLine,
-  openingHook,
   showThemeRow,
   dealSettled,
   allCardsUp,
@@ -142,9 +138,15 @@ export default function SquadUnboxingTonightsPanel({
                 </View>
               ) : null}
             </View>
-            <Text className={`squad-unboxing__meta-status ${group.venueName ? 'squad-unboxing__meta-status--assigned' : 'squad-unboxing__meta-status--pending'}`}>
-              {group.venueName ? '场地已确定' : '场地待定，悦仔会在确认后提醒你'}
-            </Text>
+            {/* 2026-12-02: 「场地已确定」 was a third restatement of the same fact
+                (name + address already say it) and one of four stacked lines the
+                designer flagged — it now only speaks when it has something to
+                say: the venue is still pending. */}
+            {!group.venueName ? (
+              <Text className='squad-unboxing__meta-status'>
+                场地待定，悦仔会在确认后提醒你
+              </Text>
+            ) : null}
             {group.venueAddress ? (
               <Text className='squad-unboxing__meta-sub'>{group.venueAddress}</Text>
             ) : null}
@@ -175,9 +177,6 @@ export default function SquadUnboxingTonightsPanel({
                   {group.vibe ? getVibeLabel(group.vibe) : ''}
                 </Text>
               ) : null}
-              {group.subtitle ? (
-                <Text className='squad-unboxing__meta-sub'>{group.subtitle}</Text>
-              ) : null}
               {groupThemeHighlights.length > 0 ? (
                 <View className='squad-unboxing__meta-highlights'>
                   {groupThemeHighlights.map((highlight) => (
@@ -187,11 +186,10 @@ export default function SquadUnboxingTonightsPanel({
                   ))}
                 </View>
               ) : null}
-              {/* 今晚开场钩子 (PRD D16): turns the panel from a notice into an
-                  invitation — only when a governed theme tag exists. */}
-              {openingHook ? (
-                <Text className='squad-unboxing__meta-hook'>{openingHook}</Text>
-              ) : null}
+              {/* 2026-12-02: the 今晚开场钩子 line (PRD D16) was removed. It
+                  re-stated `groupThemeHighlights[0]` — already a pill two lines
+                  above — in the link colour, so it read as a tappable promise
+                  that did nothing. The panel now ends on the tags themselves. */}
             </View>
           </View>
         ) : null}

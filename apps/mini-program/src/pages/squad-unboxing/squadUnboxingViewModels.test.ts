@@ -146,28 +146,25 @@ describe('squadUnboxingViewModels', () => {
     expect(buildSquadSoulBubbleText('', undefined)).toBe('人到齐了！悦仔觉得这桌会聊得很自然。')
   })
 
-  it('buildSquadSoulBubbleText folds group dynamics in as a follow-on beat', () => {
-    expect(buildSquadSoulBubbleText('', '今晚这桌会聊得很开', '两个内向三个外向，节奏会很舒服')).toBe(
-      '人到齐了！今晚这桌会聊得很开。两个内向三个外向，节奏会很舒服。',
+  // 2026-12-02 — the `groupDynamics` leg was DELETED from this formatter. The
+  // three-leg build measured 76 CJK chars on the 390×844 render (5 lines in the
+  // locked revealed column, with a 4-glyph orphan on the last), and the beat it
+  // added is already carried by the 桌型诊断 chips under the paragraph.
+  it('buildSquadSoulBubbleText takes exactly two legs (no groupDynamics beat)', () => {
+    expect(buildSquadSoulBubbleText.length).toBe(2)
+    expect(buildSquadSoulBubbleText('这一桌集齐了开心柯基和太阳鸡两种能量', '今晚这桌会聊得很开')).toBe(
+      '人到齐了！这一桌集齐了开心柯基和太阳鸡两种能量，今晚这桌会聊得很开。',
     )
   })
 
-  it('buildSquadSoulBubbleText dedupes dynamics identical to the companion line', () => {
-    expect(buildSquadSoulBubbleText('', '今晚这桌会聊得很开', '今晚这桌会聊得很开')).toBe(
-      '人到齐了！今晚这桌会聊得很开。',
+  it('buildSquadSoulBubbleText keeps the two-leg build inside 4 clamp lines', () => {
+    // 4 lines × ~18 CJK glyphs per line at the bubble's body size — the
+    // fixture-length worst case must stay clear of the clamp ceiling.
+    const longest = buildSquadSoulBubbleText(
+      '这一桌集齐了社牛柯基、寻宝狐和机灵海豚等多种能量',
+      '像老朋友的客厅，舒服又不乏惊喜',
     )
-  })
-
-  it('buildSquadSoulBubbleText omits dynamics when empty or null', () => {
-    expect(buildSquadSoulBubbleText('', '今晚这桌会聊得很开', '')).toBe('人到齐了！今晚这桌会聊得很开。')
-    expect(buildSquadSoulBubbleText('', '今晚这桌会聊得很开', null)).toBe('人到齐了！今晚这桌会聊得很开。')
-    expect(buildSquadSoulBubbleText('', '今晚这桌会聊得很开', undefined)).toBe('人到齐了！今晚这桌会聊得很开。')
-  })
-
-  it('buildSquadSoulBubbleText strips trailing punctuation on the dynamics beat', () => {
-    expect(buildSquadSoulBubbleText('', '今晚这桌会聊得很开', '气氛会很松弛！')).toBe(
-      '人到齐了！今晚这桌会聊得很开。气氛会很松弛。',
-    )
+    expect(longest.length).toBeLessThanOrEqual(72)
   })
 
   it('buildFocusedMemberBubbleText gives the pair explanation a concise Xiaoyue voice', () => {
@@ -194,7 +191,7 @@ describe('squadUnboxingViewModels', () => {
   it('buildFocusedMemberBubbleText caps the intro at 2 beats when a pair explanation follows (2026-07-28 bubble-spill)', () => {
     // With industry + education + interests + hometown all present, the 3-beat
     // intro plus the explanation blew past the 4-line bubble clamp and spilled
-    // over the 桌卡 strip on device. The explanation path keeps 2 beats.
+    // over the 今晚这桌 panel on device. The explanation path keeps 2 beats.
     const text = buildFocusedMemberBubbleText('芝士', '你们都相信社区能改变城市。', [], null, {
       userId: 'bot-9',
       industryNicheLabel: '社区活动策划',

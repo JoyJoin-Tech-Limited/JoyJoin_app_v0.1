@@ -217,8 +217,8 @@ export default function TeammateCard({
   // tint class (variable-reward backs, see the back-face class list below).
   // The front-face temp chip was removed 2026-08-19 (PM decision): the 5th
   // row overflowed the info zone and clipped the hook pill on every card;
-  // the chemistry signal already lives on the back edge tint, the focused
-  // narration verdict, and the 桌卡/poster. Cold reads never wear hot pink.
+  // the chemistry signal already lives on the back edge tint and the focused
+  // narration verdict. Cold reads never wear hot pink.
   const temperatureTier = useMemo(
     () => getPairChemistryTier(viewerPair?.chemistryScore),
     [viewerPair],

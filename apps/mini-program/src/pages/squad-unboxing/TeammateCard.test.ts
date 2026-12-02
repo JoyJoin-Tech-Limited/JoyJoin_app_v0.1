@@ -106,7 +106,7 @@ it('keeps the hook pill from shrinking into the age row on real-device font metr
   it('keeps the pair-temperature chip OFF the front face (2026-08-19 PM) but the tier tint on the back', () => {
     // The 5th row (temp chip + hook pill) overflowed the ~127rpx info zone and
     // clipped the pill on every card. The chemistry signal now lives on the
-    // card-BACK edge tint, the focused narration verdict, and the 桌卡/poster.
+    // card-BACK edge tint and the focused narration verdict.
     expect(source).not.toContain('temp-chip')
     expect(source).not.toContain('temperatureWord')
     // Back-face tier classes stay (variable-reward backs) — only the gold

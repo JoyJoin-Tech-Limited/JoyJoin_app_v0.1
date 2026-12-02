@@ -3,7 +3,7 @@
  * dependency-injected scheduler behind UX Strategy A "auto-pocket".
  *
  * The bug it fixes: the revealed state locks to 100dvh, and the fan-phase
- * column (bubble + transition line + 桌卡 + event panel) needs ~830-900rpx
+ * column (bubble + transition line + event panel) needs ~830-900rpx
  * against a ~563rpx budget — the 桌型诊断 chips and the transition line
  * rendered clipped. Once ALL cards are face-up in an interactive session the
  * fan has done its job, so the deck folds itself into the top pill via the

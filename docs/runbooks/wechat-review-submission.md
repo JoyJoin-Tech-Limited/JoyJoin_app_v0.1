@@ -33,6 +33,8 @@
 
 治理落点:`packages/shared/src/copy/exceptions.ts`(ORANGE_WORDS「匹配」条目已改写为禁用用户可见文案)。
 
+**生成内容的词汇闸口（2026-12-02 补强）:** `REVIEW_BLOCKED_VOCAB`(`packages/shared/src/copy/terms.ts`,含 匹配/社交/灵魂/撮合/AI)不再只把守 AI 主题生成时的 `moderateGeneratedContent`(`enforceReviewVocab: true`,命中即整段降级到模板兜底),也把守兜底/结构化校验路径:`sanitizeThemeHighlights` 用 `findReviewBlockedVocab` 逐个**丢弃**命中标签(丢一个标签好过整段主题降级),客户端 `groupThemeHighlights` 再过滤一次以兜住加闸前已落库的旧行。`eventThemeTitleGeneratorTrace.test.ts` 锁定丢弃行为。新增任何「AI 生成、用户可见」的短标签通道时,必须在这两个位置之一接入同一函数。
+
 法律协议:`packages/shared/src/legal/joyjoinTermsZh.ts`(2026-08-18 版)已对齐排桌词汇;AIGC 条款改为**条件式**(「在启用生成式人工智能功能的前提下…相关功能将依法完成算法备案后方可上线」),与无 AI 提审姿态一致。仍需 AC-14 legal sign-off。
 
 ## 3. 提审前必办(管理后台,不在代码里)

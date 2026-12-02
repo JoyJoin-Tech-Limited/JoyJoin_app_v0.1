@@ -98,7 +98,7 @@ describe('squad unboxing revealed layout contract', () => {
  * Measured on the H5 render (390×844) with the revealed column hard-locked:
  * the content region is 407px tall and the panel chapter alone measures 402px,
  * of which the 主题 row is 145.6px. So in the fan phase the column can only show
- * the panel — its tail (主题/亮点/开场钩子), the 桌卡 teaser and the return thread
+ * the panel — its tail (主题/亮点/开场钩子) and the return thread
  * land below 740px, under the fixed dock. The 2026-08-19 precedent for content
  * that cannot fit the locked column is to debut it post-fold
  * (`deckPhase !== 'fan'`), which is what these gates now do.

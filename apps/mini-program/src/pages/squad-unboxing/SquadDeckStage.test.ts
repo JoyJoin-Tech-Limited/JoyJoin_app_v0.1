@@ -271,8 +271,8 @@ describe('SquadUnboxingPage fan orchestration', () => {
     expect(source).not.toContain('collapsed={')
   })
 
-  it('folds group dynamics into the squad-soul bubble', () => {
-    expect(source).toContain('groupAnalysis?.groupDynamics')
+  it('keeps group dynamics out of the squad-soul bubble (the 桌型诊断 chips own that beat)', () => {
+    expect(source).not.toContain('groupAnalysis?.groupDynamics')
   })
 })
 
@@ -525,10 +525,10 @@ describe('SCSS focus-lift collision guards (2026-07-28 overlap incident)', () =>
 })
 
 // 2026-07-28 device-recording incident: a 5-line focused narration spilled
-// out of the height-locked revealed column and painted over the 桌卡 strip
-// (保存桌卡 covered). The bubble is the column's designated squeeze victim —
-// it must clip, and the typewriters must clamp.
-describe('BUG B — narration bubble never spills over the 桌卡 strip (2026-07-28)', () => {
+// out of the height-locked revealed column and painted over the panel below.
+// The bubble is the column's designated squeeze victim — it must clip, and the
+// typewriters must clamp.
+describe('BUG B — narration bubble never spills out of the locked revealed column (2026-07-28)', () => {
   const scss = readFileSync(resolve(here, 'index.scss'), 'utf8')
   const tsx = readFileSync(resolve(here, 'SquadUnboxingAnalysisBubble.tsx'), 'utf8')
 
@@ -556,9 +556,10 @@ describe('BUG B — narration bubble never spills over the 桌卡 strip (2026-07
 
     const verdictBlock = tsx.split("className='squad-unboxing__narrative-verdict'")[1]?.split('/>')[0] ?? ''
     expect(verdictBlock).toContain('numberOfLines={3}')
-    // 2026-08-19: prose 4 → 3. 2026-10-15: back to 5 — the group voice carries
-    // buildSquadSoulBubbleText's 3-leg worst case, and the theme row no longer
-    // reserves the fan-phase column (it debuts post-fold).
+    // 2026-08-19: prose 4 → 3. 2026-10-15: back to 4. 2026-12-02: 5 while the
+    // 桌卡 strip was gone, then back to 4 the same day — the 5th line existed
+    // only to fit a 3-leg soul paragraph, and the fix was to drop its
+    // `groupDynamics` leg (76 → 46 chars), not to widen the box.
     const proseBlockTsx = tsx.split("className='squad-unboxing__analysis-bubble-text'")[1]?.split('/>')[0] ?? ''
     expect(proseBlockTsx).toContain('numberOfLines={4}')
   })

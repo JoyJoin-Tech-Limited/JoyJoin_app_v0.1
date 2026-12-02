@@ -81,11 +81,15 @@ wall-clock from deal-settle to completion, not animation time.
 | `squad_unboxing_ready_hero_fallback` | Composed-hero image fell back (CDN → bundled → gradient) |
 | `squad_unboxing_ready_dwell` | `{ dwellMs, groupId, screen }` | Dwell time (ms) the user spent in `ready` state before opening the box — measures anticipation time. Fired on `box_tap`/`reveal`/`drag`; source field in payload. |
 
-## 2c. 桌卡 poster events (2026-07-24, wow pass P2)
+## 2c. 桌卡 poster events — RETIRED (2026-07-24 → removed 2026-12-02)
 
-The 「这桌的桌卡」 collectible banner (visible once every card is face-up,
-persists on re-entry) generates a 750×1100 canvas poster into the photo
-album via `squadTableCardPoster.ts`.
+The 「这桌的桌卡」 collectible banner, its `squadTableCardPoster.ts` 750×1100
+canvas, and the three `squad_unboxing_table_card_*` events below were deleted
+on 2026-12-02: the strip cost the locked revealed column ~145rpx, so the 团魂
+bubble ellipsized and the 今晚这桌 panel's tail sat behind the CTA dock. The
+events are gone from BOTH the client union (`squadUnboxingAnalytics.ts`) and the
+server whitelist — do not re-add them without re-opening the column-budget
+decision. Historical names, for log archaeology only:
 
 | Event | Payload | When |
 | --- | --- | --- |

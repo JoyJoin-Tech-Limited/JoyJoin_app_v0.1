@@ -123,6 +123,37 @@ describe('eventThemeTitleGenerator trace coverage', () => {
     );
   });
 
+  it('drops a highlight carrying review-blocked vocabulary instead of degrading the theme', async () => {
+    // WeChat review posture (2026-12-02): the reveal panel paints these tags as
+    // pills, so 「匹配精准」 must never survive. The tag is dropped, not rewritten
+    // — the title and the other tags are still true to the table.
+    chatCreateMock.mockResolvedValue({
+      choices: [{
+        message: {
+          content: JSON.stringify({
+            eventThemeTitle: '星火局',
+            tagline: '一起聊出新火花',
+            emoji: '🔥',
+            themeHighlights: ['话题有料', '匹配精准', '点单默契'],
+            vibe: 'creative',
+          }),
+        },
+      }],
+    });
+
+    const result = await generateAndAssignEventThemeTitle('group-1', group, '饭局');
+
+    expect(result).toMatchObject({
+      eventThemeTitle: '星火局',
+      themeHighlights: ['话题有料', '点单默契'],
+    });
+    expect(updateSetMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        themeHighlights: ['话题有料', '点单默契'],
+      }),
+    );
+  });
+
   it('traces provider_unavailable before template fallback', async () => {
     isProviderAvailableMock.mockReturnValue(false);
 

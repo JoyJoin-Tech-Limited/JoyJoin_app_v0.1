@@ -146,13 +146,9 @@ Use the WeChat DevTools **Inspect** panel (or real-device screenshot) and confir
 - [ ] Each live flip spawns a single falling archetype-tinted blob (transform + opacity only).
 - [ ] Motion-tiers only: suppressed under reduced-motion and degradation tier.
 
-### 桌卡 poster
-- [ ] 「这桌的桌卡」 collectible banner is visible once every card is face-up; persists on re-entry.
-- [ ] Tap `保存桌卡` triggers `squadTableCardPoster.ts` — generates a 750×1100 canvas (archetype head ring + chemistry word + date), calls `saveImageToPhotosAlbum`.
-- [ ] Canvas DOM is unmounted immediately after successful save (avoids 13MB backing-store leak).
-- [ ] On save failure (incl. album-permission denial), a toast shows and the CTA remains tappable.
-- [ ] Degradation-tier devices hide the poster banner entirely (canvas generation excluded).
-- [ ] Analytics: `squad_unboxing_table_card_tap` / `_saved` / `_save_failed` fire correctly.
+### 桌卡 poster (retired 2026-12-02)
+- [ ] The 「这桌的桌卡」 banner, its「全员揭晓后，这桌会送你一张桌卡」teaser, and the `保存桌卡` CTA are all ABSENT — the locked revealed column cannot afford the strip, and the 团魂 bubble / 今晚这桌 panel lost their bottom row to it. No hidden `<Canvas>` may remain mounted on the page.
+- [ ] Analytics `squad_unboxing_table_card_*` must not appear in the client union or the server whitelist.
 
 ### Peak-end settle breath
 - [ ] After the last flip lands, after a 420ms delay, the stage performs a scale 1.0→1.015→1.0 settle + `haptics('success')`.

@@ -148,25 +148,26 @@ export function buildEventBriefDate(dateTime?: string | null): EventBriefDate | 
  * known. Trailing punctuation on each line is stripped before the final `。`
  * to avoid doubled sentence endings.
  *
- * The group-analysis dynamic is folded in as a short follow-on beat (the
- * "Cascading Hand Fan" revamp retires the standalone group-analysis header) —
- * but only when it adds something the companion line didn't already say.
+ * 2026-12-02 — the `groupDynamics` beat is GONE from this function. Measured on
+ * the 390×844 render, the three-leg build (mix + companion + dynamics) was 76
+ * CJK chars, which needs 5 lines in the locked column and left a 4-glyph orphan
+ * (「然破冰。」) on the last one. Two legs are 46 chars → 3 complete lines, and
+ * the beat it dropped is already said by the 桌型诊断 chips rendered directly
+ * under this paragraph — so appending it was the same fact twice, in the least
+ * affordable place. Pool-group-detail still renders `groupDynamics` in full;
+ * only this bubble stops repeating it.
  */
 export function buildSquadSoulBubbleText(
   mix: string,
   companion?: string | null,
-  dynamics?: string | null,
 ): string {
   const normalize = (value?: string | null) => (value ?? '').trim().replace(/[。！？，\s]*$/, '')
   const normalizedCompanion = normalize(companion)
   const resolvedCompanion = normalizedCompanion || `${DEFAULT_MASCOT_DISPLAY_NAME}觉得这桌会聊得很自然`
   const trimmedMix = mix.trim()
-  const head = trimmedMix
+  return trimmedMix
     ? `人到齐了！${trimmedMix}，${resolvedCompanion}。`
     : `人到齐了！${resolvedCompanion}。`
-  const normalizedDynamics = normalize(dynamics)
-  const extra = normalizedDynamics && normalizedDynamics !== normalizedCompanion ? normalizedDynamics : ''
-  return extra ? `${head}${extra}。` : head
 }
 
 /**
@@ -204,7 +205,7 @@ export function buildFocusedMemberBubbleText(
   ].filter(Boolean)
   // BUG B (2026-07-28 overlap incident): when a pair explanation follows,
   // cap the intro at 2 beats — intro(3 beats) + explanation blew past the
-  // bubble clamp and spilled over the 桌卡 strip in the locked revealed
+  // bubble clamp and spilled over the panel in the locked revealed
   // column. The clamp tightened 4 → 3 lines on 2026-08-19 (auto-pocket
   // handoff), so the 2-beat cap matters even more.
   const reason = normalize(explanation)
@@ -371,7 +372,7 @@ export function buildRevealChipLabel(unflippedCount: number): string {
  * handoff did NOT take over (the user explored card-by-card; auto-pocket is
  * permanently cancelled by card focus, a deliberate 掌控感 rule). Tapping it
  * folds the deck into the pill and hands the column the relaxed layout where
- * the theme row, 桌卡 and return thread live.
+ * the theme row and return thread live.
  */
 export const SQUAD_FOLD_CHIP_LABEL = '收起卡组 · 查看今晚这桌'
 

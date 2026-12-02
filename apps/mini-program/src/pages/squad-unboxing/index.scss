@@ -51,7 +51,6 @@ $fan-rotations: (
     .squad-unboxing__blind-box-card--shaking,
     .squad-unboxing__success-overlay,
     .squad-unboxing__chapter,
-    .squad-unboxing__table-card-teaser,
     .squad-unboxing__expand-body,
     .squad-unboxing__analysis-bubble-inner {
       animation: none !important;
@@ -396,7 +395,7 @@ $fan-rotations: (
   // (plus the return thread) alone — for that dock the original 184rpx was
   // right, while fan states stack the chip above the CTA and need 244rpx. A
   // single 244rpx reserve cost the folded column the ~42px it needs to fit the
-  // soul paragraph + 桌卡 + the panel's theme row (measured overflow 35px).
+  // soul paragraph + the panel's theme row (measured overflow 35px).
   &__scroll--revealed &__scroll-inner--pocketed {
     // Folded dock = return thread + CTA only (measured 91px = 175rpx incl. the
     // dock's own paddings) — reserve exactly that, so the folded column keeps
@@ -705,7 +704,7 @@ $fan-rotations: (
     margin-bottom: 0;
     // BUG B (2026-07-28 overlap incident): in the locked revealed column the
     // bubble is the designated squeeze victim — clip its overflow instead of
-    // letting the unclamped narration spill over the 桌卡 strip below.
+    // letting the unclamped narration spill over the panel below.
     overflow: hidden;
   }
 
@@ -780,6 +779,12 @@ $fan-rotations: (
     // long narration was hard-cut mid-glyph by the parent's overflow:hidden.
     // A real CSS clamp restores the graceful 「…」 tail on BOTH platforms; the
     // box must be -webkit-box for the clamp to take effect.
+    // 2026-12-02: the 桌卡 strip left the revealed column, returning ~145rpx of
+    // the locked viewport budget. That budget is NOT spent on more bubble lines:
+    // the soul paragraph dropped its `groupDynamics` beat instead (76 → 46 CJK
+    // chars, 5 lines → 3, and the 桌型诊断 chips already carry that beat), so the
+    // clamp returns to 4 and the reclaimed space goes to the 今晚这桌 panel on
+    // short devices. A 5th line would re-open the mid-glyph slice at 375×667.
     display: -webkit-box;
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 4;
@@ -916,25 +921,7 @@ $fan-rotations: (
     transition: none;
   }
 
-  // ── 人→关系→场合 transition + 这桌的桌卡 (2026-07-24 P2) ────────────────
-  // Both elements shipped CSS-less in the wow-pass commit (the heads strip
-  // rendered as unstyled full-width blocks with unsized <Image>s — the
-  // "giant circles" regression). The on-screen card mirrors the poster:
-  // small overlapping head ring + chemistry word · date + save pill.
-  &__table-card-teaser {
-    display: flex;
-    justify-content: center;
-    margin: $spacing-sm 0 0;
-    animation: squad-unboxing-chapter-in 0.32s cubic-bezier(0.22, 1, 0.36, 1) backwards;
-  }
-
-  &__table-card-teaser-text {
-    font-size: $font-size-xs;
-    color: $color-text-tertiary;
-    line-height: 1.5;
-    word-break: keep-all;
-  }
-
+  // ── 人→关系→场合 transition (2026-07-24 P2) ──────────────────────────────
   &__table-transition {
     display: flex;
     justify-content: center;
@@ -953,132 +940,7 @@ $fan-rotations: (
     word-break: keep-all;
   }
 
-  &__table-card {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: $spacing-md;
-    border-radius: $card-radius;
-    padding: $spacing-md;
-    background: rgba($color-bg-tint-cream, 0.92);
-    // Collectible framing: gold trim, matching the gamification level plate.
-    border: 1rpx solid rgba($color-landed-gold, 0.35);
-    box-shadow: $shadow-md;
-    animation: squad-unboxing-chapter-in 0.32s cubic-bezier(0.22, 1, 0.36, 1) backwards;
-  }
-
-  &__table-card-main {
-    flex: 1;
-    min-width: 0;
-    display: flex;
-    align-items: center;
-    gap: $spacing-md;
-  }
-
-  // Overlapping head ring (same -overlap grammar as &__deck-pill-mini).
-  &__table-card-heads {
-    display: flex;
-    align-items: center;
-    flex-shrink: 0;
-  }
-
-  &__table-card-head {
-    position: relative;
-    width: 56rpx;
-    height: 56rpx;
-    border-radius: 50%;
-    overflow: hidden;
-    box-sizing: border-box;
-    border: 2rpx solid $color-surface;
-    background: rgba($color-primary, 0.08);
-    margin-left: -16rpx;
-    @include flex-center;
-
-    &:first-child {
-      margin-left: 0;
-    }
-
-    // The viewer's own head wears the collectible gold ring.
-    &--me {
-      border-color: rgba($color-landed-gold, 0.9);
-      box-shadow: 0 0 0 2rpx rgba($color-landed-gold, 0.45);
-    }
-
-    &--overflow {
-      background: rgba($color-primary, 0.1);
-    }
-  }
-
-  &__table-card-head-img {
-    width: 100%;
-    height: 100%;
-  }
-
-  &__table-card-head-fallback {
-    width: 100%;
-    height: 100%;
-    background: rgba($color-primary, 0.12);
-  }
-
-  &__table-card-head-overflow-text {
-    font-size: $font-size-2xs;
-    font-weight: $font-weight-bold;
-    color: $color-primary;
-  }
-
-  &__table-card-copy {
-    flex: 1;
-    min-width: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 4rpx;
-  }
-
-  &__table-card-title {
-    font-size: $font-size-md;
-    font-weight: $font-weight-bold;
-    line-height: 1.3;
-    color: $color-text-primary;
-    @include text-truncate;
-  }
-
-  &__table-card-meta {
-    font-size: $font-size-xs;
-    line-height: 1.4;
-    color: $color-text-secondary;
-    @include text-truncate;
-  }
-
-  // Save pill: solid brand purple (mini-program CTA rule — no gradient),
-  // 88rpx tap floor, hoverClass press feedback.
-  &__table-card-save {
-    flex-shrink: 0;
-    min-height: $cta-min-tap;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    padding: 0 $spacing-md;
-    box-sizing: border-box;
-    border-radius: $radius-pill;
-    background: $color-primary;
-
-    &--busy {
-      opacity: 0.6;
-    }
-
-    &--pressed {
-      opacity: 0.88;
-    }
-  }
-
-  &__table-card-save-text {
-    font-size: $font-size-sm;
-    font-weight: $font-weight-bold;
-    color: $color-surface;
-  }
-
-  &--reduce-motion &__table-transition,
-  &--reduce-motion &__table-card {
+  &--reduce-motion &__table-transition {
     animation: none;
   }
 
@@ -1283,10 +1145,6 @@ $fan-rotations: (
     font-size: $font-size-xs;
     color: $color-text-secondary;
     line-height: 1.5;
-
-    &--assigned {
-      color: $color-success;
-    }
   }
 
   &__meta-sub {
@@ -1314,15 +1172,8 @@ $fan-rotations: (
     color: $color-text-secondary;
   }
 
-  // 今晚开场钩子 (2026-10-14 PRD D16): the panel's invitation line.
-  &__meta-hook {
-    display: block;
-    margin-top: $spacing-xs;
-    font-size: $font-size-xs;
-    color: $color-primary;
-    line-height: 1.6;
-    word-break: keep-all;
-  }
+  // 今晚开场钩子 (`__meta-hook`) retired 2026-12-02 — it restated the first
+  // highlight pill in link colour, so it is gone rather than restyled.
 
   // Expandable Connection Story header
   &__expand-header {
@@ -3174,7 +3025,7 @@ $fan-rotations: (
   // Manual fold affordance (2026-10-15): the fan phase has no fold control at
   // all — auto-pocket refuses to arm once any card has been focused (掌控感),
   // so the tap-by-tap path (the North-star 「有探索的确认」 route) could never
-  // reach the relaxed post-fold column where the theme row / 桌卡 / return
+  // reach the relaxed post-fold column where the theme row / return
   // thread live. Same dock chip slot as &__reveal-chip (the two never coexist:
   // reveal chip needs unflippedCount > 0, this one needs all cards up).
   &__fold-chip {
@@ -3690,7 +3541,7 @@ $fan-rotations: (
   }
 }
 
-// Chapter-surface entrance (table-transition line + 桌卡 banner): mirrors the
+// Chapter-surface entrance (table-transition line): mirrors the
 // &__chapter opacity/translate rise, expressed as a keyframe so a mount-gated
 // element (allCardsUp) can play it once via `backwards` fill.
 @keyframes squad-unboxing-chapter-in {
@@ -3729,8 +3580,6 @@ $fan-rotations: (
   .squad-unboxing__deck-pill,
   .squad-unboxing__pocket-hint,
   .squad-unboxing__table-transition,
-  .squad-unboxing__table-card-teaser,
-  .squad-unboxing__table-card,
   .squad-unboxing__tonights-panel {
     animation: none !important;
     transition: none !important;

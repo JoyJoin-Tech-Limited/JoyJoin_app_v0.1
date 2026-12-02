@@ -73,8 +73,8 @@
 ### D. 今晚这桌 panel
 
 - [ ] D15 brief-header 下新增 who's-coming 摘要行「N 位同桌 · 年龄带 · 化学词的一桌」；年龄带解析失败静默省略
-- [ ] D16 `groupThemeHighlights` 与主题三元组解耦渲染；`groupThemeTags[0]` 存在时显示「今晚从{tag}聊起」
-- [ ] D17 全翻前 panel 上方显示桌卡预告一行；return thread 改为「活动结束后，悦仔会把这桌的故事收进回忆卡」
+- [ ] D16 `groupThemeHighlights` 与主题三元组解耦渲染；~~`groupThemeTags[0]` 存在时显示「今晚从{tag}聊起」~~（**2026-12-02 删除**：钩子只是把第 1 个 pill 重说一遍、用主色渲染成假的链接感，`openingHook` / `__meta-hook` 已一并移除）
+- [ ] ~~D17 全翻前 panel 上方显示桌卡预告一行；return thread 改为「活动结束后，悦仔会把这桌的故事收进回忆卡」~~（**2026-12-02 撤回**：桌卡条整条退役；return thread 现为「活动结束后，这桌的故事会收进「足迹」，记得回来看看。」——「足迹」是 Events tab 真实存在的「我的足迹」，「回忆卡」从没有对应页面）
 
 ### E. 传播 / 回报 / 度量
 
@@ -122,7 +122,7 @@
 
 ## 9. Engineering Impact Areas
 
-- **视图层**: `squad-unboxing/index.tsx`、`index.scss`、`TeammateCard.tsx`、`SquadUnboxingAnalysisBubble.tsx`、`SquadUnboxingTonightsPanel.tsx`、`SquadUnboxingSuccessOverlay.tsx`、`squadTableCardPoster.ts`、`squadUnboxingViewModels.ts`
+- **视图层**: `squad-unboxing/index.tsx`、`index.scss`、`TeammateCard.tsx`、`SquadUnboxingAnalysisBubble.tsx`、`SquadUnboxingTonightsPanel.tsx`、`SquadUnboxingSuccessOverlay.tsx`、`squadUnboxingViewModels.ts`（`squadTableCardPoster.ts` 已于 2026-12-02 随桌卡条移除）
 - **埋点**: `lib/analytics/squadUnboxingAnalytics.ts` + server 白名单（`discoverAnalyticsAllowlistContract.test.ts` 既有流程）
 - **复用基建（先验证）**: `apps/server/src/lib/wechatShareQrCode.ts`、`lib/referral/shareQrScene.ts`、rewards 查询通路
 - **服务端改动**: 仅分析事件白名单（若需要），零路由零 schema
@@ -149,7 +149,7 @@
 | A5 双 padding | ✅ | `--scroll-content--revealed` 横向 padding 删除 |
 | B6–B10 | ✅ | tier 图标 / 色相耳语 / 编号+格纹相位 / rarity 箔光 / 徽章压缩+covered-band 上限 |
 | C11–C14 | ✅ | `buildSquadTease` 文案池 + flag `squadUnboxingTeaseV2Enabled`（默认 ON）+ rarity 前缀 |
-| D15–D17 | ✅ | whos-coming 行 / highlights 解耦 + 开场钩子 / 桌卡预告 + 回忆卡 return thread |
+| D15–D17 | ✅ / 部分撤回 | whos-coming 行 / highlights 解耦；~~开场钩子~~、~~桌卡预告 + 回忆卡 return thread~~ 于 **2026-12-02** 撤回（钩子是 pill 的复述、桌卡条退役、回忆卡无对应页面，return thread 改指「足迹」） |
 | E18 | ⚠️ 部分 | 海报嵌小程序码 ✅（fail-open）；分享 5:4 氛围图 **deferred**（分享时异步 canvas 风险大于收益，见下） |
 | E19 | ✅（降级） | 邀请奖励到账行（≤72h available 券，跳 rewards）；权益回显行 **无场次计数**（客户端无计数端点，按 PRD 依赖条款降级） |
 | E20 | ✅ | `msSinceDealSettled` + `teaseVariant` 随拨卡事件；`squad_unboxing_whos_coming_view` 白名单+路由测试 |

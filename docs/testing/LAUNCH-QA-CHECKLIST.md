@@ -262,7 +262,7 @@
 | admin 页面群（P1） | 11 个 admin-client 页面 + `adminEventPools.ts`/`adminUsers.ts`/`adminOperations.ts` | §11 逐页冒烟 |
 | 会话吊销（P0 新文件） | `lib/revokeUserSessions.ts` | §11 验收三项 |
 | 小程序页面群（P1） | discover/events/connections/notifications/profile/matching-status/icebreaker-session/pool-group-detail/center-hub/gathering-room 等 | §6 旅程 + §15 截图 |
-| 海报生成群（P1） | `profilePoster.ts`、`squadTableCardPoster.ts`、`mingCardImage.ts`、`momentsPosterFactory.ts` | 各海报生成/保存/分享冒烟 |
+| 海报生成群（P1） | `profilePoster.ts`、`mingCardImage.ts`、`momentsPosterFactory.ts`（`squadTableCardPoster.ts` 已于 2026-12-02 移除） | 各海报生成/保存/分享冒烟 |
 
 ## §18 P0 — 本地化雷达（四城）
 

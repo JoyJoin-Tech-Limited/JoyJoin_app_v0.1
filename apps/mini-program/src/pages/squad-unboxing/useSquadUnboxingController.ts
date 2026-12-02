@@ -9,6 +9,7 @@ import {
   type PoolGroupDetailsResponse,
 } from '@shared/api'
 import type { PairExplanation } from '@shared/types/groupAnalysis'
+import { findReviewBlockedVocab } from '@shared/copy/terms'
 import { ARCHETYPE_BY_ID, resolveArchetype } from '@shared/personality/archetypeNames'
 import { apiRequest } from '../../lib/api/api'
 import { useAuthGuard } from '../../hooks/useAuthGuard'
@@ -229,13 +230,19 @@ export function useSquadUnboxingController({ groupId, routerParams, focusedIndex
       storyName === 'revealed' ||
       storyName === 'revealed-partial' ||
       storyName === 'revealed-allup' ||
-      storyName === 'revealed-pocketed'
+      storyName === 'revealed-pocketed' ||
+      storyName === 'revealed-soul'
     ) {
       setFlowState('revealed')
       // Audit CONCERN-3: screenshot coverage for the pocketed phase — jump
       // straight to the settled phase (no cascade) so H5 captures of the
       // pill/hint/spacer geometry are timer-independent.
-      if (storyName === 'revealed-pocketed') setDeckPhase('pocketed')
+      // `revealed-soul` is the fully-pocketed, fully-flipped column: the only
+      // state that renders the long 团魂 paragraph above the full 今晚这桌
+      // panel (2026-12-02 — the state the 桌卡 strip used to squeeze).
+      if (storyName === 'revealed-pocketed' || storyName === 'revealed-soul') {
+        setDeckPhase('pocketed')
+      }
       return
     }
   }, [storyMode, storyName])
@@ -789,6 +796,12 @@ export function useSquadUnboxingController({ groupId, routerParams, focusedIndex
       flipSessionRef.current?.seedFlipped(visibleIds)
       return
     }
+    if (storyName === 'revealed-soul') {
+      // Fully flipped + pocketed: the column that renders the 团魂 paragraph
+      // and the complete 今晚这桌 panel (theme row + opener line included).
+      flipSessionRef.current?.seedFlipped(visibleIds)
+      return
+    }
     if (storyName === 'focused') {
       const seeds = [meId, ...visibleIds.filter((id) => id !== meId).slice(0, 3)].filter(
         (id): id is string => Boolean(id),
@@ -800,18 +813,18 @@ export function useSquadUnboxingController({ groupId, routerParams, focusedIndex
   const groupThemeHighlights = useMemo(
     () =>
       Array.isArray(group?.highlights)
-        ? group.highlights.filter((item): item is string => typeof item === 'string' && item.trim().length > 0).slice(0, 4)
+        ? group.highlights
+            .filter((item): item is string => typeof item === 'string' && item.trim().length > 0)
+            // WeChat review posture: the reveal panel is a review surface, and
+            // `eventPoolGroups.themeHighlights` rows written before the server
+            // chokepoint existed can still carry blocked vocabulary (匹配/社交/
+            // 灵魂/撮合/AI). Drop them at render so a stale row can never paint
+            // 「匹配精准」 as a primary pill.
+            .filter((item) => findReviewBlockedVocab(item) === null)
+            .slice(0, 4)
         : [],
     [group?.highlights],
   )
-
-  const analysisThemeTags = useMemo(() => {
-    if (Array.isArray(groupAnalysis?.groupThemeTags) && groupAnalysis.groupThemeTags.length > 0) {
-      return groupAnalysis.groupThemeTags.slice(0, 4)
-    }
-
-    return groupThemeHighlights
-  }, [groupAnalysis?.groupThemeTags, groupThemeHighlights])
 
   const actionDockState = useMemo<ActionDockState>(
     () => computeActionDockState(flowState),
@@ -1000,7 +1013,6 @@ export function useSquadUnboxingController({ groupId, routerParams, focusedIndex
     viewerPairs,
     viewerPairByMemberId,
     groupThemeHighlights,
-    analysisThemeTags,
     flowState,
     boxExiting,
     dealSettled,
