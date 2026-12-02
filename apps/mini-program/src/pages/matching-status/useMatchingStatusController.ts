@@ -21,7 +21,6 @@ import type {
   PoolMatchedData,
   PoolRegistrationAddedData,
 } from '@shared/wsEvents'
-import { DEFAULT_MASCOT_DISPLAY_NAME } from '@shared/mascotConfig'
 import { ERROR_CODE_GENERIC_FALLBACK, getErrorMessage, type ErrorCode } from '@shared/copy/errorBaselines'
 import {
   buildWaitingSeats,
@@ -327,12 +326,6 @@ export function useMatchingStatusController({
   const minGroupSize = poolFillStats?.minGroupSize ?? DEFAULT_MIN_GROUP_SIZE
   const maxGroupSize = poolFillStats?.maxGroupSize ?? DEFAULT_MAX_GROUP_SIZE
   const seatsNeeded = Math.max(minGroupSize - currentFill, 0)
-  const fillStatusText =
-    currentFill >= maxGroupSize
-      ? '这桌已经满员，准备进入最后的揭晓。'
-      : currentFill >= minGroupSize
-        ? `已经达到成桌门槛，${DEFAULT_MASCOT_DISPLAY_NAME}正在优先为这桌完成配对。`
-        : `还差 ${seatsNeeded} 位达到成桌门槛。`
   const waitingSeats = useMemo(
     () =>
       buildWaitingSeats({
@@ -1054,7 +1047,6 @@ export function useMatchingStatusController({
     minGroupSize,
     maxGroupSize,
     seatsNeeded,
-    fillStatusText,
     waitingSeats,
     newMemberJoined,
     newMemberArchetype,

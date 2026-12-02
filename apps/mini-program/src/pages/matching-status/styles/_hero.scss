@@ -39,7 +39,13 @@
     }
 
     &--waiting {
+      height: 240rpx;
       margin-top: $spacing-sm;
+
+      .matching-status__hero-image {
+        height: 196rpx;
+        margin-bottom: 8rpx;
+      }
     }
 
     &--no-match {

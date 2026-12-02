@@ -793,13 +793,13 @@ export default function ProfileReviewPage() {
   )
 
   const coachCopy = isCelebrating
-    ? '入场卡已生效！去挑一场合拍的局吧。'
+    ? '入场卡已生效。去挑一场合拍的局。'
     : // R3-9 人格在场: tested users hear the Tier A archetype line (Bet 1);
       // the interests-aware generic line is the no-archetype fallback.
       archetype
       ? getOnboardingVoiceLine('profile-review', archetype)
       : topInterestLabels.length > 0
-        ? `${getMascotDisplayName(user)}会按这张卡上的兴趣热量，挑最对味的局给你。`
+        ? `${getMascotDisplayName(user)}会按这张卡上的兴趣，挑合适的局给你。`
         : getOnboardingVoiceLine('profile-review', null)
 
   const showInterestSkeleton =
@@ -949,7 +949,6 @@ export default function ProfileReviewPage() {
             <Text className='profile-review__title'>
               你的 <Text className='profile-review__title-en'>JoyJoin</Text> 入场卡已就绪
             </Text>
-            <Text className='profile-review__subtitle'>确认后，去看看有哪些局正在报名。</Text>
           </View>
 
           <View className={`profile-review__mascot ${getStageClassName(2)}`}>
@@ -1240,10 +1239,10 @@ export default function ProfileReviewPage() {
             <View className='profile-review__purpose-copy'>
               <Text className='profile-review__purpose-kicker'>排桌参考</Text>
               <Text className='profile-review__purpose-text'>
-                兴趣、性格和想找，会用来帮你找到同频的一桌
+                兴趣、性格和想找，会用来排一桌合拍的人。
               </Text>
               <Text className='profile-review__purpose-note'>
-                职业和背景，会用来把不同圈子的人搭在一起
+                职业和背景，会用来把不同行业的人排到一桌。
               </Text>
             </View>
           </View>

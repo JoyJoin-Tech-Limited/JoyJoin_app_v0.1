@@ -135,7 +135,9 @@
     @include type-display-page-title;
     display: block;
     margin-top: $spacing-xs;
-    font-size: $font-size-xl;
+    // The page title hands the size crown to the name on the card below.
+    // 36 vs 56 keeps a clear 1.5x step instead of two near-equal headlines.
+    font-size: $font-size-lg;
     color: $color-text-primary;
     line-height: 1.4;
     word-break: keep-all;
@@ -148,17 +150,6 @@
     display: inline;
     vertical-align: baseline;
     white-space: nowrap;
-  }
-
-  &__subtitle {
-    display: block;
-    margin-top: $spacing-xs;
-    font-size: $font-size-base;
-    color: $color-text-secondary;
-    line-height: $line-height-relaxed;
-    word-break: break-word;
-    overflow-wrap: break-word;
-    text-align: center;
   }
 
   &__mascot {
@@ -274,7 +265,7 @@
   &__poster-name {
     display: block;
     font-family: $font-cn-display;
-    font-size: $font-size-2xl;
+    font-size: $font-size-3xl;
     font-weight: $font-weight-bold;
     color: $color-text-primary;
     // The name is the card's largest type, so it needs the tightest line box:
@@ -288,7 +279,7 @@
   &__identity-meta {
     display: block;
     margin-top: $spacing-xs;
-    font-size: $font-size-xs;
+    font-size: $font-size-sm;
     color: $color-text-secondary-on-light;
     line-height: 1.5;
   }

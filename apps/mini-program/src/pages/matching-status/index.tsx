@@ -48,7 +48,6 @@ export default function MatchingStatusPage() {
     effectiveEventDateTime,
     effectiveGroupDetails,
     currentUserId,
-    fillStatusText,
     finishLiveJourney,
     groupAnalysis,
     hasRevealed,
@@ -312,24 +311,20 @@ export default function MatchingStatusPage() {
         <Text className='matching-status__status-title'>
           {isCollapsedRegistration ? '这次没能成行' : getStatusLabel(matchStatus)}
         </Text>
-        {matchStatus === 'pending' ? (
-          <View className='matching-status__dots'>
-            <View className='matching-status__dot matching-status__dot--1' />
-            <View className='matching-status__dot matching-status__dot--2' />
-            <View className='matching-status__dot matching-status__dot--3' />
-          </View>
-        ) : null}
-        <Text className='matching-status__status-hint'>
-          {isCollapsedRegistration
-            ? '报名费已原路退回，去发现页看看下一场吧。'
-            : matchStatus === 'unmatched'
-              ? '本场没能成行，报名费已原路退回，去发现页看看下一场吧。'
-              : matchStatus === 'pending'
-                ? `${countdown.label}，等待更多人加入…`
+        {/* Pending already explains the wait inside the waiting card. Keeping
+            this line here repeats the countdown and pushes the table below the
+            fold; other statuses still need their next-step line. */}
+        {matchStatus !== 'pending' ? (
+          <Text className='matching-status__status-hint'>
+            {isCollapsedRegistration
+              ? '报名费已原路退回。看看下一场。'
+              : matchStatus === 'unmatched'
+                ? '这场没成行，报名费已原路退回。看看下一场。'
                 : venueUnlocked
-                  ? '桌友和活动信息都已逐步解锁，继续查看今晚的安排。'
-                  : '桌友已经锁定，活动详情会在下一页继续逐步揭晓。'}
-        </Text>
+                  ? '桌友和活动信息已解锁。今晚的安排在下面。'
+                  : '桌友已经定了。活动详情在下一页。'}
+          </Text>
+        ) : null}
       </View>
 
       {isCollapsedRegistration ? (
@@ -358,7 +353,7 @@ export default function MatchingStatusPage() {
                 <Text className='matching-status__full-pool-title'>这一桌已经满员</Text>
               </View>
               <Text className='matching-status__full-pool-text'>
-                名额已满，悦仔正在完成最后的成桌确认，排桌结果会第一时间通知你。
+                悦仔做完最后确认就通知你。
               </Text>
             </View>
             <Button
@@ -371,16 +366,6 @@ export default function MatchingStatusPage() {
           </Card>
         ) : null}
 
-        {matchStatus === 'pending' && matchCompassEnabled ? (
-          <MatchCompassShell
-            data={matchCompass}
-            onUpdate={handleUpdateMatchCompass}
-            shouldReduceMotion={shouldReduceMotion}
-            isUpdating={isMatchCompassFetching}
-            viewerArchetype={viewerArchetype}
-          />
-        ) : null}
-
       {matchStatus === 'pending' ? (
         <MatchingStatusPendingSection
           newMemberJoined={newMemberJoined}
@@ -391,9 +376,21 @@ export default function MatchingStatusPage() {
           minGroupSize={minGroupSize}
           seatsNeeded={seatsNeeded}
           waitingSeats={waitingSeats}
-          fillStatusText={fillStatusText}
           refreshCountdown={refreshCountdown}
           shouldReduceMotion={shouldReduceMotion}
+        />
+      ) : null}
+
+      {/* Preference tuning is secondary to the live table state: it sits
+          below the waiting card so the first viewport answers "how full is
+          the table", not "how do I tune my preferences". */}
+      {matchStatus === 'pending' && matchCompassEnabled ? (
+        <MatchCompassShell
+          data={matchCompass}
+          onUpdate={handleUpdateMatchCompass}
+          shouldReduceMotion={shouldReduceMotion}
+          isUpdating={isMatchCompassFetching}
+          viewerArchetype={viewerArchetype}
         />
       ) : null}
 

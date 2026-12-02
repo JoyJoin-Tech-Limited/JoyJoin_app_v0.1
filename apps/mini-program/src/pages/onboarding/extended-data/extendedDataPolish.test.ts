@@ -103,15 +103,16 @@ describe('extended-data gesture feedback invariants', () => {
     expect(TSX_N).toContain('if (reachedLevel != null) { setPoppingCardId(topicId)')
   })
 
-  it('renders the footer thermometer as neutral unlock progress, not heat colours', () => {
-    expect(TSX).toContain("const THERMOMETER_FILL_COLOR = '#8B5CF6'")
-    const footerStart = TSX_N.indexOf('extended-data__footer-thermometer')
-    const footerEnd = TSX_N.indexOf('extended-data__footer-combined-stat', footerStart)
-    expect(footerStart, 'footer thermometer block not found').toBeGreaterThan(-1)
-    expect(footerEnd).toBeGreaterThan(footerStart)
-    const footer = TSX_N.slice(footerStart, footerEnd)
-    expect(footer).toContain('backgroundColor: THERMOMETER_FILL_COLOR')
-    expect(footer).not.toContain('backgroundColor: meta.color')
+  it('keeps the three-layer contract: title, one Xiaoyue bubble, and CTA', () => {
+    expect(TSX_N).not.toContain('THERMOMETER_FILL_COLOR')
+    expect(TSX_N).not.toContain('extended-data__footer-summary')
+    expect(TSX_N).not.toContain('extended-data__footer-thermometer')
+    expect(TSX_N).not.toContain('extended-data__footer-combined-stat')
+
+    expect(TSX_N).toContain('extended-data__title')
+    expect(TSX_N).toContain('extended-data__coach')
+    expect(TSX_N).toContain('点一次感兴趣')
+    expect(TSX_N).toContain('extended-data__footer')
   })
 
   it('kills every new animation under prefers-reduced-motion', () => {
@@ -123,9 +124,6 @@ describe('extended-data gesture feedback invariants', () => {
     )
     expect(reducedMotion).toContain(
       '&__tier-indicator-segment { transition: none; animation: none; }',
-    )
-    expect(reducedMotion).toContain(
-      '&__footer-thermometer-segment { transition: none; animation: none; }',
     )
   })
 })

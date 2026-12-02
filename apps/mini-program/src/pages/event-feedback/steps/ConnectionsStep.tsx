@@ -114,7 +114,6 @@ export default function ConnectionsStep({
           </View>
 
           <View className='event-feedback__card'>
-            <Text className='event-feedback__card-title'>选择想保持联系的人</Text>
             {participantsError ? (
               <View className='event-feedback__participants-error' role='alert' aria-live='polite'>
                 <Text className='event-feedback__participants-error-text'>参与者信息加载失败</Text>

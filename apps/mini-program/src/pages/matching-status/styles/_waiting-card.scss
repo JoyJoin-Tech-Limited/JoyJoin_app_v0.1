@@ -98,28 +98,6 @@
     color: $color-text-primary;
   }
 
-  &__waiting-copy {
-    display: block;
-    font-size: $font-size-sm;
-    line-height: 1.7;
-    color: $color-text-secondary;
-  }
-
-  &__waiting-progress-top {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: $spacing-md;
-    margin-top: $spacing-lg;
-  }
-
-  &__waiting-progress-label,
-  &__waiting-progress-count {
-    font-size: $font-size-sm;
-    font-weight: $font-weight-semibold;
-    color: $color-text-primary;
-  }
-
   &__waiting-scene {
     position: relative;
     margin-top: $spacing-sm;
@@ -390,18 +368,6 @@
     color: $color-text-primary;
   }
 
-  &__waiting-progress-status,
-  &__waiting-hint {
-    display: block;
-    font-size: $font-size-sm;
-    line-height: 1.6;
-    color: $color-text-secondary;
-  }
-
-  &__waiting-progress-status {
-    margin-top: $spacing-sm;
-  }
-
   &__waiting-refresh-copy {
     flex: 1;
     min-width: 0;
@@ -423,10 +389,6 @@
     &::after {
       border: none;
     }
-  }
-
-  &__waiting-hint {
-    margin-top: $spacing-sm;
   }
 
   &__notice-card,

@@ -100,7 +100,7 @@ export default function WrapupStep({
           <View className='event-feedback__card'>
             <Text className='event-feedback__card-title'>参与者印象 · {attendees.length} 位</Text>
             <Text className='event-feedback__card-hint'>
-              聊聊你在意的 TA，每人最多选 {MAX_TAGS_PER_ATTENDEE} 个
+              每人最多选 {MAX_TAGS_PER_ATTENDEE} 个，点标签就好
             </Text>
             {attendees.map((p, index) => {
               const entry = attendeeTraits[p.id] ?? { tags: [], note: '' }
@@ -175,9 +175,7 @@ export default function WrapupStep({
                       <Text className='event-feedback__attendee-tags-hint event-feedback__attendee-tags-hint--full'>
                         已选满，再点已选标签可取消
                       </Text>
-                    ) : (
-                      <Text className='event-feedback__attendee-tags-hint'>点标签，说说 TA 给你的感觉</Text>
-                    )}
+                    ) : null}
                     <Text
                       className={`event-feedback__attendee-tags-count ${tagsFull ? 'event-feedback__attendee-tags-count--full' : ''}`}
                     >

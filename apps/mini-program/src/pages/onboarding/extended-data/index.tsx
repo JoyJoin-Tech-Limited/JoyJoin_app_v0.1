@@ -16,10 +16,8 @@ import {
   type MacroCategory,
 } from '@shared/interests'
 import { getErrorForSurface } from '@shared/copy/errorBaselines'
-import { getOnboardingVoiceLine, type OnboardingVoiceStepId } from '@shared/copy/onboardingVoice'
 import { getContrastSafeArchetypeColor } from '@shared/archetypeColors'
 import { ARCHETYPE_BY_ID, type ArchetypeId } from '@shared/personality/archetypeNames'
-import { CATEGORY_COLORS } from '@shared/ui/categoryColors'
 import { DEFAULT_MASCOT_DISPLAY_NAME } from '@shared/mascotConfig'
 import type { IconTier } from '@shared/iconSystem'
 import { useAuthGuard } from '../../../hooks/useAuthGuard'
@@ -60,12 +58,6 @@ type ExtendedDataDraft = {
   timestamp: number
 }
 
-// Footer thermometer fill — $color-primary as a resolved hex (WeChat resolves
-// inline var() unreliably). The bar is unlock progress (3 neutral ticks), NOT
-// heat: `selectedCount >= level` fills it at 3 plain taps, so heat colours
-// here would claim L3 warmth the user never expressed.
-const THERMOMETER_FILL_COLOR = '#8B5CF6'
-
 // Per-tap coachmark copy keyed by the level the tap just reached.
 // Copy budget: ≤10 chars so the anchored bubble stays clear of card edges.
 const TAP_HINT_COPY: Record<InterestSelectionLevel, string> = {
@@ -89,17 +81,6 @@ const MILESTONE_ART: Record<Milestone, { emoji: string; tier: IconTier }> = {
 
 const CATEGORY_ORDER: MacroCategory[] = ['food', 'play', 'sports', 'culture', 'life', 'growth']
 
-// R3-9 人格在场: each taxonomy category gets its own archetype-voiced hint
-// line in the voice matrix (Tier A per archetype, Tier B fallback).
-const CATEGORY_VOICE_STEP_IDS: Record<MacroCategory, OnboardingVoiceStepId> = {
-  food: 'extended-category-food',
-  play: 'extended-category-play',
-  sports: 'extended-category-sports',
-  culture: 'extended-category-culture',
-  life: 'extended-category-life',
-  growth: 'extended-category-growth',
-}
-
 // WeChat resolves inline var() unreliably, so inline styles carry the resolved
 // hex values. Must stay in sync with --jj-heat-l1..l3 in index.scss and
 // $heat-l1..l3 in components/profile/InterestChipCloud.scss.
@@ -117,17 +98,11 @@ const HEAT_NUM_COLORS = {
   3: '#FFFFFF',
 } as const
 
-// Every description has to hold one line beside the 72rpx emblem. A second
-// line is not a wrap, it is a different card: the header grows from 46px to
-// 64px and the six categories stop sharing a rhythm (measured 2026-12-01).
-const CATEGORY_META: Record<MacroCategory, { dotColor: string; description: string }> = {
-  food: { dotColor: CATEGORY_COLORS.food, description: '火锅、日料、咖啡、小酌——边吃边聊。' },
-  play: { dotColor: CATEGORY_COLORS.play, description: '剧本杀、KTV、小酒馆——越闹越自在。' },
-  sports: { dotColor: CATEGORY_COLORS.sports, description: '徒步、健身、露营——用身体认识朋友。' },
-  culture: { dotColor: CATEGORY_COLORS.culture, description: '看展、电影、演唱会——好内容一起看。' },
-  life: { dotColor: CATEGORY_COLORS.life, description: '摄影、穿搭、CityWalk——把日常过好看。' },
-  growth: { dotColor: CATEGORY_COLORS.growth, description: '阅读、科技、搞事业——聊得来也学得动。' },
-}
+// The tap ladder is this page's only instruction. It replaces the old header
+// subtitle and the six category descriptions, so Xiaoyue carries the one
+// support line and the 48 item labels carry the choices (2026-12-02 B pass).
+const INTEREST_LADDER_COPY =
+  '点一次感兴趣，再点喜欢，第三次是热衷。最高那档，就是你最想聊的。'
 
 const INTEREST_LEVEL_META: Array<{
   level: InterestSelectionLevel
@@ -230,7 +205,6 @@ interface InterestCardProps {
   showDemo: boolean
   demoExiting: boolean
   isFirstRow: boolean
-  showMetaHint: boolean
   onToggle: (topicId: string) => void
 }
 
@@ -245,7 +219,6 @@ const InterestCard = memo(function InterestCard({
   showDemo,
   demoExiting,
   isFirstRow,
-  showMetaHint,
   onToggle,
 }: InterestCardProps) {
   const levelMeta = getInterestLevelMeta(level)
@@ -314,9 +287,9 @@ const InterestCard = memo(function InterestCard({
         <Text className='extended-data__interest-label'>{item.label}</Text>
         {level ? <InterestTierIndicator level={level} /> : null}
       </View>
-      <Text className='extended-data__interest-meta'>
-        {levelMeta?.shortLabel || (showMetaHint ? '点1次加入，连点升温' : '')}
-      </Text>
+      {levelMeta?.shortLabel ? (
+        <Text className='extended-data__interest-meta'>{levelMeta.shortLabel}</Text>
+      ) : null}
     </View>
   )
 })
@@ -559,23 +532,22 @@ export default function ExtendedDataPage() {
 
   const coachCopy = useMemo(() => {
     if (selectedCount === 0) {
-      // Bet 1 人格在场: Xiaoyue narrates as the user's archetype (Tier A
-      // voice matrix); Tier B step line is the unknown-archetype fallback.
-      return getOnboardingVoiceLine('extended-interests', userArchetype)
+      // One support line: the tap ladder lives here, not in a header subtitle.
+      return INTEREST_LADDER_COPY
     }
 
     if (!canSubmit) {
       return archetypeName
-        ? `已经有 ${selectedCount} 个同好信号了。再选 ${MIN_INTERESTS - selectedCount} 个，${archetypeName}的画像就能生成。`
-        : `已经有 ${selectedCount} 个同好信号了。再选 ${MIN_INTERESTS - selectedCount} 个，画像就能生成。`
+        ? `已选 ${selectedCount} 个。再选 ${MIN_INTERESTS - selectedCount} 个，就能生成${archetypeName}画像。`
+        : `已选 ${selectedCount} 个。再选 ${MIN_INTERESTS - selectedCount} 个，就能生成画像。`
     }
 
     if (topPriorityCount > 0) {
-      return '标为热衷的话题会优先帮你找到同好。继续升温，或者直接生成入场卡预览。'
+      return '标为热衷的，排桌时会优先看。'
     }
 
-    return '画像已解锁！把最期待的兴趣升到热衷，帮你排得更对味。'
-  }, [archetypeName, canSubmit, selectedCount, topPriorityCount, userArchetype])
+    return '画像好了。最想聊的标热衷，排桌优先看。'
+  }, [archetypeName, canSubmit, selectedCount, topPriorityCount])
 
   const ctaLabel = useMemo(() => {
     if (isSubmitting) {
@@ -832,7 +804,7 @@ export default function ExtendedDataPage() {
       <OnboardingLoadingShell
         stepLabel='装盒中'
         title={`${DEFAULT_MASCOT_DISPLAY_NAME}在点亮你的兴趣热度`}
-        subtitle='把这一步准备好后，资料预览就会更有你的味道。'
+        subtitle='填完这步，就能预览入场卡。'
         continuity
         exiting={shellFading}
       />
@@ -852,9 +824,6 @@ export default function ExtendedDataPage() {
           className='extended-data__spine'
         />
         <Text className='extended-data__title'>把兴趣热度标出来</Text>
-        <Text className='extended-data__subtitle'>
-          点一次感兴趣 · 点两次喜欢 · 点三次热衷
-        </Text>
       </View>
 
       <View className='extended-data__coach extended-data__stage extended-data__stage--2'>
@@ -867,7 +836,6 @@ export default function ExtendedDataPage() {
           avatarSize={ONBOARDING_MASCOT_SIZE}
         />
       </View>
-
 
       <ScrollView className='extended-data__scroll' scrollY enhanced showScrollbar={false}>
         <View className='extended-data__content'>
@@ -892,9 +860,9 @@ export default function ExtendedDataPage() {
                         .join(' ')}
                     />
                     <View className='extended-data__category-title-group'>
-                      {/* The count sits on the title line, not the header line:
-                          in the header it stole ~60px from the description and
-                          pushed every selected category to a second line. */}
+                      {/* The count sits on the title line. The category
+                          description was removed in the 2026-12-02 B pass;
+                          the item labels below carry the choices. */}
                       <View className='extended-data__category-title-row'>
                         <Text className='extended-data__category-title'>
                           {MACRO_CATEGORY_LABELS[category]}
@@ -905,9 +873,6 @@ export default function ExtendedDataPage() {
                           </Text>
                         ) : null}
                       </View>
-                      <Text className='extended-data__category-description'>
-                        {CATEGORY_META[category]?.description}
-                      </Text>
                     </View>
                   </View>
 
@@ -919,8 +884,6 @@ export default function ExtendedDataPage() {
                       // while nothing is selected (covers checkpoint restores
                       // that pre-populate selections) — and stays mounted for
                       // its 200ms exit fade after the first real tap.
-                      // Meta instructional copy shows only on the first 4
-                      // cards of the grid; repeating it on all 48 was noise.
                       return (
                         <InterestCard
                           key={item.id}
@@ -935,7 +898,6 @@ export default function ExtendedDataPage() {
                           }
                           demoExiting={tapDemoFading}
                           isFirstRow={itemIndex < 2}
-                          showMetaHint={category === CATEGORY_ORDER[0] && itemIndex < 4}
                           onToggle={toggleInterestLevel}
                         />
                       )
@@ -979,34 +941,6 @@ export default function ExtendedDataPage() {
       ) : null}
 
       <View className='extended-data__footer'>
-        {/* Compact summary row: heat thermometer + counts. The detailed
-            stats (热度总值, top-category story) live on the profile-review
-            entry card; the CTA below carries the remaining-count coaching. */}
-        <View className='extended-data__footer-summary'>
-          <View className='extended-data__footer-thermometer' aria-label='解锁进度'>
-            {INTEREST_LEVEL_META.map((meta) => {
-              // Unlock progress (1/2/3 selections), not heat — filled segments
-              // are neutral brand purple so the bar never claims L3 warmth
-              // the user hasn't expressed.
-              const filled = selectedCount >= meta.level
-              return (
-                <View
-                  key={meta.level}
-                  className={[
-                    'extended-data__footer-thermometer-segment',
-                    filled ? 'extended-data__footer-thermometer-segment--filled' : '',
-                  ].join(' ')}
-                  style={filled ? { backgroundColor: THERMOMETER_FILL_COLOR } : undefined}
-                />
-              )
-            })}
-          </View>
-
-          <Text className='extended-data__footer-combined-stat'>
-            已选 {selectedCount} 项 · 热衷 {topPriorityCount} 项
-          </Text>
-        </View>
-
         {error ? (
           <XiaoyueInlineError className='extended-data__error' message={error} />
         ) : null}

@@ -161,6 +161,17 @@ describe('event-feedback merged 3-screen flow (2026-08-15)', () => {
     expect(wrapupTsx).toContain('提交反馈')
   })
 
+  it('does not restate the step question inside the card (B 信息减法 2026-12-02)', () => {
+    // The connections header already asks 想继续了解谁？; the card title
+    // repeated it. The wrap-up card hint carries the only instruction and
+    // the per-person caption is just the count (full-state warning stays).
+    expect(connectionsTsx).not.toContain('选择想保持联系的人')
+    expect(wrapupTsx).toContain('每人最多选 {MAX_TAGS_PER_ATTENDEE} 个，点标签就好')
+    expect(wrapupTsx).not.toContain('聊聊你在意的 TA')
+    expect(wrapupTsx).not.toContain('点标签，说说 TA 给你的感觉')
+    expect(wrapupTsx).toContain('已选满，再点已选标签可取消')
+  })
+
   it('always sends the balanced payload — the server tiers XP off content', () => {
     expect(tsx).toContain('balanced: {')
     // No client-side path gate remains (the old `step !== invite` fork).

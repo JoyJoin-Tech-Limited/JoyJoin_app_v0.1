@@ -105,7 +105,7 @@ export function useKeepsakeCard({
       const message = error instanceof Error ? error.message : String(error)
       logError('[KeepsakeCard] Save flow failed', { message })
       if (!pageHiddenRef.current) {
-        void Taro.showToast({ title: '卡片生成遇到小状况，再试试~', icon: 'none', duration: 2500 })
+        void Taro.showToast({ title: '卡片没生成，再试一次。', icon: 'none', duration: 2500 })
       }
     } finally {
       isGeneratingRef.current = false

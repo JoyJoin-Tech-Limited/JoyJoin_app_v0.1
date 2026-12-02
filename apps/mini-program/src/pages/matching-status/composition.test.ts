@@ -6,6 +6,7 @@ const pageSource = readFileSync(new URL('./index.tsx', import.meta.url), 'utf8')
 const sectionsSource = readFileSync(new URL('./MatchingStatusSections.tsx', import.meta.url), 'utf8')
 const controllerSource = readFileSync(new URL('./useMatchingStatusController.ts', import.meta.url), 'utf8')
 const revealCardSource = readFileSync(new URL('./UnifiedRevealCard.tsx', import.meta.url), 'utf8')
+const heroStylesSource = readFileSync(new URL('./styles/_hero.scss', import.meta.url), 'utf8')
 
 describe('matching-status page composition', () => {
   it('delegates the largest waiting and reveal branches to local sections', () => {
@@ -59,6 +60,18 @@ describe('matching-status page composition', () => {
     expect(controllerSource).toContain('getMatchingStatusScreenState(')
     expect(controllerSource).toContain('resolveMatchingStatusAuthBootstrap(')
     expect(controllerSource).not.toContain('MATCH_PROGRESS_UPDATE')
+  })
+
+  it('puts the waiting table before preference tuning and trims the waiting hero', () => {
+    const pendingIndex = pageSource.indexOf('<MatchingStatusPendingSection')
+    const compassIndex = pageSource.indexOf('<MatchCompassShell')
+    expect(pendingIndex).toBeGreaterThanOrEqual(0)
+    expect(compassIndex).toBeGreaterThan(pendingIndex)
+
+    // Pending already explains the wait inside the waiting card; the header
+    // dots and countdown hint repeated it above the fold.
+    expect(pageSource).not.toContain("className='matching-status__dots'")
+    expect(heroStylesSource).toMatch(/&--waiting \{[\s\S]*?height:\s*240rpx/)
   })
 
   it('renders deterministic shared highlights above the LLM prose, hidden when empty', () => {

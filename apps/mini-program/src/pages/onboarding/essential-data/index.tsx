@@ -942,7 +942,6 @@ export default function EssentialDataPage() {
           {currentStep === 1 && (
             <Card className={`essential-data__card essential-data__stage essential-data__stage--2${stepMotionClass}`}>
               <View className='essential-data__field'>
-                <Text className='essential-data__label'>这次更想收获什么</Text>
                 {intentGrid}
                 <Text className='essential-data__hint'>可以多选；都感兴趣就选随缘。</Text>
               </View>
@@ -1042,7 +1041,6 @@ export default function EssentialDataPage() {
                     )
                   })}
                 </View>
-                <Text className='essential-data__hint'>相同人生阶段的人更容易聊到一起</Text>
               </View>
             </Card>
           )}

@@ -53,7 +53,6 @@ interface MatchingStatusPendingSectionProps {
   minGroupSize: number
   seatsNeeded: number
   waitingSeats: WaitingSeatViewModel[]
-  fillStatusText: string
   refreshCountdown: number
   shouldReduceMotion: boolean
 }
@@ -67,7 +66,6 @@ export function MatchingStatusPendingSection({
   minGroupSize,
   seatsNeeded,
   waitingSeats,
-  fillStatusText,
   refreshCountdown,
   shouldReduceMotion,
 }: MatchingStatusPendingSectionProps) {
@@ -87,14 +85,6 @@ export function MatchingStatusPendingSection({
             <Text className='matching-status__waiting-badge'>{waitingCopy.badge}</Text>
           ) : null}
           <Text className='matching-status__waiting-title'>{waitingCopy.headline}</Text>
-          <Text className='matching-status__waiting-copy'>{waitingCopy.subtext}</Text>
-        </View>
-
-        <View className='matching-status__waiting-progress-top'>
-          <Text className='matching-status__waiting-progress-label'>成桌进度</Text>
-          <Text className='matching-status__waiting-progress-count'>
-            {currentFill}/{maxGroupSize} 人
-          </Text>
         </View>
 
         <View className='matching-status__waiting-scene'>
@@ -148,13 +138,9 @@ export function MatchingStatusPendingSection({
           ) : null}
         </View>
 
-        <Text className='matching-status__waiting-progress-status'>{fillStatusText}</Text>
-
         <Text className='matching-status__waiting-refresh-copy'>
-          自动刷新中，约 {refreshCountdown}s 后同步最新进度
+          约 {refreshCountdown}s 后自动刷新
         </Text>
-
-        <Text className='matching-status__waiting-hint'>{waitingCopy.nextStepHint}</Text>
       </Card>
     </>
   )

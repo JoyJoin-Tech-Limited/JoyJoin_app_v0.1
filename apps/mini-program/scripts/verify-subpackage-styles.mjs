@@ -392,10 +392,12 @@ const REQUIREMENTS = [
     page: 'pages/onboarding/extended-data/index.wxss',
     selectors: [
       'xiaoyue-inline-error{',
-      // Heat legend numeral token (2026-09-07): the numbered 点N次 dots must
-      // reach this onboarding subpackage page WXSS, or the legend renders as
-      // bare colored dots on device.
-      'extended-data__heat-guide-dot-num{',
+      // Heat ladder moved into the Xiaoyue bubble (2026-12-02), retiring the
+      // numbered heat-guide dots. Keep the gate anchored to live structural
+      // selectors that would blank the page if the subpackage split dropped
+      // them: the category heading group and the footer unlock thermometer.
+      'extended-data__category-title-group{',
+      'extended-data__footer-thermometer{',
     ],
   },
   {

@@ -89,8 +89,6 @@ export interface PoolFillStats {
 export interface WaitingStateCopy {
   badge: string | null
   headline: string
-  subtext: string
-  nextStepHint: string
 }
 
 export interface ViewerPairSpotlight {
@@ -412,8 +410,6 @@ export function getWaitingStateCopy(stats?: PoolFillStats | null): WaitingStateC
     return {
       badge: '即将揭晓',
       headline: '这一桌已经齐了',
-      subtext: `${DEFAULT_MASCOT_DISPLAY_NAME}正在完成最后的成桌确认。`,
-      nextStepHint: '聚齐 → 成桌 → 揭晓',
     }
   }
 
@@ -421,16 +417,12 @@ export function getWaitingStateCopy(stats?: PoolFillStats | null): WaitingStateC
     return {
       badge: '开始成桌',
       headline: '已经到成桌门槛了',
-      subtext: `已有 ${currentFill} 位候选就位，${DEFAULT_MASCOT_DISPLAY_NAME}正在优先给这桌找最对味的一组。`,
-      nextStepHint: '系统会先从这桌开始完成配对',
     }
   }
 
   return {
     badge: null,
     headline: `再来 ${seatsNeeded} 位，这一桌就开了`,
-    subtext: '有缘人正在路上，先把这桌的人味慢慢攒起来。',
-    nextStepHint: '入座 → 聚齐 → 揭晓',
   }
 }
 

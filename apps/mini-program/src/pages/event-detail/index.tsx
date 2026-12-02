@@ -199,7 +199,10 @@ export default function EventDetailPage() {
             </View>
             <Text>时间</Text>
           </View>
-          <Text className='event-detail__info-value'>{formatEventFactDateTime(event.dateTime)}</Text>
+          <View className='event-detail__info-value-group'>
+            <Text className='event-detail__info-value'>{formatEventFactDateTime(event.dateTime)}</Text>
+            <Text className='event-detail__info-note'>建议提前 15 分钟到</Text>
+          </View>
         </View>
         <View className='event-detail__info-row'>
           <View className='event-detail__info-label'>
@@ -260,15 +263,6 @@ export default function EventDetailPage() {
 
       {event.description ? (
         <View className='event-detail__card'>
-          <View className='event-detail__tip'>
-            <Image
-              className='event-detail__tip-mascot'
-              src={cdnAsset('/assets/personality/xiaoyue/xiaoyue-event-detail-tip.webp')}
-              mode='aspectFit'
-              lazyLoad
-            />
-            <Text className='event-detail__tip-text'>活动现场氛围超棒，记得提前15分钟到哦～</Text>
-          </View>
           <Text className='event-detail__description-title'>活动介绍</Text>
           <Text className='event-detail__description'>{event.description}</Text>
         </View>
@@ -277,7 +271,7 @@ export default function EventDetailPage() {
       <View className='event-detail__card event-detail__support-card'>
         <View className='event-detail__support-copy'>
           <Text className='event-detail__support-title'>需要帮忙？</Text>
-          <Text className='event-detail__support-subtitle'>活动安排、签到或现场问题，点这里直接和悦聚客服聊</Text>
+          <Text className='event-detail__support-subtitle'>活动安排、签到、现场问题都能问</Text>
         </View>
         {/* Native WeChat customer-service session (open-type="contact") —
             no QR asset to maintain, user never leaves the mini program.

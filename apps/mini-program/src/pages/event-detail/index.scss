@@ -69,17 +69,6 @@
     border-radius: $card-radius-sm;
     overflow: hidden;
 
-    &::after {
-      content: '';
-      position: absolute;
-      bottom: 0;
-      left: 0;
-      right: 0;
-      height: 120rpx;
-      background: linear-gradient(180deg, transparent 0%, rgba(0, 0, 0, 0.3) 100%);
-      pointer-events: none;
-    }
-
     &--animated {
       animation: card-slide-in 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
     }
@@ -135,7 +124,10 @@
     display: flex;
     align-items: center;
     gap: $spacing-md;
-    background: linear-gradient(135deg, rgba($color-primary, 0.08) 0%, rgba($color-surface, 0.96) 56%, rgba($color-secondary, 0.12) 100%);
+    // Quiet secondary surface: the bottom action bar is the only filled CTA
+    // on this screen, so support stays a flat tint instead of a second
+    // gradient card competing for the same attention.
+    background: rgba($color-primary, 0.04);
     border: 1rpx solid rgba($color-primary, 0.12);
 
     &:active {
@@ -171,8 +163,11 @@
     padding: 0 $spacing-md;
     border-radius: 999rpx;
     border: 0;
-    background: $color-primary;
-    color: $color-surface;
+    // Tonal secondary, not a second primary: the real join CTA lives in the
+    // fixed bottom bar. Inset ring keeps the 72rpx row box intact.
+    background: rgba($color-primary, 0.08);
+    box-shadow: inset 0 0 0 2rpx rgba($color-primary, 0.18);
+    color: $color-primary-dark;
     font-size: $font-size-sm;
     font-weight: $font-weight-semibold;
     line-height: 72rpx;
@@ -188,11 +183,6 @@
     justify-content: space-between;
     align-items: center;
     padding: $spacing-sm 0;
-    border-bottom: 1rpx solid $color-divider;
-
-    &:last-child {
-      border-bottom: none;
-    }
   }
 
   &__info-label {
@@ -213,33 +203,25 @@
     background: rgba($color-primary, 0.08);
   }
 
+  &__info-value-group {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    min-width: 0;
+    text-align: right;
+  }
+
   &__info-value {
     font-size: $font-size-base;
     color: $color-text-primary;
     font-weight: $font-weight-medium;
   }
 
-  &__tip {
-    display: flex;
-    align-items: center;
-    gap: $spacing-sm;
-    padding: $spacing-md $spacing-lg;
-    background: rgba($color-primary, 0.04);
-    border-radius: 24rpx;
-    margin-bottom: $spacing-md;
-  }
-
-  &__tip-mascot {
-    width: 80rpx;
-    height: 80rpx;
-    flex-shrink: 0;
-  }
-
-  &__tip-text {
-    font-size: $font-size-sm;
-    color: $color-text-secondary;
-    line-height: $line-height-normal;
-    flex: 1;
+  &__info-note {
+    margin-top: 4rpx;
+    font-size: $font-size-xs;
+    color: $color-text-tertiary;
+    font-weight: $font-weight-normal;
   }
 
   &__description-title {

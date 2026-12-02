@@ -197,3 +197,26 @@ describe('event-detail trust layer insertion order (2026-10-21 lock)', () => {
     expect(tsx).not.toContain('lastTierVibe')
   })
 })
+
+// 2026-12-02 B 信息减法: the description card opened with a mascot tip whose
+// first half was unverifiable mood copy and whose useful half was a generic
+// arrival reminder. Move the reminder into the time row, delete the tip block,
+// and keep the support card to one scope line instead of a mini pitch.
+describe('event-detail information subtraction (2026-12-02)', () => {
+  it('keeps the arrival advice as a quiet note under the time value', () => {
+    expect(tsx).toContain('event-detail__info-note')
+    expect(tsx).toContain('建议提前 15 分钟到')
+    expect(scss).toContain('&__info-note')
+  })
+
+  it('drops the mascot tip and its unverifiable mood claim', () => {
+    expect(tsx).not.toContain('氛围超棒')
+    expect(tsx).not.toContain('event-detail__tip')
+    expect(scss).not.toContain('&__tip')
+  })
+
+  it('keeps the support card to one scope line', () => {
+    expect(tsx).toContain('活动安排、签到、现场问题都能问')
+    expect(tsx).not.toContain('点这里直接和悦聚客服聊')
+  })
+})
