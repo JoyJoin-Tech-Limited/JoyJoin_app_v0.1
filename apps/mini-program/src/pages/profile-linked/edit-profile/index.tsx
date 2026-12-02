@@ -18,6 +18,8 @@ import {
 } from '@shared/constants'
 import {
   getActiveInterests,
+  isCustomInterestTopicId,
+  isMacroCategory,
   MACRO_CATEGORY_LABELS,
   type MacroCategory,
 } from '@shared/interests'
@@ -149,6 +151,9 @@ export default function EditProfilePage() {
   // Interests
   const [selectedInterests, setSelectedInterests] = useState<string[]>([])
   const [interestLevels, setInterestLevels] = useState<Record<string, InterestSelectionLevel>>({})
+  const [customInterestMeta, setCustomInterestMeta] = useState<
+    Record<string, { label: string; categoryId: MacroCategory }>
+  >({})
 
   // UI state
   const [isSaving, setIsSaving] = useState(false)
@@ -259,8 +264,17 @@ export default function EditProfilePage() {
         },
         {},
       )
+      const customMeta: Record<string, { label: string; categoryId: MacroCategory }> = {}
+      for (const selection of interestProfile.selections) {
+        const topicId = selection?.topicId
+        if (typeof topicId !== 'string' || !isCustomInterestTopicId(topicId)) continue
+        const categoryId = selection?.categoryId
+        if (typeof selection?.label !== 'string' || !isMacroCategory(categoryId)) continue
+        customMeta[topicId] = { label: selection.label, categoryId }
+      }
       setSelectedInterests(Object.keys(levels))
       setInterestLevels(levels)
+      setCustomInterestMeta(customMeta)
       return interestProfile
     },
     enabled: !authLoading && !!user?.hasCompletedInterestsCarousel,
@@ -456,10 +470,17 @@ export default function EditProfilePage() {
 
       if (selectedInterests.length > 0) {
         await submitInterests(apiRequest, {
-          interests: selectedInterests.map((topicId) => ({
-            topicId,
-            level: interestLevels[topicId] ?? 1,
-          })),
+          interests: selectedInterests.map((topicId) => {
+            const custom = customInterestMeta[topicId]
+            return custom
+              ? {
+                  topicId,
+                  level: interestLevels[topicId] ?? 1,
+                  customLabel: custom.label,
+                  customCategoryId: custom.categoryId,
+                }
+              : { topicId, level: interestLevels[topicId] ?? 1 }
+          }),
         })
       }
 
@@ -515,6 +536,7 @@ export default function EditProfilePage() {
     intent,
     selectedInterests,
     interestLevels,
+    customInterestMeta,
     invalidateAuth,
     bio,
     avatarUrl,
@@ -960,6 +982,34 @@ export default function EditProfilePage() {
                 </View>
               ),
             )}
+
+            {selectedInterests.some((id) => isCustomInterestTopicId(id)) ? (
+              <View className='edit-profile__interest-group'>
+                <Text className='edit-profile__interest-category'>自定义</Text>
+                <View className='edit-profile__interest-tags'>
+                  {selectedInterests
+                    .filter((id) => isCustomInterestTopicId(id))
+                    .map((topicId) => {
+                      const custom = customInterestMeta[topicId]
+                      const level = interestLevels[topicId]
+                      const meta = getInterestLevelMeta(level)
+                      return (
+                        <Chip
+                          key={topicId}
+                          label={custom?.label ?? topicId}
+                          meta={meta?.shortLabel}
+                          selected
+                          level={level}
+                          heat
+                          disabled={isLoadingInterests}
+                          onClick={() => toggleInterest(topicId)}
+                        />
+                      )
+                    })}
+                </View>
+                <Text className='edit-profile__interest-hint'>点按升温，点满三次即可移除</Text>
+              </View>
+            ) : null}
           </View>
         </View>
 

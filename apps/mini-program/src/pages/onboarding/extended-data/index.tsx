@@ -1,4 +1,4 @@
-import { View, Text, ScrollView } from '@tarojs/components'
+import { View, Text, ScrollView, Input } from '@tarojs/components'
 import Taro from '@tarojs/taro'
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
@@ -12,6 +12,14 @@ import {
   INTEREST_TAXONOMY,
   INTEREST_LEVEL_LABELS,
   MACRO_CATEGORY_LABELS,
+  buildCustomInterestSlug,
+  buildCustomInterestTopicId,
+  findInterestByLabel,
+  isCustomInterestTopicId,
+  isMacroCategory,
+  isValidCustomInterestLabel,
+  normalizeInterestLabel,
+  parseCustomInterestTopicId,
   type InterestDefinition,
   type MacroCategory,
 } from '@shared/interests'
@@ -53,8 +61,15 @@ const MIN_INTERESTS = 3
 // preference data, not the server checkpoint; it never leaves the device.
 const EXTENDED_DATA_DRAFT_KEY = 'joyjoin_extended_data_draft'
 const EXTENDED_DATA_DRAFT_TTL_MS = 7 * 24 * 60 * 60 * 1000
+type CustomInterestDraft = {
+  label: string
+  categoryId: MacroCategory
+}
 type ExtendedDataDraft = {
   levelsById: Record<string, InterestSelectionLevel>
+  /** Additive Wave C fields; absent on drafts written before 2026-12-02. */
+  customLabelsById?: Record<string, string>
+  customCategoriesById?: Partial<Record<string, MacroCategory>>
   timestamp: number
 }
 
@@ -143,10 +158,11 @@ const TOPIC_CATEGORY_MAP = new Map<string, MacroCategory>(
 // (coverage size = number of keys), so the two can never drift.
 function countSelectionsByCategory(
   levels: Record<string, InterestSelectionLevel>,
+  customById: Record<string, CustomInterestDraft> = {},
 ): Partial<Record<MacroCategory, number>> {
   const counts: Partial<Record<MacroCategory, number>> = {}
   for (const topicId of Object.keys(levels)) {
-    const category = TOPIC_CATEGORY_MAP.get(topicId)
+    const category = TOPIC_CATEGORY_MAP.get(topicId) ?? customById[topicId]?.categoryId
     if (category) {
       counts[category] = (counts[category] ?? 0) + 1
     }
@@ -206,6 +222,7 @@ interface InterestCardProps {
   demoExiting: boolean
   isFirstRow: boolean
   onToggle: (topicId: string) => void
+  isCustom?: boolean
 }
 
 // Memoized so a tap re-renders only the affected card instead of all 48 —
@@ -220,6 +237,7 @@ const InterestCard = memo(function InterestCard({
   demoExiting,
   isFirstRow,
   onToggle,
+  isCustom,
 }: InterestCardProps) {
   const levelMeta = getInterestLevelMeta(level)
   return (
@@ -235,6 +253,7 @@ const InterestCard = memo(function InterestCard({
         // the label above the fading overlay. The pop beats the demo dip via
         // stylesheet order — popping rules are declared AFTER --demo.
         showDemo ? 'extended-data__interest-card--demo' : '',
+        isCustom ? 'extended-data__interest-card--custom' : '',
       ]
         .filter(Boolean)
         .join(' ')}
@@ -287,6 +306,7 @@ const InterestCard = memo(function InterestCard({
         <Text className='extended-data__interest-label'>{item.label}</Text>
         {level ? <InterestTierIndicator level={level} /> : null}
       </View>
+      {isCustom ? <Text className='extended-data__interest-custom-tag'>自定义</Text> : null}
       {levelMeta?.shortLabel ? (
         <Text className='extended-data__interest-meta'>{levelMeta.shortLabel}</Text>
       ) : null}
@@ -297,6 +317,10 @@ const InterestCard = memo(function InterestCard({
 export default function ExtendedDataPage() {
   const { shouldReduceMotion } = useMiniRevealMotion()
   const [levelsById, setLevelsById] = useState<Record<string, InterestSelectionLevel>>({})
+  const [customById, setCustomById] = useState<Record<string, CustomInterestDraft>>({})
+  const [customComposerCategory, setCustomComposerCategory] = useState<MacroCategory | null>(null)
+  const [customInput, setCustomInput] = useState('')
+  const [customInputError, setCustomInputError] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [isPageExiting, setIsPageExiting] = useState(false)
   const [error, setError] = useState('')
@@ -324,16 +348,29 @@ export default function ExtendedDataPage() {
         }
         const validIds = new Set(INTEREST_TAXONOMY.map((item) => item.id))
         const restored: Record<string, InterestSelectionLevel> = {}
+        const restoredCustom: Record<string, CustomInterestDraft> = {}
         for (const [topicId, level] of Object.entries(draft.levelsById)) {
-          if (!validIds.has(topicId)) continue
           const numericLevel = Number(level)
-          if (numericLevel === 1 || numericLevel === 2 || numericLevel === 3) {
+          if (numericLevel !== 1 && numericLevel !== 2 && numericLevel !== 3) continue
+          if (validIds.has(topicId)) {
             restored[topicId] = numericLevel as InterestSelectionLevel
+            continue
           }
+          if (!isCustomInterestTopicId(topicId)) continue
+          const label = normalizeInterestLabel(draft.customLabelsById?.[topicId] ?? '')
+          const categoryId = draft.customCategoriesById?.[topicId]
+          if (!isValidCustomInterestLabel(label) || !isMacroCategory(categoryId)) continue
+          if (buildCustomInterestTopicId(label) !== topicId) continue
+          restored[topicId] = numericLevel as InterestSelectionLevel
+          restoredCustom[topicId] = { label, categoryId }
         }
         if (Object.keys(restored).length === 0) return
         setLevelsById((current) => (Object.keys(current).length > 0 ? current : restored))
-        logInfo('[ExtendedData] Restored local interest draft', { count: Object.keys(restored).length })
+        setCustomById((current) => (Object.keys(current).length > 0 ? current : restoredCustom))
+        logInfo('[ExtendedData] Restored local interest draft', {
+          count: Object.keys(restored).length,
+          customCount: Object.keys(restoredCustom).length,
+        })
       } catch {
         // A missing or unreadable draft is the normal first-visit path.
       } finally {
@@ -354,13 +391,26 @@ export default function ExtendedDataPage() {
         void Taro.removeStorage({ key: EXTENDED_DATA_DRAFT_KEY }).catch(() => {})
         return
       }
+      const customLabelsById: Record<string, string> = {}
+      const customCategoriesById: Partial<Record<string, MacroCategory>> = {}
+      for (const [topicId, custom] of Object.entries(customById)) {
+        if (!levelsById[topicId]) continue
+        customLabelsById[topicId] = custom.label
+        customCategoriesById[topicId] = custom.categoryId
+      }
       void Taro.setStorage({
         key: EXTENDED_DATA_DRAFT_KEY,
-        data: { levelsById, timestamp: Date.now() } as ExtendedDataDraft,
+        data: {
+          levelsById,
+          ...(Object.keys(customLabelsById).length > 0
+            ? { customLabelsById, customCategoriesById }
+            : {}),
+          timestamp: Date.now(),
+        } as ExtendedDataDraft,
       }).catch(() => {})
     }, 400)
     return () => clearTimeout(timer)
-  }, [levelsById, isSubmitting, isPageExiting])
+  }, [customById, levelsById, isSubmitting, isPageExiting])
 
   const [tapHint, setTapHint] = useState<{ topicId: string; level: InterestSelectionLevel; message: string } | null>(null)
   // Set on the first real tap anywhere — permanently ends the ghost-tap demo
@@ -476,11 +526,18 @@ export default function ExtendedDataPage() {
 
   const selectionDrafts = useMemo<InterestSelectionDraft[]>(
     () =>
-      Object.entries(levelsById).map(([topicId, level]) => ({
-        topicId,
-        level,
-      })),
-    [levelsById],
+      Object.entries(levelsById).map(([topicId, level]) => {
+        const custom = customById[topicId]
+        return custom
+          ? {
+              topicId,
+              level,
+              customLabel: custom.label,
+              customCategoryId: custom.categoryId,
+            }
+          : { topicId, level }
+      }),
+    [customById, levelsById],
   )
 
   const selectionPreview = useMemo(
@@ -501,7 +558,7 @@ export default function ExtendedDataPage() {
     prevTopPriorityCountRef.current = topPriorityCount
 
     const selectedCategories = new Set(
-      selectionPreview.selections.map((s) => TOPIC_CATEGORY_MAP.get(s.topicId)).filter(Boolean),
+      selectionPreview.selections.map((s) => s.categoryId).filter(Boolean),
     )
     const prevCategories = prevCategoryCoverageRef.current
     prevCategoryCoverageRef.current = selectedCategories as Set<string>
@@ -573,8 +630,8 @@ export default function ExtendedDataPage() {
 
   // Per-category selected counts in one pass (was 6 × items.filter per render).
   const selectedCountByCategory = useMemo(
-    () => countSelectionsByCategory(levelsById),
-    [levelsById],
+    () => countSelectionsByCategory(levelsById, customById),
+    [customById, levelsById],
   )
 
   const toggleInterestLevel = useCallback(
@@ -608,6 +665,13 @@ export default function ExtendedDataPage() {
 
       levelsRef.current = nextLevels
       setLevelsById(nextLevels)
+      if (!nextLevels[topicId] && customById[topicId]) {
+        setCustomById((current) => {
+          const next = { ...current }
+          delete next[topicId]
+          return next
+        })
+      }
 
       const reachedLevel = nextLevels[topicId]
 
@@ -622,8 +686,8 @@ export default function ExtendedDataPage() {
         (reachedLevel === 3 && topPriorityCount === 0)
       if (!milestoneFiresOnThisTap) {
         milestoneFiresOnThisTap =
-          Object.keys(countSelectionsByCategory(nextLevels)).length === CATEGORY_ORDER.length &&
-          Object.keys(countSelectionsByCategory(prevLevels)).length < CATEGORY_ORDER.length
+          Object.keys(countSelectionsByCategory(nextLevels, customById)).length === CATEGORY_ORDER.length &&
+          Object.keys(countSelectionsByCategory(prevLevels, customById)).length < CATEGORY_ORDER.length
       }
 
       // Gesture grammar: heating up escalates the haptic (L1/L2 light → L3
@@ -684,7 +748,56 @@ export default function ExtendedDataPage() {
         setTapHint(null)
       }
     },
-    [topPriorityCount],
+    [customById, topPriorityCount],
+  )
+
+  const openCustomComposer = useCallback((category: MacroCategory) => {
+    setCustomComposerCategory((current) => (current === category ? null : category))
+    setCustomInput('')
+    setCustomInputError('')
+  }, [])
+
+  const commitCustomInterest = useCallback(
+    (category: MacroCategory) => {
+      const label = normalizeInterestLabel(customInput)
+      if (!isValidCustomInterestLabel(label)) {
+        setCustomInputError('写 1–8 个字，方便别人一眼看懂')
+        return
+      }
+      const taxonomyMatch = findInterestByLabel(label)
+      if (taxonomyMatch) {
+        setCustomInputError('这个已经有了，直接点上面的卡片')
+        return
+      }
+      const slug = buildCustomInterestSlug(label)
+      const topicId = slug ? buildCustomInterestTopicId(label) : null
+      if (!slug || !topicId) {
+        setCustomInputError('这个写法暂时不支持，换一个试试')
+        return
+      }
+      const customInCategory = Object.entries(customById).filter(
+        ([id, custom]) => custom.categoryId === category && levelsById[id],
+      )
+      if (customInCategory.length >= 3) {
+        setCustomInputError('每个分类最多加 3 个自定义兴趣')
+        return
+      }
+      if (customById[topicId] || levelsById[topicId]) {
+        setCustomInputError('这个已经加过了')
+        return
+      }
+      setCustomById((current) => ({
+        ...current,
+        [topicId]: { label, categoryId: category },
+      }))
+      setLevelsById((current) => ({ ...current, [topicId]: 1 }))
+      levelsRef.current = { ...levelsRef.current, [topicId]: 1 }
+      setCustomInput('')
+      setCustomInputError('')
+      setCustomComposerCategory(null)
+      haptics('light')
+    },
+    [customById, customInput, levelsById],
   )
 
   const handleSubmit = useCallback(async () => {
@@ -843,6 +956,9 @@ export default function ExtendedDataPage() {
             .sort((left, right) => CATEGORY_ORDER.indexOf(left[0]) - CATEGORY_ORDER.indexOf(right[0]))
             .map(([category, items]) => {
               const selectedInCategory = selectedCountByCategory[category] ?? 0
+              const customItems = Object.entries(customById).filter(
+                ([topicId, custom]) => custom.categoryId === category && levelsById[topicId],
+              )
 
               return (
                 <Card key={category} className='extended-data__category'>
@@ -902,6 +1018,73 @@ export default function ExtendedDataPage() {
                         />
                       )
                     })}
+                    {customItems.map(([topicId, custom], itemIndex) => (
+                      <InterestCard
+                        key={topicId}
+                        item={{
+                          id: topicId,
+                          label: custom.label,
+                          macroCategory: category,
+                          riasec: 'S',
+                          imageUrl: '',
+                          active: true,
+                        }}
+                        level={levelsById[topicId]}
+                        isPopping={poppingCardId === topicId}
+                        hint={tapHint?.topicId === topicId ? tapHint : null}
+                        showDemo={false}
+                        demoExiting={false}
+                        isFirstRow={itemIndex < 2}
+                        onToggle={toggleInterestLevel}
+                        isCustom
+                      />
+                    ))}
+                    {customComposerCategory === category ? (
+                      <View className='extended-data__custom-composer'>
+                        <Input
+                          className='extended-data__custom-input'
+                          value={customInput}
+                          maxlength={8}
+                          focus
+                          placeholder='比如：飞盘'
+                          onInput={(event) => {
+                            setCustomInput(event.detail.value)
+                            setCustomInputError('')
+                          }}
+                          onConfirm={() => commitCustomInterest(category)}
+                          confirmType='done'
+                        />
+                        <View className='extended-data__custom-actions'>
+                          <Text
+                            className='extended-data__custom-cancel'
+                            onClick={() => openCustomComposer(category)}
+                          >
+                            取消
+                          </Text>
+                          <Text
+                            className='extended-data__custom-save'
+                            onClick={() => commitCustomInterest(category)}
+                          >
+                            添加
+                          </Text>
+                        </View>
+                        {customInputError ? (
+                          <Text className='extended-data__custom-error'>{customInputError}</Text>
+                        ) : null}
+                      </View>
+                    ) : customItems.length < 3 ? (
+                      <View
+                        className='extended-data__interest-card extended-data__interest-card--add'
+                        role='button'
+                        aria-label={`添加自定义${MACRO_CATEGORY_LABELS[category]}`}
+                        onClick={() => openCustomComposer(category)}
+                        hoverClass='extended-data__interest-card--pressed'
+                        hoverStayTime={100}
+                      >
+                        <Text className='extended-data__interest-add-label'>+ 其他</Text>
+                        <Text className='extended-data__interest-add-hint'>自己写一个</Text>
+                      </View>
+                    ) : null}
                   </View>
                 </Card>
               )

@@ -115,6 +115,16 @@ describe('extended-data gesture feedback invariants', () => {
     expect(TSX_N).toContain('extended-data__footer')
   })
 
+  it('keeps the custom-interest tile, inline composer, and draft labels wired', () => {
+    expect(TSX).toContain('+ 其他')
+    expect(TSX_N).toContain('commitCustomInterest')
+    expect(TSX_N).toContain('buildCustomInterestTopicId')
+    expect(TSX_N).toContain('customLabelsById')
+    expect(TSX_N).toContain('customCategoriesById')
+    expect(SCSS).toContain('&__custom-composer')
+    expect(SCSS).toContain('&__interest-card--add')
+  })
+
   it('kills every new animation under prefers-reduced-motion', () => {
     const reducedMotionIndex = SCSS_N.indexOf('prefers-reduced-motion')
     expect(reducedMotionIndex, 'reduced-motion block not found').toBeGreaterThan(-1)

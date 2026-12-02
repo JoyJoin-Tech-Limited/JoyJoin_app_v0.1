@@ -398,6 +398,10 @@ const REQUIREMENTS = [
       // them: the category heading group and the footer unlock thermometer.
       'extended-data__category-title-group{',
       'extended-data__footer-thermometer{',
+      // Wave C custom-interest composer + tile must stay in the owning page
+      // WXSS; if the subpackage split moves them, the UI blanks on device.
+      'extended-data__custom-composer{',
+      'extended-data__interest-card--add{',
     ],
   },
   {
