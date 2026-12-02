@@ -17,7 +17,7 @@ REWRITES['Q130'] = {
     questionText: "你更可能先做什么？",
     primaryTraits: ["A", "P", "E"],
     isForcedChoice: true,
-    targetPairs: ["太阳鸡", "暖心熊"],
+    targetPairs: ["小太阳鸡", "树洞考拉"],
     cohortTag: 'social_catalyst',
     discriminationIndex: 0.82,
     options: [
@@ -29,18 +29,18 @@ REWRITES['Q130'] = {
   }
 };
 
-// === Q124: 原型区分-暖心熊vs淡定海豚-聚会角色 (was inflation 25) ===
+// === Q124: 原型区分-树洞考拉vs机灵海豚-聚会角色 (was inflation 25) ===
 REWRITES['Q124'] = {
   file: 'packages/shared/src/personality/questionsV4Attractor.ts',
   question: {
     id: "Q124",
     level: 3,
-    category: "原型区分-暖心熊vs淡定海豚-聚会角色",
+    category: "原型区分-树洞考拉vs机灵海豚-聚会角色",
     scenarioText: "你在组织一个朋友的生日聚会。",
     questionText: "你最上心的是什么？",
     primaryTraits: ["A", "X"],
     isForcedChoice: true,
-    targetPairs: ["暖心熊", "淡定海豚"],
+    targetPairs: ["树洞考拉", "机灵海豚"],
     cohortTag: 'steady_harmonizer',
     discriminationIndex: 0.65,
     options: [
@@ -63,7 +63,7 @@ REWRITES['Q131'] = {
     questionText: "你会怎么做？",
     primaryTraits: ["P", "X", "A"],
     isForcedChoice: true,
-    targetPairs: ["太阳鸡", "淡定海豚"],
+    targetPairs: ["小太阳鸡", "机灵海豚"],
     cohortTag: 'social_catalyst',
     discriminationIndex: 0.85,
     options: [
@@ -86,7 +86,7 @@ REWRITES['Q135'] = {
     questionText: "你的第一反应是？",
     primaryTraits: ["P", "A", "X"],
     isForcedChoice: true,
-    targetPairs: ["夸夸豚", "暖心熊"],
+    targetPairs: ["夸夸仓鼠", "树洞考拉"],
     cohortTag: 'social_catalyst',
     discriminationIndex: 0.80,
     options: [
@@ -98,18 +98,18 @@ REWRITES['Q135'] = {
   }
 };
 
-// === Q114: 原型区分-太阳鸡vs暖心熊-给予方式 (was inflation 20.3) ===
+// === Q114: 原型区分-小太阳鸡vs树洞考拉-给予方式 (was inflation 20.3) ===
 REWRITES['Q114'] = {
   file: 'packages/shared/src/personality/questionsV4Attractor.ts',
   question: {
     id: "Q114",
     level: 3,
-    category: "原型区分-太阳鸡vs暖心熊-给予方式",
+    category: "原型区分-小太阳鸡vs树洞考拉-给予方式",
     scenarioText: "朋友向你倾诉最近的烦恼。",
     questionText: "你通常会怎么回应？",
     primaryTraits: ["A", "P", "E", "X"],
     isForcedChoice: true,
-    targetPairs: ["太阳鸡", "暖心熊"],
+    targetPairs: ["小太阳鸡", "树洞考拉"],
     cohortTag: 'social_catalyst',
     discriminationIndex: 0.58,
     options: [
@@ -121,18 +121,18 @@ REWRITES['Q114'] = {
   }
 };
 
-// === Q108: 原型区分-太阳鸡vs开心柯基-社交目标 (was inflation 18.7) ===
+// === Q108: 原型区分-小太阳鸡vs社牛柯基-社交目标 (was inflation 18.7) ===
 REWRITES['Q108'] = {
   file: 'packages/shared/src/personality/questionsV4Attractor.ts',
   question: {
     id: "Q108",
     level: 3,
-    category: "原型区分-太阳鸡vs开心柯基-社交目标",
+    category: "原型区分-小太阳鸡vs社牛柯基-社交目标",
     scenarioText: "参加一个人比较多的聚会活动。",
     questionText: "你最期待的是什么？",
     primaryTraits: ["X", "E", "A"],
     isForcedChoice: true,
-    targetPairs: ["太阳鸡", "开心柯基"],
+    targetPairs: ["小太阳鸡", "社牛柯基"],
     cohortTag: 'social_catalyst',
     discriminationIndex: 0.48,
     options: [
@@ -155,7 +155,7 @@ REWRITES['Q132'] = {
     questionText: "你更倾向于？",
     primaryTraits: ["O", "C", "X"],
     isForcedChoice: true,
-    targetPairs: ["沉思猫头鹰", "稳如龟"],
+    targetPairs: ["好奇猫头鹰", "慢热龟"],
     cohortTag: 'quiet_anchor',
     discriminationIndex: 0.82,
     options: [
@@ -167,18 +167,18 @@ REWRITES['Q132'] = {
   }
 };
 
-// === Q93: 原型区分-暖心熊vs定心大象vs织网蛛 (was inflation 16.3) ===
+// === Q93: 原型区分-树洞考拉vs靠谱大象vs人脉蛛 (was inflation 16.3) ===
 REWRITES['Q93'] = {
   file: 'packages/shared/src/personality/questionsV4Advanced.ts',
   question: {
     id: "Q93",
     level: 2,
-    category: "原型区分-暖心熊vs定心大象vs织网蛛",
+    category: "原型区分-树洞考拉vs靠谱大象vs人脉蛛",
     scenarioText: "朋友遇到困难需要帮忙，你通常会？",
     questionText: "你更倾向于？",
     primaryTraits: ["A", "C", "X"],
     isForcedChoice: true,
-    targetPairs: ["暖心熊", "定心大象", "织网蛛"],
+    targetPairs: ["树洞考拉", "靠谱大象", "人脉蛛"],
     cohortTag: 'steady_harmonizer',
     options: [
       { value: "A", text: "放下手头的事先陪ta，情绪上先接住", traitScores: { A: 3, C: -1, E: 0, O: 0, X: 1, P: 1 } },
@@ -189,18 +189,18 @@ REWRITES['Q93'] = {
   }
 };
 
-// === Q125: 原型区分-太阳鸡vs淡定海豚-能量输出 (was inflation 15) ===
+// === Q125: 原型区分-小太阳鸡vs机灵海豚-能量输出 (was inflation 15) ===
 REWRITES['Q125'] = {
   file: 'packages/shared/src/personality/questionsV4Attractor.ts',
   question: {
     id: "Q125",
     level: 3,
-    category: "原型区分-太阳鸡vs淡定海豚-能量输出",
+    category: "原型区分-小太阳鸡vs机灵海豚-能量输出",
     scenarioText: "团队项目遇到困难，大家有点泄气。",
     questionText: "你会怎么做？",
     primaryTraits: ["P", "X"],
     isForcedChoice: true,
-    targetPairs: ["太阳鸡", "淡定海豚"],
+    targetPairs: ["小太阳鸡", "机灵海豚"],
     cohortTag: 'social_catalyst',
     discriminationIndex: 0.70,
     options: [
@@ -223,7 +223,7 @@ REWRITES['Q134'] = {
     questionText: "你会怎么规划？",
     primaryTraits: ["C", "E", "A"],
     isForcedChoice: true,
-    targetPairs: ["织网蛛", "定心大象"],
+    targetPairs: ["人脉蛛", "靠谱大象"],
     cohortTag: 'steady_harmonizer',
     discriminationIndex: 0.76,
     options: [
@@ -254,18 +254,18 @@ REWRITES['Q55'] = {
   }
 };
 
-// === Q107: 原型区分-太阳鸡vs开心柯基-能量来源 (was inflation 13.1) ===
+// === Q107: 原型区分-小太阳鸡vs社牛柯基-能量来源 (was inflation 13.1) ===
 REWRITES['Q107'] = {
   file: 'packages/shared/src/personality/questionsV4Attractor.ts',
   question: {
     id: "Q107",
     level: 3,
-    category: "原型区分-太阳鸡vs开心柯基-能量来源",
+    category: "原型区分-小太阳鸡vs社牛柯基-能量来源",
     scenarioText: "连续工作一周后，你感觉能量有点低。",
     questionText: "什么能最快让你恢复活力？",
     primaryTraits: ["X", "E", "P"],
     isForcedChoice: true,
-    targetPairs: ["太阳鸡", "开心柯基"],
+    targetPairs: ["小太阳鸡", "社牛柯基"],
     cohortTag: 'social_catalyst',
     discriminationIndex: 0.50,
     options: [
@@ -288,7 +288,7 @@ REWRITES['Q128'] = {
     questionText: "你最可能因为什么原因而去？",
     primaryTraits: ["X", "P", "O"],
     isForcedChoice: true,
-    targetPairs: ["开心柯基", "机智狐"],
+    targetPairs: ["社牛柯基", "寻宝狐"],
     cohortTag: 'social_catalyst',
     discriminationIndex: 0.75,
     options: [
@@ -300,18 +300,18 @@ REWRITES['Q128'] = {
   }
 };
 
-// === Q110: 原型区分-夸夸豚vs开心柯基-关注焦点 (was inflation 11.9) ===
+// === Q110: 原型区分-夸夸仓鼠vs社牛柯基-关注焦点 (was inflation 11.9) ===
 REWRITES['Q110'] = {
   file: 'packages/shared/src/personality/questionsV4Attractor.ts',
   question: {
     id: "Q110",
     level: 3,
-    category: "原型区分-夸夸豚vs开心柯基-关注焦点",
+    category: "原型区分-夸夸仓鼠vs社牛柯基-关注焦点",
     scenarioText: "在一个新认识的小群体里。",
     questionText: "你自然而然会注意什么？",
     primaryTraits: ["A", "P", "X"],
     isForcedChoice: true,
-    targetPairs: ["夸夸豚", "开心柯基"],
+    targetPairs: ["夸夸仓鼠", "社牛柯基"],
     cohortTag: 'social_catalyst',
     discriminationIndex: 0.55,
     options: [
@@ -381,18 +381,18 @@ REWRITES['Q73'] = {
   }
 };
 
-// === Q112: 价值取舍-夸夸豚vs开心柯基-给予方式 (was inflation 11.2) ===
+// === Q112: 价值取舍-夸夸仓鼠vs社牛柯基-给予方式 (was inflation 11.2) ===
 REWRITES['Q112'] = {
   file: 'packages/shared/src/personality/questionsV4Attractor.ts',
   question: {
     id: "Q112",
     level: 3,
-    category: "价值取舍-夸夸豚vs开心柯基-给予方式",
+    category: "价值取舍-夸夸仓鼠vs社牛柯基-给予方式",
     scenarioText: "朋友正在经历低谷期，需要你的支持。",
     questionText: "你最可能怎么帮助ta？",
     primaryTraits: ["P", "A", "X"],
     isForcedChoice: true,
-    targetPairs: ["夸夸豚", "开心柯基"],
+    targetPairs: ["夸夸仓鼠", "社牛柯基"],
     cohortTag: 'social_catalyst',
     discriminationIndex: 0.58,
     options: [

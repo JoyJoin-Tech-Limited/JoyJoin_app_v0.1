@@ -550,7 +550,7 @@ export default function AdminOutcomeAnalyticsPage() {
                   Top 原型样本
                   <FieldInfoTooltip
                     title="什么是原型（archetype）"
-                    description="用户在性格测试中获得的 12 种社交原型之一（如开心柯基、太阳鸡）。这里展示样本量最多的原型，用于观察各类型的数据积累情况。"
+                    description="用户在性格测试中获得的 12 种社交原型之一（如社牛柯基、小太阳鸡）。这里展示样本量最多的原型，用于观察各类型的数据积累情况。"
                   />
                 </CardTitle>
               </CardHeader>

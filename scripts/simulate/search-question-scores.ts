@@ -1,5 +1,9 @@
 // Constrained search for balanced trait scores that preserve archetype mapping
 import { readFileSync, writeFileSync } from 'fs';
+import {
+  ARCHETYPE_BY_NAME_CN,
+  ARCHETYPE_LEGACY_NAME_MAP,
+} from '../../packages/shared/src/personality/archetypeNames';
 
 const ARCHETYPES: Record<string, Record<string, number>> = {
   corgi:        { A: 60, C: 50, E: 60, O: 65, X: 95, P: 85 },
@@ -17,14 +21,10 @@ const ARCHETYPES: Record<string, Record<string, number>> = {
 };
 
 const NAME_TO_ID: Record<string, string> = {
-  '社牛柯基': 'corgi', '小太阳鸡': 'rooster', '夸夸豚': 'hamster_praise',
-  '开心柯基': 'corgi', '太阳鸡': 'rooster', '暖心熊': 'koala',
-  '机智狐': 'fox', '寻宝狐': 'fox', '淡定海豚': 'dolphin_calm',
-  '机灵海豚': 'dolphin_calm', '人脉蛛': 'spider', '织网蛛': 'spider',
-  '树洞考拉': 'koala', '脑洞章鱼': 'octopus', '灵感章鱼': 'octopus',
-  '好奇猫头鹰': 'owl', '沉思猫头鹰': 'owl', '靠谱大象': 'elephant',
-  '定心大象': 'elephant', '稳如龟': 'turtle', '慢热龟': 'turtle',
-  '隐身猫': 'cat', '小透明猫': 'cat', '夸夸仓鼠': 'hamster_praise',
+  ...Object.fromEntries(
+    Object.entries(ARCHETYPE_BY_NAME_CN).map(([name, def]) => [name, def.id]),
+  ),
+  ...ARCHETYPE_LEGACY_NAME_MAP,
 };
 
 const TRAITS = ['A', 'C', 'E', 'O', 'X', 'P'];
@@ -117,112 +117,112 @@ function search(params: SearchParams): { options: Record<string, number>[]; infl
   return best;
 }
 
-// ============ Q130: 太阳鸡 vs 暖心熊 ============
-console.log("\n=== Q130: 太阳鸡 vs 暖心熊 ===");
+// ============ Q130: 小太阳鸡 vs 树洞考拉 ============
+console.log("\n=== Q130: 小太阳鸡 vs 树洞考拉 ===");
 const q130 = search({
   numOptions: 4,
   targetMapping: { 0: ['rooster'], 1: ['koala'] },
   oldOptions: []
 });
 
-// ============ Q124: 暖心熊 vs 淡定海豚 ============
-console.log("\n=== Q124: 暖心熊 vs 淡定海豚 ===");
+// ============ Q124: 树洞考拉 vs 机灵海豚 ============
+console.log("\n=== Q124: 树洞考拉 vs 机灵海豚 ===");
 const q124 = search({
   numOptions: 4,
   targetMapping: { 0: ['koala'], 1: ['dolphin_calm'] },
   oldOptions: []
 });
 
-// ============ Q131: 太阳鸡 vs 淡定海豚 ============
-console.log("\n=== Q131: 太阳鸡 vs 淡定海豚 ===");
+// ============ Q131: 小太阳鸡 vs 机灵海豚 ============
+console.log("\n=== Q131: 小太阳鸡 vs 机灵海豚 ===");
 const q131 = search({
   numOptions: 4,
   targetMapping: { 0: ['rooster'], 1: ['dolphin_calm'] },
   oldOptions: []
 });
 
-// ============ Q135: 夸夸豚 vs 暖心熊 ============
-console.log("\n=== Q135: 夸夸豚 vs 暖心熊 ===");
+// ============ Q135: 夸夸仓鼠 vs 树洞考拉 ============
+console.log("\n=== Q135: 夸夸仓鼠 vs 树洞考拉 ===");
 const q135 = search({
   numOptions: 4,
   targetMapping: { 0: ['hamster_praise'], 1: ['koala'] },
   oldOptions: []
 });
 
-// ============ Q114: 太阳鸡 vs 暖心熊 ============
-console.log("\n=== Q114: 太阳鸡 vs 暖心熊 ===");
+// ============ Q114: 小太阳鸡 vs 树洞考拉 ============
+console.log("\n=== Q114: 小太阳鸡 vs 树洞考拉 ===");
 const q114 = search({
   numOptions: 4,
   targetMapping: { 0: ['rooster'], 1: ['koala'] },
   oldOptions: []
 });
 
-// ============ Q108: 太阳鸡 vs 开心柯基 ============
-console.log("\n=== Q108: 太阳鸡 vs 开心柯基 ===");
+// ============ Q108: 小太阳鸡 vs 社牛柯基 ============
+console.log("\n=== Q108: 小太阳鸡 vs 社牛柯基 ===");
 const q108 = search({
   numOptions: 4,
   targetMapping: { 0: ['rooster'], 1: ['corgi'] },
   oldOptions: []
 });
 
-// ============ Q132: 沉思猫头鹰 vs 稳如龟 ============
-console.log("\n=== Q132: 沉思猫头鹰 vs 稳如龟 ===");
+// ============ Q132: 好奇猫头鹰 vs 慢热龟 ============
+console.log("\n=== Q132: 好奇猫头鹰 vs 慢热龟 ===");
 const q132 = search({
   numOptions: 4,
   targetMapping: { 0: ['owl'], 1: ['turtle'] },
   oldOptions: []
 });
 
-// ============ Q93: 暖心熊 vs 定心大象 vs 织网蛛 ============
-console.log("\n=== Q93: 暖心熊 vs 定心大象 vs 织网蛛 ===");
+// ============ Q93: 树洞考拉 vs 靠谱大象 vs 人脉蛛 ============
+console.log("\n=== Q93: 树洞考拉 vs 靠谱大象 vs 人脉蛛 ===");
 const q93 = search({
   numOptions: 4,
   targetMapping: { 0: ['koala'], 1: ['elephant'], 2: ['spider'] },
   oldOptions: []
 });
 
-// ============ Q125: 太阳鸡 vs 淡定海豚 ============
-console.log("\n=== Q125: 太阳鸡 vs 淡定海豚 ===");
+// ============ Q125: 小太阳鸡 vs 机灵海豚 ============
+console.log("\n=== Q125: 小太阳鸡 vs 机灵海豚 ===");
 const q125 = search({
   numOptions: 4,
   targetMapping: { 0: ['rooster'], 1: ['dolphin_calm'] },
   oldOptions: []
 });
 
-// ============ Q134: 织网蛛 vs 定心大象 ============
-console.log("\n=== Q134: 织网蛛 vs 定心大象 ===");
+// ============ Q134: 人脉蛛 vs 靠谱大象 ============
+console.log("\n=== Q134: 人脉蛛 vs 靠谱大象 ===");
 const q134 = search({
   numOptions: 4,
   targetMapping: { 0: ['spider'], 1: ['elephant'] },
   oldOptions: []
 });
 
-// ============ Q107: 太阳鸡 vs 开心柯基 ============
-console.log("\n=== Q107: 太阳鸡 vs 开心柯基 ===");
+// ============ Q107: 小太阳鸡 vs 社牛柯基 ============
+console.log("\n=== Q107: 小太阳鸡 vs 社牛柯基 ===");
 const q107 = search({
   numOptions: 4,
   targetMapping: { 0: ['rooster'], 1: ['corgi'] },
   oldOptions: []
 });
 
-// ============ Q128: 开心柯基 vs 机智狐 ============
-console.log("\n=== Q128: 开心柯基 vs 机智狐 ===");
+// ============ Q128: 社牛柯基 vs 寻宝狐 ============
+console.log("\n=== Q128: 社牛柯基 vs 寻宝狐 ===");
 const q128 = search({
   numOptions: 4,
   targetMapping: { 0: ['corgi'], 1: ['fox'] },
   oldOptions: []
 });
 
-// ============ Q110: 夸夸豚 vs 开心柯基 ============
-console.log("\n=== Q110: 夸夸豚 vs 开心柯基 ===");
+// ============ Q110: 夸夸仓鼠 vs 社牛柯基 ============
+console.log("\n=== Q110: 夸夸仓鼠 vs 社牛柯基 ===");
 const q110 = search({
   numOptions: 4,
   targetMapping: { 0: ['hamster_praise'], 1: ['corgi'] },
   oldOptions: []
 });
 
-// ============ Q112: 夸夸豚 vs 开心柯基 ============
-console.log("\n=== Q112: 夸夸豚 vs 开心柯基 ===");
+// ============ Q112: 夸夸仓鼠 vs 社牛柯基 ============
+console.log("\n=== Q112: 夸夸仓鼠 vs 社牛柯基 ===");
 const q112 = search({
   numOptions: 4,
   targetMapping: { 0: ['hamster_praise'], 1: ['corgi'] },

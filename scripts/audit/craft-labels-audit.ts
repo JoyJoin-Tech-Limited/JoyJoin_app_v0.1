@@ -14,7 +14,7 @@ const LABELS: LabelAuditItem[] = [
   { key: 'bio_error_empty', text: '请填写一句话介绍', context: 'lite', threshold: 55 },
   { key: 'bio_error_too_long', text: '一句话介绍不能超过 100 个字符', context: 'lite', threshold: 55 },
   { key: 'mutual_context_same_city', text: '同在深圳', context: 'lite', threshold: 55 },
-  { key: 'mutual_context_same_archetype', text: '同为开心柯基', context: 'lite', threshold: 55 },
+  { key: 'mutual_context_same_archetype', text: '同为社牛柯基', context: 'lite', threshold: 55 },
   { key: 'mutual_context_same_family', text: '原型同频', context: 'lite', threshold: 55 },
   { key: 'mutual_context_complement', text: '原型互补', context: 'lite', threshold: 55 },
   { key: 'mutual_context_chemistry', text: '默契值 87', context: 'lite', threshold: 55 },

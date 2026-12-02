@@ -17,7 +17,7 @@ export const MING_CARD_WIDTH = 744
 export const MING_CARD_HEIGHT = 1039
 
 export interface MingCardInput {
-  /** Archetype display name, e.g. 开心柯基. */
+  /** Archetype display name, e.g. 社牛柯基. */
   name: string
   /** Typicality badge text, e.g. 典型 / 非典型. */
   badge: string

@@ -5,24 +5,8 @@
  * Tone: 悦仔 Voice — warm, playful, deeply personal.
  */
 
+import { ARCHETYPE_BY_ID } from '@shared/personality/archetypeNames'
 import type { ArchetypeFamily } from './paymentRitualState'
-
-// ─── Archetype Names ───
-
-const ARCHETYPE_NAMES: Record<string, string> = {
-  corgi: '开心柯基',
-  rooster: '太阳鸡',
-  hamster_praise: '夸夸仓鼠',
-  fox: '社交狐狸',
-  dolphin_calm: '平静海豚',
-  spider: '深思蜘蛛',
-  koala: '温和考拉',
-  octopus: '灵动章鱼',
-  owl: '智慧猫头鹰',
-  elephant: '稳重大象',
-  turtle: '踏实海龟',
-  cat: '独立猫咪',
-}
 
 // ─── Archetype-Specific Opening Lines (Delight + Identity) ───
 
@@ -64,7 +48,7 @@ export function getActICopy(
   hasContextActivity: boolean,
   weeklyEvents: number,
 ): ActICopy {
-  const name = archetype ? ARCHETYPE_NAMES[archetype] || '探索者' : null
+  const name = archetype ? ARCHETYPE_BY_ID[archetype]?.nameCn ?? '探索者' : null
   const trait = FAMILY_TRAITS[family]
 
   if (name) {
@@ -107,7 +91,7 @@ export function getActIICopy(
   family: ArchetypeFamily,
   contextActivity: string | null,
 ): ActIICopy {
-  const name = archetype ? ARCHETYPE_NAMES[archetype] || '探索者' : null
+  const name = archetype ? ARCHETYPE_BY_ID[archetype]?.nameCn ?? '探索者' : null
 
   const familyInvitations: Record<ArchetypeFamily, string> = {
     warm: '这里有和你一样热情的人，在等一个发光的机会',
@@ -157,7 +141,7 @@ export interface ActIIICopy {
 }
 
 export function getActIIICopy(archetype: string | null): ActIIICopy {
-  const name = archetype ? ARCHETYPE_NAMES[archetype] || '探索者' : null
+  const name = archetype ? ARCHETYPE_BY_ID[archetype]?.nameCn ?? '探索者' : null
 
   // Archetype-specific reasons for plan choice (Understood)
   const planReasons: Record<string, Record<string, string>> = {

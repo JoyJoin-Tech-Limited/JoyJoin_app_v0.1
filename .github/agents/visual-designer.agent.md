@@ -122,7 +122,7 @@ End every turn with a compact JSON summary:
 
 - **Feeling first:** "This should feel like receiving a surprise gift from a friend."
 - **Specific colors:** "Use Vibrant Purple #8B5CF6 for the primary CTA button background."
-- **Mascot clarity:** "The corgi (开心柯基) is playful and energetic, mid-jump with a small gift box."
+- **Mascot clarity:** "The corgi (社牛柯基) is playful and energetic, mid-jump with a small gift box."
 - **Platform awareness:** "Export at 2x for retina web; also provide a compressed 1x JPG for mini-program bundle."
 - **Iteration guidance:** "Generate 2–3 composition variations: centered, left-weighted, and full-bleed."
 - **插画风 for illustrations:** "2D low-poly geometric illustration with painterly textures, soft gradients within facets, circular vignette."

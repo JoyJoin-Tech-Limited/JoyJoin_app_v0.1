@@ -9,14 +9,14 @@ export const questionsV4Advanced: AdaptiveQuestion[] = [
     id: "Q75",
     level: 2,
     category: "新观点接纳",
-    scenarioText: "朋友分享了一个你从未听过、甚至有点颠覆认知的观点或理论。",
+    scenarioText: "朋友说了个你没听过、还挺颠覆的观点。",
     questionText: "你的第一反应是？",
     primaryTraits: ["O", "C", "E"],
     discriminationIndex: 0.46,
     options: [
       {
         value: "A",
-        text: "哇，这个角度好新颖！",
+        text: "这个角度有意思",
         traitScores: { A: 0, C: -2, E: -1, O: 4, X: 0, P: 0 }
       },
       {
@@ -47,7 +47,7 @@ export const questionsV4Advanced: AdaptiveQuestion[] = [
     options: [
       {
         value: "A",
-        text: "好有意思！想知道艺术家想表达什么",
+        text: "有意思，想知道ta想说什么",
         traitScores: { A: -1, C: 0, E: 0, O: 4, X: 0, P: 1 }
       },
       {
@@ -83,7 +83,7 @@ export const questionsV4Advanced: AdaptiveQuestion[] = [
       },
       {
         value: "B",
-        text: "提前查好小众景点，按计划探索",
+        text: "查好几个小众地方，按顺序走",
         traitScores: { A: 0, C: 1, E: -1, O: 1, X: 1, P: 0 }
       },
       {
@@ -146,7 +146,7 @@ export const questionsV4Advanced: AdaptiveQuestion[] = [
     options: [
       {
         value: "A",
-        text: "顺着朋友的意愿去试试，ta开心比较重要",
+        text: "顺着朋友，ta开心比较重要",
         traitScores: { A: 3, C: -1, E: -1, O: -1, X: 0, P: 0 }
       },
       {
@@ -170,29 +170,29 @@ export const questionsV4Advanced: AdaptiveQuestion[] = [
     id: "Q85",
     level: 2,
     category: "权衡选择-外向vs情绪稳定",
-    scenarioText: "连续参加了三天高强度社交活动，第四天又有个重要聚会。",
+    scenarioText: "连着三天都有局，第四天又有一场重要的。",
     questionText: "你会？",
     primaryTraits: ["X", "E"],
     isForcedChoice: true,
     options: [
       {
         value: "A",
-        text: "继续参加！社交让我越来越有能量",
+        text: "去，人越多我越起劲",
         traitScores: { A: 0, C: 0, E: -3, O: 0, X: 3, P: 3 }
       },
       {
         value: "B",
-        text: "去但早点撤，平衡社交和休息",
+        text: "去，但早点走",
         traitScores: { A: 0, C: 2, E: 1, O: 0, X: -1, P: -1 }
       },
       {
         value: "C",
-        text: "推掉，我需要时间恢复才能保持好状态",
+        text: "推掉，得缓缓",
         traitScores: { A: 0, C: 0, E: 4, O: 0, X: -3, P: -2 }
       },
       {
         value: "D",
-        text: "虽然累但硬撑，不想错过任何可能的精彩",
+        text: "硬撑也去，怕错过",
         traitScores: { A: 0, C: -2, E: -2, O: 0, X: 1, P: 0 }
       }
     ]
@@ -201,29 +201,29 @@ export const questionsV4Advanced: AdaptiveQuestion[] = [
     id: "Q86",
     level: 2,
     category: "权衡选择-亲和vs正能量",
-    scenarioText: "朋友连续抱怨同一件事已经第三次了，你感觉...",
-    questionText: "",
+    scenarioText: "同一件事，朋友已经抱怨第三次了。",
+    questionText: "你通常？",
     primaryTraits: ["A", "P"],
     isForcedChoice: true,
     options: [
       {
         value: "A",
-        text: "继续耐心倾听，朋友需要我的支持",
+        text: "接着听，ta需要有人听",
         traitScores: { A: 3, C: -1, E: 1, O: 0, X: 0, P: -2 }
       },
       {
         value: "B",
-        text: "有点烦了，但还是配合表面应付",
+        text: "有点烦，但表面还应付着",
         traitScores: { A: -1, C: -1, E: 1, O: 0, X: 0, P: -3 }
       },
       {
         value: "C",
-        text: "委婉转移话题，聊点开心的事",
+        text: "慢慢把话题岔开",
         traitScores: { A: 0, C: 0, E: -1, O: 0, X: 0, P: 1 }
       },
       {
         value: "D",
-        text: "直接说：要不我们想办法解决它？总抱怨也不是办法",
+        text: "说：要不我们想想怎么解决",
         traitScores: { A: -2, C: 2, E: -1, O: 0, X: 0, P: 4 }
       }
     ]
@@ -239,7 +239,7 @@ export const questionsV4Advanced: AdaptiveQuestion[] = [
     options: [
       {
         value: "A",
-        text: "先把现有任务完成，新想法记下来以后再说",
+        text: "先做完手头的，新想法记下来",
         traitScores: { A: 0, C: 3, E: 0, O: -2, X: 0, P: 0 }
       },
       {
@@ -270,12 +270,12 @@ export const questionsV4Advanced: AdaptiveQuestion[] = [
     options: [
       {
         value: "A",
-        text: "主动过去攀谈，把ta带入大家的圈子",
+        text: "过去搭话，把ta拉进来",
         traitScores: { A: 3, C: 0, E: -1, O: 0, X: 2, P: 0 }
       },
       {
         value: "B",
-        text: "继续和现有的朋友们热闹，ta可能更喜欢独处",
+        text: "继续跟熟人热闹，ta可能想静静",
         traitScores: { A: -2, C: 0, E: -1, O: 0, X: 2, P: 0 }
       },
       {
@@ -301,12 +301,12 @@ export const questionsV4Advanced: AdaptiveQuestion[] = [
     options: [
       {
         value: "A",
-        text: "虽然烦躁，但告诉自己明天会更好",
+        text: "烦归烦，明天会好些",
         traitScores: { A: 0, C: 0, E: 1, O: 0, X: 0, P: 4 }
       },
       {
         value: "B",
-        text: "需要一些时间消化这些负面情绪",
+        text: "得缓一缓才能过去",
         traitScores: { A: 0, C: 0, E: 2, O: 0, X: 0, P: -2 }
       },
       {
@@ -322,37 +322,37 @@ export const questionsV4Advanced: AdaptiveQuestion[] = [
     ]
   },
   // === 针对易混淆原型的精准区分题 ===
-  // Q90-Q92: 针对开心柯基vs太阳鸡、机智狐vs灵感章鱼、淡定海豚vs夸夸豚/暖心熊
+  // Q90-Q92: 针对社牛柯基vs小太阳鸡、寻宝狐vs脑洞章鱼、机灵海豚vs夸夸仓鼠/树洞考拉
   {
     id: "Q90",
     level: 2,
-    category: "原型区分-柯基vs太阳鸡",
+    category: "原型区分-社牛柯基vs小太阳鸡",
     scenarioText: "朋友聚会上，气氛有点冷场。",
     questionText: "你的第一反应是？",
     primaryTraits: ["X", "E", "C"],
     isForcedChoice: true,
-    targetPairs: ["开心柯基", "太阳鸡"],
+    targetPairs: ["社牛柯基", "小太阳鸡"],
     cohortTag: 'social_catalyst',
     discriminationIndex: 0.80,
     options: [
       {
         value: "A",
-        text: "立刻开始讲笑话、起哄，用自己的热情带动气氛",
+        text: "先开个玩笑把场子热起来",
         traitScores: { A: -1, C: -2, E: -2, O: 0, X: 3, P: 2 }
       },
       {
         value: "B",
-        text: "细心观察每个人的状态，找话题让大家都能参与进来",
+        text: "找个人人接得上的话题",
         traitScores: { A: 1, C: 1, E: 1, O: 0, X: 1, P: 0 }
       },
       {
         value: "C",
-        text: "默默准备些零食饮料，照顾好大家的需要",
+        text: "去拿点吃的喝的",
         traitScores: { A: 1, C: 1, E: 1, O: 0, X: -1, P: -1 }
       },
       {
         value: "D",
-        text: "等别人先打破僵局，我不太擅长主导场面",
+        text: "等别人开口，我不擅长起头",
         traitScores: { A: -1, C: 0, E: 0, O: 0, X: -3, P: -1 }
       }
     ]
@@ -360,33 +360,33 @@ export const questionsV4Advanced: AdaptiveQuestion[] = [
   {
     id: "Q91",
     level: 2,
-    category: "原型区分-机智狐vs灵感章鱼",
+    category: "原型区分-寻宝狐vs脑洞章鱼",
     scenarioText: "你有一个很棒的创意想法，需要把它变成现实。",
     questionText: "你一般会？",
     primaryTraits: ["C", "O"],
     isForcedChoice: true,
-    targetPairs: ["机智狐", "灵感章鱼"],
+    targetPairs: ["寻宝狐", "脑洞章鱼"],
     cohortTag: 'creative_explorer',
     discriminationIndex: 0.75,
     options: [
       {
         value: "A",
-        text: "先列出详细的执行计划和时间表，一步步推进",
+        text: "先列计划和时间表",
         traitScores: { A: -1, C: 3, E: 1, O: -3, X: 0, P: 0 }
       },
       {
         value: "B",
-        text: "趁着灵感还在就直接动手，边做边调整",
+        text: "趁热直接做，边做边改",
         traitScores: { A: -1, C: -2, E: 1, O: 2, X: -1, P: 0 }
       },
       {
         value: "C",
-        text: "先和别人分享讨论，收集反馈再决定怎么做",
+        text: "先找人聊聊，听听反馈",
         traitScores: { A: 2, C: 0, E: -1, O: 0, X: 2, P: 0 }
       },
       {
         value: "D",
-        text: "想法太多反而选择困难，可能最后什么都没做",
+        text: "想法太多，最后可能没动手",
         traitScores: { A: 0, C: -1, E: -1, O: 1, X: -1, P: 0 }
       }
     ]
@@ -394,32 +394,32 @@ export const questionsV4Advanced: AdaptiveQuestion[] = [
   {
     id: "Q92",
     level: 2,
-    category: "原型区分-海豚vs夸夸豚vs暖心熊",
+    category: "原型区分-机灵海豚vs夸夸仓鼠vs树洞考拉",
     scenarioText: "好朋友最近工作压力大，向你倾诉烦恼。",
     questionText: "你更愿意？",
     primaryTraits: ["A", "C", "E"],
     isForcedChoice: true,
-    targetPairs: ["淡定海豚", "夸夸豚", "暖心熊"],
+    targetPairs: ["机灵海豚", "夸夸仓鼠", "树洞考拉"],
     cohortTag: 'steady_harmonizer',
     options: [
       {
         value: "A",
-        text: "热情地给ta加油打气，分享正能量语录鼓励ta",
+        text: "给ta打气，讲点提神的话",
         traitScores: { A: -1, C: -2, E: -2, O: 0, X: 3, P: 4 }
       },
       {
         value: "B",
-        text: "陪ta聊天，用温暖的态度给予情感支持",
+        text: "陪着聊，让ta好受点",
         traitScores: { A: 3, C: -1, E: 1, O: 0, X: -1, P: 0 }
       },
       {
         value: "C",
-        text: "帮ta理性分析问题，提供实用的解决建议",
+        text: "帮ta把问题理清楚",
         traitScores: { A: -2, C: 4, E: 0, O: 0, X: 0, P: -2 }
       },
       {
         value: "D",
-        text: "默默陪伴，觉得有时候安静的陪伴比说什么都重要",
+        text: "不说话，就在旁边坐着",
         traitScores: { A: 0, C: -1, E: 1, O: 0, X: -2, P: -2 }
       }
     ]
@@ -427,32 +427,32 @@ export const questionsV4Advanced: AdaptiveQuestion[] = [
   {
     id: "Q93",
     level: 2,
-    category: "原型区分-暖心熊vs定心大象vs织网蛛",
-    scenarioText: "朋友遇到困难需要帮忙，你一般会？",
+    category: "原型区分-树洞考拉vs靠谱大象vs人脉蛛",
+    scenarioText: "朋友遇上麻烦，来找你帮忙。",
     questionText: "你更倾向于？",
     primaryTraits: ["A", "C", "X"],
     isForcedChoice: true,
-    targetPairs: ["暖心熊", "定心大象", "织网蛛"],
+    targetPairs: ["树洞考拉", "靠谱大象", "人脉蛛"],
     cohortTag: 'steady_harmonizer',
     options: [
       {
         value: "A",
-        text: "第一时间放下手头的事去帮忙，朋友有难义不容辞",
+        text: "手头的事先放下，马上过去",
         traitScores: { A: 4, C: -2, E: 0, O: -1, X: 1, P: 3 }
       },
       {
         value: "B",
-        text: "先了解清楚情况，制定合理的帮助计划再行动",
+        text: "先问清楚，再想怎么帮",
         traitScores: { A: -2, C: 2, E: 0, O: 0, X: 0, P: -1 }
       },
       {
         value: "C",
-        text: "帮忙的同时也会协调其他资源，让帮助更有效率",
+        text: "顺手拉上能帮上忙的人",
         traitScores: { A: 0, C: 1, E: 0, O: 1, X: 1, P: -1 }
       },
       {
         value: "D",
-        text: "想帮但不太确定怎么帮最好，先观察再说",
+        text: "想帮，但不知道从哪下手",
         traitScores: { A: -2, C: -1, E: 0, O: 0, X: -2, P: -1 }
       }
     ]
@@ -460,32 +460,32 @@ export const questionsV4Advanced: AdaptiveQuestion[] = [
   {
     id: "Q94",
     level: 2,
-    category: "原型区分-沉思猫头鹰vs稳如龟vs灵感章鱼",
-    scenarioText: "学习新知识或技能时，你的习惯是？",
-    questionText: "你一般会？",
+    category: "原型区分-好奇猫头鹰vs慢热龟vs脑洞章鱼",
+    scenarioText: "要学一样新东西。",
+    questionText: "你一般怎么学？",
     primaryTraits: ["O", "C", "X"],
     isForcedChoice: true,
-    targetPairs: ["沉思猫头鹰", "稳如龟", "灵感章鱼"],
+    targetPairs: ["好奇猫头鹰", "慢热龟", "脑洞章鱼"],
     cohortTag: 'quiet_anchor',
     options: [
       {
         value: "A",
-        text: "深入研究原理和细节，追求真正理解而非表面了解",
+        text: "把原理弄透再动手",
         traitScores: { A: 0, C: 1, E: 0, O: 0, X: 0, P: 0 }
       },
       {
         value: "B",
-        text: "稳扎稳打，按部就班地学习，不急于求成",
+        text: "按顺序一点点学",
         traitScores: { A: 0, C: 2, E: 2, O: -2, X: -1, P: 0 }
       },
       {
         value: "C",
-        text: "喜欢跳跃式学习，哪里有灵感就学哪里",
+        text: "哪有趣从哪学，跳着来",
         traitScores: { A: 0, C: -3, E: -1, O: 3, X: -1, P: 0 }
       },
       {
         value: "D",
-        text: "边学边实践，在应用中加深理解",
+        text: "边做边学",
         traitScores: { A: 0, C: 0, E: -1, O: -1, X: 2, P: 0 }
       }
     ]
@@ -493,32 +493,32 @@ export const questionsV4Advanced: AdaptiveQuestion[] = [
   {
     id: "Q95",
     level: 2,
-    category: "原型区分-沉思猫头鹰vs稳如龟",
-    scenarioText: "面对一个复杂的问题，你需要做出决定。",
+    category: "原型区分-好奇猫头鹰vs慢热龟",
+    scenarioText: "有个复杂的问题等你拍板。",
     questionText: "你更倾向于？",
     primaryTraits: ["O", "E"],
     isForcedChoice: true,
-    targetPairs: ["沉思猫头鹰", "稳如龟"],
+    targetPairs: ["好奇猫头鹰", "慢热龟"],
     cohortTag: 'quiet_anchor',
     options: [
       {
         value: "A",
-        text: "深入探索各种可能性，挖掘问题的本质和深层含义",
+        text: "把各种可能都过一遍",
         traitScores: { A: 0, C: 1, E: -1, O: 2, X: 1, P: 0 }
       },
       {
         value: "B",
-        text: "保持情绪稳定，不急不躁地按部就班处理",
+        text: "不急，按步骤处理",
         traitScores: { A: 0, C: 1, E: 2, O: -3, X: -1, P: 0 }
       },
       {
         value: "C",
-        text: "思考事物之间的联系，寻找创新的解决思路",
+        text: "看这件事和别的什么有关",
         traitScores: { A: 0, C: -1, E: -3, O: 2, X: -1, P: 0 }
       },
       {
         value: "D",
-        text: "淡定面对，相信问题总会有出路",
+        text: "先放着，总会有办法",
         traitScores: { A: 0, C: -1, E: 2, O: -1, X: 1, P: 0 }
       }
     ]
@@ -526,32 +526,32 @@ export const questionsV4Advanced: AdaptiveQuestion[] = [
   {
     id: "Q96",
     level: 2,
-    category: "原型区分-机智狐vs织网蛛",
+    category: "原型区分-寻宝狐vs人脉蛛",
     scenarioText: "团队遇到一个棘手问题，需要有人来推动解决。",
     questionText: "你会？",
     primaryTraits: ["A", "O", "X"],
     isForcedChoice: true,
-    targetPairs: ["机智狐", "织网蛛"],
+    targetPairs: ["寻宝狐", "人脉蛛"],
     cohortTag: 'creative_explorer',
     options: [
       {
         value: "A",
-        text: "想出几个创意方案，灵活应变找到突破口",
+        text: "想几个新路子试试",
         traitScores: { A: -1, C: -1, E: -1, O: 2, X: 0, P: 0 }
       },
       {
         value: "B",
-        text: "串联相关的人，协调资源一起解决问题",
+        text: "把相关的人拉在一起",
         traitScores: { A: 3, C: 0, E: -1, O: -2, X: 2, P: 0 }
       },
       {
         value: "C",
-        text: "观察形势，找到合适的时机出手",
+        text: "先看看，等时机",
         traitScores: { A: -1, C: 0, E: 1, O: 0, X: 0, P: 0 }
       },
       {
         value: "D",
-        text: "默默研究问题，先想清楚再说",
+        text: "先自己琢磨清楚",
         traitScores: { A: -1, C: 1, E: 1, O: 0, X: -2, P: 0 }
       }
     ]
@@ -559,32 +559,32 @@ export const questionsV4Advanced: AdaptiveQuestion[] = [
   {
     id: "Q97",
     level: 2,
-    category: "原型区分-开心柯基vs夸夸豚",
+    category: "原型区分-社牛柯基vs夸夸仓鼠",
     scenarioText: "朋友考试/面试取得了好成绩，发消息告诉你。",
     questionText: "你的第一反应是？",
     primaryTraits: ["X", "A", "P"],
     isForcedChoice: true,
-    targetPairs: ["开心柯基", "夸夸豚"],
+    targetPairs: ["社牛柯基", "夸夸仓鼠"],
     cohortTag: 'social_catalyst',
     options: [
       {
         value: "A",
-        text: "发一堆表情包庆祝，跟着一起嗨起来！",
+        text: "发一堆表情包，跟着高兴",
         traitScores: { A: -1, C: -1, E: 0, O: 0, X: 2, P: -1 }
       },
       {
         value: "B",
-        text: "认真夸ta的努力和付出，让ta知道自己有多棒",
+        text: "认真夸ta哪里做得好",
         traitScores: { A: 2, C: 0, E: 0, O: 0, X: -2, P: 3 }
       },
       {
         value: "C",
-        text: "约ta出来庆祝，热热闹闹吃一顿！",
+        text: "约ta出来吃一顿",
         traitScores: { A: -1, C: 0, E: -1, O: 0, X: 2, P: 0 }
       },
       {
         value: "D",
-        text: "表达祝贺，顺便问问接下来的打算",
+        text: "说恭喜，问接下来怎么打算",
         traitScores: { A: 0, C: 1, E: 1, O: 0, X: -2, P: -2 }
       }
     ]
@@ -592,33 +592,33 @@ export const questionsV4Advanced: AdaptiveQuestion[] = [
   {
     id: "Q98",
     level: 3,
-    category: "原型区分-灵感章鱼vs开心柯基",
-    scenarioText: "周末有两个活动邀请：一个是朋友组织的热闹派对，另一个是小众艺术展览开幕。",
+    category: "原型区分-脑洞章鱼vs社牛柯基",
+    scenarioText: "周末有两场邀请撞了：朋友的派对，和小众艺术展。",
     questionText: "你更想去？",
     primaryTraits: ["O", "X", "P"],
     isForcedChoice: true,
-    targetPairs: ["灵感章鱼", "开心柯基"],
+    targetPairs: ["脑洞章鱼", "社牛柯基"],
     cohortTag: 'creative_explorer',
     discriminationIndex: 0.55,
     options: [
       {
         value: "A",
-        text: "派对！热闹的氛围让我充满活力",
+        text: "去派对，热闹",
         traitScores: { A: 0, C: -1, E: 0, O: -2, X: 2, P: 2 }
       },
       {
         value: "B",
-        text: "艺术展！独特的体验比热闹更吸引我",
+        text: "去艺术展，图个新鲜",
         traitScores: { A: 0, C: 1, E: 0, O: 2, X: -2, P: -1 }
       },
       {
         value: "C",
-        text: "先去展览逛逛，再赶去派对凑热闹",
+        text: "先看展，再赶去派对",
         traitScores: { A: 0, C: 0, E: 0, O: 1, X: 0, P: 0 }
       },
       {
         value: "D",
-        text: "看看哪边朋友更多再决定",
+        text: "看哪边熟人更多",
         traitScores: { A: 0, C: 0, E: 0, O: -1, X: 0, P: -1 }
       }
     ]
@@ -626,18 +626,18 @@ export const questionsV4Advanced: AdaptiveQuestion[] = [
   {
     id: "Q99",
     level: 3,
-    category: "原型区分-隐身猫vs定心大象",
+    category: "原型区分-小透明猫vs靠谱大象",
     scenarioText: "刚搬进新小区，楼栋群里有人张罗周末在楼下聚一次。",
     questionText: "你会？",
     primaryTraits: ["X", "C", "A"],
     isForcedChoice: true,
-    targetPairs: ["隐身猫", "定心大象"],
+    targetPairs: ["小透明猫", "靠谱大象"],
     cohortTag: 'quiet_anchor',
     discriminationIndex: 0.52,
     options: [
       {
         value: "A",
-        text: "找个借口婉拒，私下和邻居一对一认识就好",
+        text: "找个借口不去，私下认识就行",
         traitScores: { A: -1, C: -2, E: 0, O: 0, X: -3, P: 0 }
       },
       {
@@ -647,12 +647,12 @@ export const questionsV4Advanced: AdaptiveQuestion[] = [
       },
       {
         value: "C",
-        text: "准时参加，主动帮忙布置或端茶倒水",
+        text: "准时到，帮着张罗",
         traitScores: { A: 2, C: 0, E: 0, O: 0, X: 1, P: 0 }
       },
       {
         value: "D",
-        text: "参加并尝试记住每个人的名字和特点",
+        text: "去，尽量记住每个人的名字",
         traitScores: { A: 0, C: 2, E: -1, O: 0, X: 2, P: 0 }
       }
     ]
@@ -660,33 +660,33 @@ export const questionsV4Advanced: AdaptiveQuestion[] = [
   {
     id: "Q100",
     level: 3,
-    category: "原型区分-机智狐vs开心柯基",
+    category: "原型区分-寻宝狐vs社牛柯基",
     scenarioText: "团队头脑风暴会议上，你有一个很棒的点子。",
     questionText: "你更愿意？",
     primaryTraits: ["O", "X", "C"],
     isForcedChoice: true,
-    targetPairs: ["机智狐", "开心柯基"],
+    targetPairs: ["寻宝狐", "社牛柯基"],
     cohortTag: 'creative_explorer',
     discriminationIndex: 0.50,
     options: [
       {
         value: "A",
-        text: "立刻大声分享，让大家一起讨论完善",
+        text: "马上说出来，让大家一起改",
         traitScores: { A: 0, C: -2, E: -1, O: -1, X: 2, P: 1 }
       },
       {
         value: "B",
-        text: "先思考如何更好地表达，确保点子足够精彩再说",
+        text: "先想好怎么说再开口",
         traitScores: { A: 0, C: 3, E: 0, O: 1, X: -1, P: -1 }
       },
       {
         value: "C",
-        text: "用幽默有趣的方式讲出来，带动气氛",
+        text: "用玩笑的方式说出来",
         traitScores: { A: 0, C: -1, E: 0, O: 0, X: 1, P: 1 }
       },
       {
         value: "D",
-        text: "先私下和信任的同事讨论，再一起提出",
+        text: "先跟熟的人商量，再一起提",
         traitScores: { A: 0, C: 0, E: 1, O: 0, X: -2, P: -1 }
       }
     ]
@@ -694,33 +694,33 @@ export const questionsV4Advanced: AdaptiveQuestion[] = [
   {
     id: "Q101",
     level: 3,
-    category: "原型区分-灵感章鱼vs沉思猫头鹰",
+    category: "原型区分-脑洞章鱼vs好奇猫头鹰",
     scenarioText: "发现一个很有深度的话题，你想深入了解。",
     questionText: "你的方式是？",
     primaryTraits: ["O", "C", "X"],
     isForcedChoice: true,
-    targetPairs: ["灵感章鱼", "沉思猫头鹰"],
+    targetPairs: ["脑洞章鱼", "好奇猫头鹰"],
     cohortTag: 'creative_explorer',
     discriminationIndex: 0.48,
     options: [
       {
         value: "A",
-        text: "随性探索，跟着兴趣跳转到各种相关话题",
+        text: "想到哪查到哪",
         traitScores: { A: 0, C: -3, E: -1, O: 1, X: -1, P: 0 }
       },
       {
         value: "B",
-        text: "系统地收集资料，按逻辑整理后深入研究",
+        text: "把资料按顺序整理清楚",
         traitScores: { A: 0, C: 2, E: 0, O: 0, X: -1, P: 0 }
       },
       {
         value: "C",
-        text: "和懂这个话题的人聊聊，从对话中获取灵感",
+        text: "找懂的人聊",
         traitScores: { A: 0, C: -1, E: -1, O: 0, X: 4, P: 0 }
       },
       {
         value: "D",
-        text: "找一本权威书籍，从头到尾认真读完",
+        text: "找本书从头读完",
         traitScores: { A: 0, C: 2, E: 2, O: -1, X: -2, P: 0 }
       }
     ]
@@ -728,33 +728,33 @@ export const questionsV4Advanced: AdaptiveQuestion[] = [
   {
     id: "Q102",
     level: 3,
-    category: "原型区分-隐身猫vs稳如龟",
+    category: "原型区分-小透明猫vs慢热龟",
     scenarioText: "被邀请在小型聚会上分享自己的专业经验。",
     questionText: "你的反应是？",
     primaryTraits: ["X", "E", "C"],
     isForcedChoice: true,
-    targetPairs: ["隐身猫", "稳如龟"],
+    targetPairs: ["小透明猫", "慢热龟"],
     cohortTag: 'quiet_anchor',
     discriminationIndex: 0.45,
     options: [
       {
         value: "A",
-        text: "婉拒，觉得自己不适合在众人面前讲话",
+        text: "推掉，我不适合上台",
         traitScores: { A: 0, C: -1, E: 0, O: 0, X: -2, P: -1 }
       },
       {
         value: "B",
-        text: "接受，但会提前认真准备，确保讲得清楚",
+        text: "接，但提前准备好",
         traitScores: { A: 0, C: 2, E: 0, O: 0, X: 1, P: 1 }
       },
       {
         value: "C",
-        text: "建议改成小范围讨论，这样更自在",
+        text: "提议改成小范围聊",
         traitScores: { A: 0, C: 0, E: 3, O: 0, X: 0, P: 1 }
       },
       {
         value: "D",
-        text: "勉强答应但心里很紧张，担心表现不好",
+        text: "硬着头皮答应，心里发慌",
         traitScores: { A: 0, C: -1, E: -3, O: 0, X: 1, P: -1 }
       }
     ]

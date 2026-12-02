@@ -193,7 +193,7 @@ export function registerDevToolRoutes(app: Express): void {
           hasCompletedPersonalityTest: true,
           hasCompletedRegistration: true,
           displayName: 'Admin',
-          primaryArchetype: '开心柯基', // Default archetype
+          primaryArchetype: 'corgi', // Default archetype
         });
         logger.info(`[Dev Tools] Created new admin account ${user.id}`);
       }
@@ -365,7 +365,7 @@ export function registerDevToolRoutes(app: Express): void {
       };
 
       if (!user.primaryArchetype) {
-        updates.primaryArchetype = '开心柯基'; // Default archetype
+        updates.primaryArchetype = 'corgi'; // Default archetype
       }
 
       await storage.updateUser(userId, updates);
@@ -375,7 +375,7 @@ export function registerDevToolRoutes(app: Express): void {
       res.json({
         success: true,
         message: 'Personality test bypassed successfully',
-        archetype: user.primaryArchetype || '开心柯基',
+        archetype: user.primaryArchetype || 'corgi',
       });
     } catch (error: any) {
       logger.error('[Dev Tools] Error bypassing test', { error: String(error) });

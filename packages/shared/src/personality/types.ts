@@ -72,7 +72,7 @@ export interface AdaptiveQuestion {
   isReversed?: boolean;
   isAttentionCheck?: boolean;
   isForcedChoice?: boolean; // Forced-choice tradeoff questions between competing traits
-  targetPairs?: string[]; // Archetype names this question is designed to differentiate
+  targetPairs?: string[]; // Canonical display names (`ARCHETYPE_DEFINITIONS[].nameCn`) this question differentiates
   cohortTag?: CohortType; // Which cohort this question is best suited for
   /**
    * Defaults to 'choice' if absent.

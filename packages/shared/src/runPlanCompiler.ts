@@ -15,7 +15,7 @@ export interface CompilationContext {
   /** Vibe preference — defaults to 'balanced' if not provided. */
   vibe?: 'chat' | 'balanced' | 'game';
   /**
-   * Archetype mix — e.g. { "开心柯基": 2, "布偶猫": 1 }. Populated by
+   * Archetype mix — e.g. { "社牛柯基": 2, "树洞考拉": 1 }. Populated by
    * `compileForSession` from the matched roster (W5, gm-debrief). When absent
    * the compiler is byte-identical to pre-W5 behavior.
    */

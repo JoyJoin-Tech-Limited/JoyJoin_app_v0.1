@@ -80,10 +80,10 @@ function runTrace(personaId: string, inspectAtQuestion: number) {
     }
     const di = q.discriminationIndex || 0.3;
     const levelBonus = q.level === 3 ? 0.1 : q.level === 2 ? 0.05 : 0;
-    const targetPairBoost = q.targetPairs?.includes('机智狐') && q.targetPairs?.includes('灵感章鱼') ? 'OCTOPUS-FOX' : 
-                           q.targetPairs?.includes('开心柯基') && q.targetPairs?.includes('太阳鸡') ? 'CORGI-ROOSTER' :
-                           q.targetPairs?.includes('隐身猫') && q.targetPairs?.includes('稳如龟') ? 'CAT-TURTLE' :
-                           q.targetPairs?.includes('织网蛛') && q.targetPairs?.includes('淡定海豚') ? 'SPIDER-DOLPHIN' : '';
+    const targetPairBoost = q.targetPairs?.includes('寻宝狐') && q.targetPairs?.includes('脑洞章鱼') ? 'OCTOPUS-FOX' : 
+                           q.targetPairs?.includes('社牛柯基') && q.targetPairs?.includes('小太阳鸡') ? 'CORGI-ROOSTER' :
+                           q.targetPairs?.includes('小透明猫') && q.targetPairs?.includes('慢热龟') ? 'CAT-TURTLE' :
+                           q.targetPairs?.includes('人脉蛛') && q.targetPairs?.includes('机灵海豚') ? 'SPIDER-DOLPHIN' : '';
     return {
       id: q.id,
       level: q.level,

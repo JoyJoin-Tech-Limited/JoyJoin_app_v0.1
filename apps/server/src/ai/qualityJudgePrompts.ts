@@ -218,9 +218,9 @@ PHASE: Personality Dice
 Goal: Self-expression WITHIN group acceptance. Archetype-aligned fun.
 
 Score HIGH when:
-  - Challenges reference the user's archetype (开心柯基, 太阳鸡) playfully
+  - Challenges reference the user's archetype (社牛柯基, 小太阳鸡) playfully
   - Self-expression feels safe because it's archetype-framed, not raw personal
-  - Group can react with recognition ("That's so 太阳鸡 of you!")
+  - Group can react with recognition ("That's so 小太阳鸡 of you!")
   - Creates 默契 through shared archetype language
 
 Score LOW when:
@@ -229,7 +229,7 @@ Score LOW when:
   - Creates comparison between archetypes (ranking)
   - Overly clinical or psychological language
 
-GOOD EXAMPLE: "开心柯基任务：用三个词形容你理想中的周末，但每个词必须是一种食物 🍜"
+GOOD EXAMPLE: "社牛柯基任务：用三个词形容你理想中的周末，但每个词必须是一种食物 🍜"
 BAD EXAMPLE: "Describe your deepest fear and how it affects your relationships."`;
 
     case 'icebreaker_auction':
@@ -394,7 +394,7 @@ Score LOW when:
   - Trying too hard to be funny
   - Oversharing or TMI
 
-GOOD EXAMPLE: "开心柯基型 — 擅长把任何聚会变成烧烤局 🍖 但烤糊的部分请自动忽略"
+GOOD EXAMPLE: "社牛柯基型 — 擅长把任何聚会变成烧烤局 🍖 但烤糊的部分请自动忽略"
 BAD EXAMPLE: "Aspiring entrepreneur seeking meaningful connections and professional networking."`;
 
     case 'social_tags':
@@ -434,7 +434,7 @@ Score LOW when:
   - Overly complex language
   - Breaking the 4th wall inappropriately
 
-GOOD EXAMPLE: "太阳鸡选手今天的能量值超标啦 🌞 记得给其他原型留点表现空间~"
+GOOD EXAMPLE: "小太阳鸡选手今天的能量值超标啦 🌞 记得给其他原型留点表现空间~"
 BAD EXAMPLE: "Xiaoyue is pleased to observe your participation in today's social event."`;
 
     default:
@@ -544,7 +544,7 @@ DIMENSION 2: 品牌一致性 (Brand Alignment)
 
 Does it sound unmistakably like JoyJoin?
 - Uses warm, social, playful tone — never corporate or clinical
-- References archetype language when relevant (e.g. 开心柯基, 太阳鸡)
+- References archetype language when relevant (e.g. 社牛柯基, 小太阳鸡)
 - Feels like it was written by a street-smart social veteran, not a marketing team
 - Has 活人感: modal particles, emoji, contextual references, minor imperfections
 - Avoids generic filler like "让我们一起...", "精彩的", "美好的时光", "旨在"

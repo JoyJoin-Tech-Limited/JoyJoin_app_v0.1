@@ -64,7 +64,7 @@ function print(id: string, options: Record<string, number>[], targets: string[][
 
 // ==================== DESIGNS ====================
 
-// Q130: 太阳鸡 vs 暖心熊
+// Q130: 小太阳鸡 vs 树洞考拉
 // Rooster: high E,P,X; Koala: high A,E
 const q130 = [
   { A: -2, C: -2, E: 2, O: -2, X: 4, P: 3 },   // A: rooster (cheer up)
@@ -74,7 +74,7 @@ const q130 = [
 ];
 print('Q130', q130, [['rooster'], ['koala']]);
 
-// Q124: 暖心熊 vs 淡定海豚
+// Q124: 树洞考拉 vs 机灵海豚
 // Koala: high A,E; Dolphin: high E, balanced
 const q124 = [
   { A: 4, C: -1, E: 1, O: -1, X: -2, P: 1 },    // A: koala (inclusive)
@@ -84,7 +84,7 @@ const q124 = [
 ];
 print('Q124', q124, [['koala'], ['dolphin_calm']]);
 
-// Q131: 太阳鸡 vs 淡定海豚
+// Q131: 小太阳鸡 vs 机灵海豚
 // Rooster: high E,P,X; Dolphin: high E, balanced
 const q131 = [
   { A: -1, C: -1, E: 1, O: -1, X: 4, P: 3 },    // A: rooster (energize)
@@ -94,7 +94,7 @@ const q131 = [
 ];
 print('Q131', q131, [['rooster'], ['dolphin_calm']]);
 
-// Q135: 夸夸豚 vs 暖心熊
+// Q135: 夸夸仓鼠 vs 树洞考拉
 // Hamster: high A,X,P; Koala: high A,E
 const q135 = [
   { A: 1, C: -1, E: 0, O: 0, X: 3, P: 3 },       // A: hamster (enthusiastic)
@@ -104,7 +104,7 @@ const q135 = [
 ];
 print('Q135', q135, [['hamster_praise'], ['koala']]);
 
-// Q114: 太阳鸡 vs 暖心熊
+// Q114: 小太阳鸡 vs 树洞考拉
 const q114 = [
   { A: -2, C: -2, E: 2, O: -1, X: 4, P: 2 },     // A: rooster (humor)
   { A: 4, C: -1, E: 1, O: -1, X: -3, P: 1 },     // B: koala (listen)
@@ -113,7 +113,7 @@ const q114 = [
 ];
 print('Q114', q114, [['rooster'], ['koala']]);
 
-// Q108: 太阳鸡 vs 开心柯基
+// Q108: 小太阳鸡 vs 社牛柯基
 // Rooster: high E,P,X; Corgi: very high X,P
 const q108 = [
   { A: -1, C: -1, E: 2, O: -1, X: 3, P: 2 },     // A: rooster (center)
@@ -123,7 +123,7 @@ const q108 = [
 ];
 print('Q108', q108, [['rooster'], ['corgi']]);
 
-// Q132: 沉思猫头鹰 vs 稳如龟
+// Q132: 好奇猫头鹰 vs 慢热龟
 // Owl: high O,C,E; Turtle: high C,E, very low X
 const q132 = [
   { A: -1, C: -1, E: 0, O: 4, X: 2, P: 1 },      // A: fox (creative)
@@ -133,7 +133,7 @@ const q132 = [
 ];
 print('Q132', q132, [['owl'], ['turtle']]);
 
-// Q93: 暖心熊 vs 定心大象 vs 织网蛛
+// Q93: 树洞考拉 vs 靠谱大象 vs 人脉蛛
 // Koala: high A,E; Elephant: high C,E; Spider: high C,A
 const q93 = [
   { A: 3, C: -1, E: 1, O: -1, X: 1, P: 1 },      // A: koala (emotional)
@@ -143,7 +143,7 @@ const q93 = [
 ];
 print('Q93', q93, [['koala'], ['elephant'], ['spider']]);
 
-// Q125: 太阳鸡 vs 淡定海豚
+// Q125: 小太阳鸡 vs 机灵海豚
 const q125 = [
   { A: -1, C: -1, E: 1, O: -1, X: 4, P: 3 },     // A: rooster (cheer)
   { A: 0, C: 1, E: 2, O: 0, X: -1, P: -1 },      // B: dolphin (steady)
@@ -152,7 +152,7 @@ const q125 = [
 ];
 print('Q125', q125, [['rooster'], ['dolphin_calm']]);
 
-// Q134: 织网蛛 vs 定心大象
+// Q134: 人脉蛛 vs 靠谱大象
 // Spider: high C,A; Elephant: high C,E
 const q134 = [
   { A: -1, C: 4, E: 1, O: -1, X: -1, P: -1 },    // A: elephant (detailed)
@@ -171,7 +171,7 @@ const q55 = [
 ];
 print('Q55', q55, []);
 
-// Q107: 太阳鸡 vs 开心柯基
+// Q107: 小太阳鸡 vs 社牛柯基
 const q107 = [
   { A: -1, C: -1, E: 1, O: -1, X: 4, P: 1 },     // A: corgi (crowd)
   { A: 2, C: 0, E: 0, O: -1, X: 1, P: 2 },       // B: hamster (friend)
@@ -180,7 +180,7 @@ const q107 = [
 ];
 print('Q107', q107, [['rooster'], ['corgi']]);
 
-// Q128: 开心柯基 vs 机智狐
+// Q128: 社牛柯基 vs 寻宝狐
 // Corgi: high X,P; Fox: high O,X
 const q128 = [
   { A: 0, C: -1, E: -1, O: 0, X: 4, P: 3 },      // A: corgi (party)
@@ -190,7 +190,7 @@ const q128 = [
 ];
 print('Q128', q128, [['corgi'], ['fox']]);
 
-// Q110: 夸夸豚 vs 开心柯基
+// Q110: 夸夸仓鼠 vs 社牛柯基
 // Hamster: high A,X,P; Corgi: high X,P
 const q110 = [
   { A: 3, C: 0, E: 0, O: -1, X: -2, P: 3 },      // A: hamster (affirm)
@@ -227,7 +227,7 @@ const q73 = [
 ];
 print('Q73', q73, []);
 
-// Q112: 夸夸豚 vs 开心柯基
+// Q112: 夸夸仓鼠 vs 社牛柯基
 const q112 = [
   { A: 3, C: 0, E: 0, O: -1, X: -2, P: 3 },      // A: hamster (encourage)
   { A: -1, C: -1, E: -1, O: 0, X: 3, P: -1 },    // B: corgi (fun)

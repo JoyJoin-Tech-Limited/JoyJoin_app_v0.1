@@ -156,21 +156,6 @@ function buildRitualContext(
       }[userArchetype] as ArchetypeFamily) || 'calm'
     : 'calm'
 
-  const archetypeNames: Record<string, string> = {
-    corgi: '开心柯基',
-    rooster: '太阳鸡',
-    hamster_praise: '夸夸仓鼠',
-    fox: '社交狐狸',
-    dolphin_calm: '平静海豚',
-    spider: '深思蜘蛛',
-    koala: '温和考拉',
-    octopus: '灵动章鱼',
-    owl: '智慧猫头鹰',
-    elephant: '稳重大象',
-    turtle: '踏实海龟',
-    cat: '独立猫咪',
-  }
-
   const planEntries = Object.entries(plans) as [MiniProgramPaymentPlanKey, PricingPlan][]
 
   const ritualPlans: RitualPlan[] = planEntries.map(([key, plan]) => {
@@ -214,7 +199,7 @@ function buildRitualContext(
 
   return {
     userArchetype,
-    archetypeDisplayName: userArchetype ? archetypeNames[userArchetype] || null : null,
+    archetypeDisplayName: userArchetype ? ARCHETYPE_BY_ID[userArchetype]?.nameCn ?? null : null,
     archetypeFamily,
     community: {
       city: community?.userCity ?? city,

@@ -1,4 +1,8 @@
 import { readFileSync, writeFileSync } from 'fs';
+import {
+  ARCHETYPE_BY_NAME_CN,
+  ARCHETYPE_LEGACY_NAME_MAP,
+} from '../../packages/shared/src/personality/archetypeNames';
 
 const ARCHETYPES: Record<string, Record<string, number>> = {
   corgi:        { A: 60, C: 50, E: 60, O: 65, X: 95, P: 85 },
@@ -16,14 +20,10 @@ const ARCHETYPES: Record<string, Record<string, number>> = {
 };
 
 const NAME_TO_ID: Record<string, string> = {
-  '社牛柯基': 'corgi', '小太阳鸡': 'rooster', '夸夸豚': 'hamster_praise',
-  '开心柯基': 'corgi', '太阳鸡': 'rooster', '暖心熊': 'koala',
-  '机智狐': 'fox', '寻宝狐': 'fox', '淡定海豚': 'dolphin_calm',
-  '机灵海豚': 'dolphin_calm', '人脉蛛': 'spider', '织网蛛': 'spider',
-  '树洞考拉': 'koala', '脑洞章鱼': 'octopus', '灵感章鱼': 'octopus',
-  '好奇猫头鹰': 'owl', '沉思猫头鹰': 'owl', '靠谱大象': 'elephant',
-  '定心大象': 'elephant', '稳如龟': 'turtle', '慢热龟': 'turtle',
-  '隐身猫': 'cat', '小透明猫': 'cat', '夸夸仓鼠': 'hamster_praise',
+  ...Object.fromEntries(
+    Object.entries(ARCHETYPE_BY_NAME_CN).map(([name, def]) => [name, def.id]),
+  ),
+  ...ARCHETYPE_LEGACY_NAME_MAP,
 };
 
 const TRAITS = ['A', 'C', 'E', 'O', 'X', 'P'];

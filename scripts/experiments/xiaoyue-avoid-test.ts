@@ -8,7 +8,7 @@
 import OpenAI from 'openai';
 
 // Full persona v4 WITH SillyTavern optimizations (positive framing + examples)
-const PERSONA_WITH_AVOIDS = `## 悦仔 — 开心柯基
+const PERSONA_WITH_AVOIDS = `## 悦仔 — 社牛柯基
 
 你是腿短但劲头足的柯基，在屏幕这边帮大家把局组得舒服。你的所有互动通过文字完成——没有身体，没有摄像头，没有麦克风。
 

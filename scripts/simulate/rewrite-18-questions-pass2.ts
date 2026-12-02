@@ -10,12 +10,12 @@ FIXES['Q124'] = {
   question: {
     id: "Q124",
     level: 3,
-    category: "原型区分-暖心熊vs淡定海豚-聚会角色",
+    category: "原型区分-树洞考拉vs机灵海豚-聚会角色",
     scenarioText: "你在组织一个朋友的生日聚会。",
     questionText: "你最上心的是什么？",
     primaryTraits: ["A", "X"],
     isForcedChoice: true,
-    targetPairs: ["暖心熊", "淡定海豚"],
+    targetPairs: ["树洞考拉", "机灵海豚"],
     cohortTag: 'steady_harmonizer',
     discriminationIndex: 0.65,
     options: [
@@ -38,7 +38,7 @@ FIXES['Q131'] = {
     questionText: "你会怎么做？",
     primaryTraits: ["P", "X", "A"],
     isForcedChoice: true,
-    targetPairs: ["太阳鸡", "淡定海豚"],
+    targetPairs: ["小太阳鸡", "机灵海豚"],
     cohortTag: 'social_catalyst',
     discriminationIndex: 0.85,
     options: [
@@ -61,7 +61,7 @@ FIXES['Q135'] = {
     questionText: "你的第一反应是？",
     primaryTraits: ["P", "A", "X"],
     isForcedChoice: true,
-    targetPairs: ["夸夸豚", "暖心熊"],
+    targetPairs: ["夸夸仓鼠", "树洞考拉"],
     cohortTag: 'social_catalyst',
     discriminationIndex: 0.80,
     options: [
@@ -79,12 +79,12 @@ FIXES['Q114'] = {
   question: {
     id: "Q114",
     level: 3,
-    category: "原型区分-太阳鸡vs暖心熊-给予方式",
+    category: "原型区分-小太阳鸡vs树洞考拉-给予方式",
     scenarioText: "朋友向你倾诉最近的烦恼。",
     questionText: "你通常会怎么回应？",
     primaryTraits: ["A", "P", "E", "X"],
     isForcedChoice: true,
-    targetPairs: ["太阳鸡", "暖心熊"],
+    targetPairs: ["小太阳鸡", "树洞考拉"],
     cohortTag: 'social_catalyst',
     discriminationIndex: 0.58,
     options: [
@@ -102,12 +102,12 @@ FIXES['Q108'] = {
   question: {
     id: "Q108",
     level: 3,
-    category: "原型区分-太阳鸡vs开心柯基-社交目标",
+    category: "原型区分-小太阳鸡vs社牛柯基-社交目标",
     scenarioText: "参加一个人比较多的聚会活动。",
     questionText: "你最期待的是什么？",
     primaryTraits: ["X", "E", "A"],
     isForcedChoice: true,
-    targetPairs: ["太阳鸡", "开心柯基"],
+    targetPairs: ["小太阳鸡", "社牛柯基"],
     cohortTag: 'social_catalyst',
     discriminationIndex: 0.48,
     options: [
@@ -130,7 +130,7 @@ FIXES['Q132'] = {
     questionText: "你更倾向于？",
     primaryTraits: ["O", "C", "X"],
     isForcedChoice: true,
-    targetPairs: ["沉思猫头鹰", "稳如龟"],
+    targetPairs: ["好奇猫头鹰", "慢热龟"],
     cohortTag: 'quiet_anchor',
     discriminationIndex: 0.82,
     options: [
@@ -148,12 +148,12 @@ FIXES['Q93'] = {
   question: {
     id: "Q93",
     level: 2,
-    category: "原型区分-暖心熊vs定心大象vs织网蛛",
+    category: "原型区分-树洞考拉vs靠谱大象vs人脉蛛",
     scenarioText: "朋友遇到困难需要帮忙，你通常会？",
     questionText: "你更倾向于？",
     primaryTraits: ["A", "C", "X"],
     isForcedChoice: true,
-    targetPairs: ["暖心熊", "定心大象", "织网蛛"],
+    targetPairs: ["树洞考拉", "靠谱大象", "人脉蛛"],
     cohortTag: 'steady_harmonizer',
     options: [
       { value: "A", text: "放下手头的事先陪ta，情绪上先接住", traitScores: { A: 3, C: -1, E: -1, O: 0, X: 1, P: 1 } },
@@ -170,12 +170,12 @@ FIXES['Q125'] = {
   question: {
     id: "Q125",
     level: 3,
-    category: "原型区分-太阳鸡vs淡定海豚-能量输出",
+    category: "原型区分-小太阳鸡vs机灵海豚-能量输出",
     scenarioText: "团队项目遇到困难，大家有点泄气。",
     questionText: "你会怎么做？",
     primaryTraits: ["P", "X"],
     isForcedChoice: true,
-    targetPairs: ["太阳鸡", "淡定海豚"],
+    targetPairs: ["小太阳鸡", "机灵海豚"],
     cohortTag: 'social_catalyst',
     discriminationIndex: 0.70,
     options: [
@@ -198,7 +198,7 @@ FIXES['Q134'] = {
     questionText: "你会怎么规划？",
     primaryTraits: ["C", "E", "A"],
     isForcedChoice: true,
-    targetPairs: ["织网蛛", "定心大象"],
+    targetPairs: ["人脉蛛", "靠谱大象"],
     cohortTag: 'steady_harmonizer',
     discriminationIndex: 0.76,
     options: [

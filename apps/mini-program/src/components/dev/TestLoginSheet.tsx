@@ -11,16 +11,16 @@ import { TOAST_FATAL_MS } from '../../lib/utils/uiConstants'
 import './TestLoginSheet.scss'
 
 const TEST_ACCOUNTS: Array<{ phone: string; label: string; archetype: string }> = [
-  { phone: '+8613800000001', label: '完整资料', archetype: '开心柯基' },
+  { phone: '+8613800000001', label: '完整资料', archetype: '社牛柯基' },
   { phone: '+8613800000002', label: '未完成资料', archetype: '-' },
-  { phone: '+8613800000003', label: '太阳鸡', archetype: '太阳鸡' },
+  { phone: '+8613800000003', label: '小太阳鸡', archetype: '小太阳鸡' },
   { phone: '+8613800000004', label: '树洞考拉', archetype: '树洞考拉' },
   { phone: '+8613800000005', label: '靠谱大象', archetype: '靠谱大象' },
   { phone: '+8613800000006', label: '最小资料', archetype: '-' },
   { phone: '+8613800000007', label: '机灵海豚', archetype: '机灵海豚' },
   { phone: '+8613800000008', label: '脑洞章鱼', archetype: '脑洞章鱼' },
-  { phone: '+8613800000009', label: '社交蝴蝶', archetype: '社交蝴蝶' },
-  { phone: '+8613800000010', label: '智慧猫头鹰', archetype: '智慧猫头鹰' },
+  { phone: '+8613800000009', label: '小透明猫', archetype: '小透明猫' },
+  { phone: '+8613800000010', label: '好奇猫头鹰', archetype: '好奇猫头鹰' },
 ]
 
 const TEST_PASSWORD = 'test123456'

@@ -5,9 +5,9 @@ import bcrypt from "bcrypt";
 import { eq } from "drizzle-orm";
 
 const ARCHETYPES = [
-  "开心柯基", "太阳鸡", "夸夸仓鼠", "寻宝狐",
-  "机灵海豚", "人脉蛛", "树洞考拉", "脑洞章鱼",
-  "好奇猫头鹰", "靠谱大象", "慢热龟", "小透明猫",
+  "corgi", "rooster", "hamster_praise", "fox",
+  "dolphin_calm", "spider", "koala", "octopus",
+  "owl", "elephant", "turtle", "cat",
 ];
 
 const CITIES = ["深圳", "香港", "广州", "东莞", "北京", "上海", "杭州"];

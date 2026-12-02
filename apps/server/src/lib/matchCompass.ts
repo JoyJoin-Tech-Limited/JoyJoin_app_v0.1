@@ -38,12 +38,12 @@ export function buildDefaultPreferencesFromArchetype(
   const base: PreferenceDNA = { ...DEFAULT_DNA };
 
   switch (archetype as ArchetypeName | undefined) {
-    case "corgi": // 开心柯基
+    case "corgi": // 社牛柯基
       base.acceptPairs = true;
       base.genderComposition = "mixed";
       base.strictness = 40;
       break;
-    case "rooster": // 太阳鸡
+    case "rooster": // 小太阳鸡
       base.acceptPairs = true;
       base.genderComposition = "mixed";
       base.strictness = 50;

@@ -267,7 +267,7 @@ export type LieDetectiveV2Statement = z.infer<typeof LieDetectiveV2StatementSche
  * Input contract:
  * @param displayName - Player's display name (shown in prompt context)
  * @param tags        - Exactly 2 user-written tags, 2–20 chars each
- * @param archetype   - Optional archetype (e.g. "开心柯基") to influence tone/style
+ * @param archetype   - Optional archetype (e.g. "社牛柯基") to influence tone/style
  * @param difficulty  - 'easy' | 'medium' | 'hard' — controls how convincing the fake is
  *
  * Expected AI output (JSON array of 3 objects):
@@ -473,7 +473,7 @@ ${JSON.stringify(participantList, null, 2)}
 - 每个人的挑战必须结合ta的archetype（原型）特征，让ta感到"这说的就是我"
 - 参考原型风格：
   * 社牛柯基 → 热场、破冰、带动气氛类挑战
-  * 小太阳鸡 → 温暖、鼓励、正面能量类挑战
+  * 小小太阳鸡 → 温暖、鼓励、正面能量类挑战
   * 夸夸仓鼠 → 夸奖、鼓励、发现别人优点类挑战
   * 寻宝狐 → 观察、推理、发现细节类挑战
   * 机灵海豚 → 感知气氛、调节节奏、平衡类挑战
@@ -540,7 +540,7 @@ ${JSON.stringify(participantList, null, 2)}
 - 三个难度要有明显的递进关系：easy让人轻松上手，medium需要一点勇气，hard需要真正投入
 - 参考原型风格：
   * 社牛柯基 → 热场、破冰、带动气氛类挑战
-  * 小太阳鸡 → 温暖、鼓励、正面能量类挑战
+  * 小小太阳鸡 → 温暖、鼓励、正面能量类挑战
   * 夸夸仓鼠 → 夸奖、鼓励、发现别人优点类挑战
   * 寻宝狐 → 观察、推理、发现细节类挑战
   * 机灵海豚 → 感知气氛、调节节奏、平衡类挑战

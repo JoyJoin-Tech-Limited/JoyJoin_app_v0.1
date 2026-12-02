@@ -130,20 +130,20 @@ These animals map to the personality system's 12 archetypes.
 
 | Archetype | Animal | Personality | Color hint |
 |-----------|--------|-------------|------------|
-| 开心柯基 | Corgi | Playful, energetic, optimistic | Warm gold |
-| 太阳鸡 | Rooster | Bright, confident, energetic | Sunny yellow |
+| 社牛柯基 | Corgi | Playful, energetic, optimistic | Warm gold |
+| 小太阳鸡 | Rooster | Bright, confident, energetic | Sunny yellow |
 | 夸夸仓鼠 | Supportive Hamster | Supportive, complimentary, warm | Pink |
-| 机智狐 | Fox | Clever, adaptable, strategic | Orange |
+| 寻宝狐 | Fox | Clever, adaptable, strategic | Orange |
 | 机灵海豚 | Perceptive Dolphin | Steady, perceptive, balanced | Cyan |
-| 织网蛛 | Spider | Intricate, connected, detailed | Purple |
+| 人脉蛛 | Spider | Intricate, connected, detailed | Purple |
 | 树洞考拉 | Warm Koala | Warm, empathetic, protective | Rose |
-| 灵感章鱼 | Octopus | Creative, multi-faceted, curious | Lavender |
-| 沉思猫头鹰 | Owl | Wise, contemplative, observant | Blue |
-| 定心大象 | Elephant | Steady, reliable, grounding | Slate |
-| 稳如龟 | Turtle | Patient, persistent, thoughtful | Olive |
-| 隐身猫 | Cat | Independent, curious, adaptable | Coral |
+| 脑洞章鱼 | Octopus | Creative, multi-faceted, curious | Lavender |
+| 好奇猫头鹰 | Owl | Wise, contemplative, observant | Blue |
+| 靠谱大象 | Elephant | Steady, reliable, grounding | Slate |
+| 慢热龟 | Turtle | Patient, persistent, thoughtful | Olive |
+| 小透明猫 | Cat | Independent, curious, adaptable | Coral |
 
-**Not approved:** Koala, Hamster (not in canonical archetype system).
+**Note:** These 12 names are canonical; V1/V2 names exist only in `ARCHETYPE_LEGACY_NAME_MAP` and must not be rendered as current names.
 
 ---
 

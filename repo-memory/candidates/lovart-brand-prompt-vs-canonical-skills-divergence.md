@@ -4,6 +4,8 @@ title: Lovart brand prompt divergence from canonical skill system — analysis a
 status: candidate
 owner: brand-and-frontend-governance
 lastValidatedAt: 2026-04-22
+supersededAt: 2026-12-02
+supersededBy: packages/shared/src/personality/archetypeNames.ts
 tags:
   - brand
   - lovart
@@ -33,6 +35,8 @@ sources:
   - .github/skills/lovart-design-workflow/SKILL.md
 confidence: high
 ---
+
+> **Superseded 2026-12-02.** The 12 archetype names quoted below are V1 names and are no longer canonical. Canonical names live in `packages/shared/src/personality/archetypeNames.ts`: 社牛柯基、小太阳鸡、夸夸仓鼠、寻宝狐、机灵海豚、人脉蛛、树洞考拉、脑洞章鱼、好奇猫头鹰、靠谱大象、慢热龟、小透明猫. V1/V2 names are accepted only through `ARCHETYPE_LEGACY_NAME_MAP` for normalization. This document is retained as a historical record of the 2026-04 Lovart/brand divergence.
 
 ## Summary
 

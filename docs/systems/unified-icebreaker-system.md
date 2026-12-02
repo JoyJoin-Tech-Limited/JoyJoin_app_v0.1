@@ -155,7 +155,7 @@ export function compileAgentRunPlan(
 
 interface CompilationContext {
   playerCount: number;
-  archetypeMix: Record<string, number>; // e.g. { "开心柯基": 2, "布偶猫": 1 }
+  archetypeMix: Record<string, number>; // e.g. { "社牛柯基": 2, "树洞考拉": 1 }
   enabledPhases: SocialIcebreakerPhase[]; // env-flag gated
   warmupMood?: string; // "energetic" | "chill" | "competitive"
   commonGround?: string[]; // shared interests from matching

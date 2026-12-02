@@ -5,7 +5,7 @@ description: >
   MatcherV2 assignment algorithm, and archetype chemistry system. Use when modifying archetype
   definitions, assessment questions, matcher logic, trait scoring, result display, or the V4
   adaptive API. Triggers: archetype, personality test, trait score, matcher, assessment V4,
-  prototype match, chemistry matrix, 开心柯基, 太阳鸡, 12原型.
+  prototype match, chemistry matrix, 社牛柯基, 小太阳鸡, 人脉蛛, 12原型.
 ---
 # Personality System
 **Core rule:** The personality system is owned by `packages/shared/src/personality/`. It is the single source of truth for archetype definitions, trait models, assessment questions, and assignment algorithms. Server and all clients consume it via `@shared/personality` or `@joyjoin/shared`.
@@ -33,20 +33,21 @@ description: >
 | Mini-program result reveal | `apps/mini-program/src/pages/onboarding/personality-test/results/` |
 ## 12 Archetypes (canonical order)
 Canonical order is **load-bearing**: used for TYPE numbering, slot-machine sequencing, and share cards.
+Display names come only from `ARCHETYPE_DEFINITIONS[].nameCn` in `archetypeNames.ts`. V1/V2 names are legacy aliases in `ARCHETYPE_LEGACY_NAME_MAP` and must never be rendered as current names.
 | # | Name | ID | Key Traits |
 |---|------|-----|-----------|
-| 01 | 开心柯基 | corgi | X↑ P↑ |
-| 02 | 太阳鸡 | rooster | P↑ C↑ |
+| 01 | 社牛柯基 | corgi | X↑ P↑ |
+| 02 | 小太阳鸡 | rooster | P↑ C↑ |
 | 03 | 夸夸仓鼠 | hamster_praise | A↑ P↑ |
-| 04 | 机智狐 | fox | O↑ X↑ |
-| 05 | 淡定海豚 | dolphin_calm | E↑ C↑ |
-| 06 | 织网蛛 | spider | C↑ A↑ |
+| 04 | 寻宝狐 | fox | O↑ X↑ |
+| 05 | 机灵海豚 | dolphin_calm | E↑ C↑ |
+| 06 | 人脉蛛 | spider | C↑ A↑ |
 | 07 | 树洞考拉 | koala | A↑ E↑ |
-| 08 | 灵感章鱼 | octopus | O↑ C↓ |
-| 09 | 沉思猫头鹰 | owl | O↑ C↑ |
-| 10 | 定心大象 | elephant | E↑ C↑ |
-| 11 | 稳如龟 | turtle | C↑ E↑ X↓ |
-| 12 | 隐身猫 | cat | O↑ X↓ |
+| 08 | 脑洞章鱼 | octopus | O↑ C↓ |
+| 09 | 好奇猫头鹰 | owl | O↑ C↑ |
+| 10 | 靠谱大象 | elephant | E↑ C↑ |
+| 11 | 慢热龟 | turtle | C↑ E↑ X↓ |
+| 12 | 小透明猫 | cat | O↑ X↓ |
 **Trait keys:** `A` Affinity, `C` Conscientiousness, `E` Emotional Stability, `O` Openness, `X` Extraversion, `P` Positivity. All scored 0–100.
 ## Assessment systems: V4 (canonical) vs legacy V1/V2
 **V4 adaptive is the canonical assessment.** Legacy V1/V2 routes exist for backward compatibility but are not the active flow.

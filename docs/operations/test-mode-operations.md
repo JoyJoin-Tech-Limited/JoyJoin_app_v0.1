@@ -77,14 +77,14 @@ npm run dev:server
 
 | Phone | Nickname | Gender | City | Archetype | Completeness |
 |-------|----------|--------|------|-----------|--------------|
-| `+8613800000001` | 完整资料_小柯 | Female | Shenzhen | 开心柯基 | Complete |
-| `+8613800000002` | 未完成_小阳 | Male | Hong Kong | 太阳鸡 | Incomplete |
+| `+8613800000001` | 完整资料_小柯 | Female | Shenzhen | 社牛柯基 | Complete |
+| `+8613800000002` | 未完成_小阳 | Male | Hong Kong | 小太阳鸡 | Incomplete |
 | `+8613800000003` | 新用户_小新 | Prefer not | Guangzhou | — | Fresh |
 | `+8613800000004` | 深聊_小考 | Female | Shenzhen | 树洞考拉 | Complete |
 | `+8613800000005` | 效率_小象 | Male | Shenzhen | 靠谱大象 | Complete |
 | `+8613800000006` | 创意_小章 | Female | Guangzhou | 脑洞章鱼 | Complete |
 | `+8613800000007` | 社交_小海 | Male | Hong Kong | 机灵海豚 | Complete |
-| `+8613800000008` | 探索_小阳二 | Female | Guangzhou | 太阳鸡 | Complete |
+| `+8613800000008` | 探索_小阳二 | Female | Guangzhou | 小太阳鸡 | Complete |
 
 **Common password:** `$TEST_USER_PASSWORD` (set via `TEST_USER_PASSWORD` env var)
 

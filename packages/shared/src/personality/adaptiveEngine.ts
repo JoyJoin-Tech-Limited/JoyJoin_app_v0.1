@@ -207,17 +207,6 @@ export function resetInstrumentation(): void {
 }
 
 /**
- * Maps English archetype IDs to Chinese names used in question.targetPairs.
- * Critical for persistent confusion pair question matching.
- */
-const ARCHETYPE_ID_TO_TARGET_PAIR_NAME: Record<string, string> = {
-  'corgi': '开心柯基', 'rooster': '太阳鸡', 'hamster_praise': '夸夸豚',
-  'fox': '机智狐', 'dolphin_calm': '淡定海豚', 'spider': '织网蛛',
-  'koala': '暖心熊', 'octopus': '灵感章鱼', 'owl': '沉思猫头鹰',
-  'elephant': '定心大象', 'turtle': '稳如龟', 'cat': '隐身猫',
-};
-
-/**
  * Persistent confusion pairs that resist tuning
  * These require targeted disambiguation questions when detected
  * Format: [archetype1, archetype2] - order doesn't matter
