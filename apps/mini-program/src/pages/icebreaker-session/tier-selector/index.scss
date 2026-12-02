@@ -215,7 +215,7 @@ $tier-card-shadow-active: 0 8rpx 32rpx rgba($color-primary, 0.16);
     color: $color-text-white;
     // Solid primary — matches tier-sheet__card-badge--custom; a one-off
     // brand-gradient badge broke the single-anchor-color rule.
-    background: $color-primary;
+    background: $color-primary-dark;
     padding: 6rpx 14rpx;
     border-radius: $radius-full;
     line-height: 1;

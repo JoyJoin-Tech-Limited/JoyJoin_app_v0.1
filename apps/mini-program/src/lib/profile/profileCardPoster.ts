@@ -48,7 +48,7 @@ export interface ProfileCardPosterInput {
   archetypeName?: string | null
   /** P0-3 tribe family name. */
   familyName?: string | null
-  /** 潮流值 (gamification XP). */
+  /** 悦历 (gamification XP). */
   growthValue?: number | null
   /** Static archetype tagline (curated registry copy, NOT AI) — fills the
    *  mid-card quiet line. Null/undefined renders nothing. */
@@ -298,7 +298,7 @@ export function drawProfileCardPosterContent(
     ctx.setFillStyle(PALETTE.textMuted)
     ctx.setFontSize(36)
     ctx.setTextAlign('center')
-    ctx.fillText(`潮流值 ${input.growthValue}`, CENTER_X, GROWTH_Y)
+    ctx.fillText(`悦历 ${input.growthValue}`, CENTER_X, GROWTH_Y)
     ctx.restore()
   }
 

@@ -269,7 +269,7 @@ describe('honor card polish (structural)', () => {
   })
 
   it('keeps the private wrong-answer feedback gentle and device-private', () => {
-    expect(heroSource).toContain('差一点点——当事人其实是')
+    expect(heroSource).toContain('差一点。当事人是')
     expect(heroSource).toContain('honorPrivateLine')
     expect(heroSource).toContain('playerResults.find((r) => r.userId === currentUserId)')
   })

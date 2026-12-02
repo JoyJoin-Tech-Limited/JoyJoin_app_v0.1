@@ -80,7 +80,7 @@
     margin-top: 16rpx;
     padding: 0 24rpx;
     border-radius: 16rpx;
-    background: $color-primary;
+    background: $color-primary-dark;
     color: $color-text-white;
     font-size: $font-size-base;
     font-weight: $font-weight-semibold;
@@ -97,7 +97,7 @@
   }
 
   &__card &__primary[aria-busy='true'][disabled] {
-    background: $color-primary;
+    background: $color-primary-dark;
     color: $color-text-white;
   }
 

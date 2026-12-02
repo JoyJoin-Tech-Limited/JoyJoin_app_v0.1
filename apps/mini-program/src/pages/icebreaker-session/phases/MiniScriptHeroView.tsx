@@ -1384,7 +1384,7 @@ export function MiniScriptHeroView({
   const honorPrivateLine = myDualCorrect
     ? '你两步全对，名侦探就是你'
     : myResult && revealedSolution
-      ? `差一点点——当事人其实是 ${culpritCharacter?.roleLabel ?? revealedSolution.who}，真动机是「${revealedSolution.why}」`
+      ? `差一点。当事人是 ${culpritCharacter?.roleLabel ?? revealedSolution.who}，动机是「${revealedSolution.why}」`
       : null
   // Slot-based tally (Wave-1) with a legacy free-text fallback for sessions
   // whose votes predate suspectRoleSlot.

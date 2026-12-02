@@ -112,31 +112,23 @@ export const MILESTONES: MilestoneConfig[] = [
     badge: STREAK_3_BADGE,
     ariaLabel: '三场连击徽章',
   },
-  // P1-4 (2026-10-22, PM memo §3): the wall grows to the 5-tier ladder
-  // 1/3/5/10/20 场. Badge art: Lovart Batch-D2 (brief:
-  // docs/design/lovart-brief-milestone-batch-d2-20261022.md, landed 2026-10-23).
+  // 2026-12-02 (growth-system sprint): the ladder is 1/3/6/12 场 and carries
+  // labels only — no badge art. The retired 5/10/20 art files bake their numbers
+  // into the image, so re-pointing them at new thresholds would mislabel them.
+  // Badge art returns only when a milestone actually awards something.
   {
-    key: 'regular5',
-    label: '渐入佳境',
-    threshold: 5,
-    badge: MILESTONE_BADGES.regular5,
-    ariaLabel: '渐入佳境徽章',
+    key: 'familiar6',
+    label: '熟面孔',
+    threshold: 6,
+    badge: null,
+    ariaLabel: '熟面孔徽章',
   },
   {
-    key: 'veteran10',
-    label: '悦聚常客',
-    threshold: 10,
-    badge: MILESTONE_BADGES.veteran10,
-    ariaLabel: '悦聚常客徽章',
-  },
-  {
-    key: 'legend20',
-    label: '城市传说',
-    // 2026-10-26 advisor convergence (UIUX + PM-relaunch + 🏦 3:1): launch at 15场.
-    // Permanent: never raise 15→20 (ownership); later evidence may only ADD a new honour.
-    threshold: 15,
-    badge: MILESTONE_BADGES.legend20,
-    ariaLabel: '城市传说徽章',
+    key: 'regular12',
+    label: '老地方',
+    threshold: 12,
+    badge: null,
+    ariaLabel: '老地方徽章',
   },
 ]
 
@@ -354,6 +346,41 @@ export function getBadgeProximity(
   return remaining > 0 && remaining <= maxRemaining
     ? { label: next.label, remaining }
     : null
+}
+
+/**
+ * 2026-12-02 (growth-system sprint): the single growth line under the data
+ * band — level on the left, distance to the next label on the right.
+ *
+ * No progress bar: the ladder is 1/3/6/12, so any proportional track would
+ * imply a completion ratio that does not exist (2 场 is not 33%).
+ *
+ * Returns null when the event count is unknown. An unknown count must not
+ * render as "0 场" (AC-17: no placeholder zeros).
+ */
+export function buildGrowthLine(input: {
+  level?: number | null
+  levelNameCn?: string | null
+  joinedEventsCount?: number | null
+}): { left: string; right: string } | null {
+  const count = input.joinedEventsCount
+  if (typeof count !== 'number' || !Number.isFinite(count) || count < 0) return null
+
+  const level = typeof input.level === 'number' && input.level > 0 ? input.level : 1
+  const levelName = (input.levelNameCn ?? '').trim()
+  const left = levelName ? `悦历 Lv.${level} ${levelName}` : `悦历 Lv.${level}`
+
+  if (count === 0) {
+    return { left, right: `第一场之后，你会是「${MILESTONES[0].label}」` }
+  }
+
+  const next = MILESTONES.find((milestone) => milestone.threshold > count)
+  if (!next) {
+    const last = MILESTONES[MILESTONES.length - 1]
+    return { left, right: `${count} 场了，「${last.label}」就是你家` }
+  }
+
+  return { left, right: `再 ${next.threshold - count} 场，就是「${next.label}」` }
 }
 
 export function getProfileCompletion(user?: AuthUser | null): number {

@@ -174,7 +174,7 @@
   min-height: $button-height; // $button-height (96rpx) always exceeds $cta-min-tap (88rpx) — max() flattened (WXSS-safe)
   height: $button-height;
   border-radius: $button-radius;
-  background: $color-primary;
+  background: $color-primary-dark;
   color: $color-text-white;
   font-size: $font-size-md;
   font-weight: $font-weight-semibold;
@@ -207,7 +207,7 @@
   min-height: $button-height; // $button-height (96rpx) always exceeds $cta-min-tap (88rpx) — max() flattened (WXSS-safe)
   height: $button-height;
   border-radius: $button-radius;
-  background: $color-primary;
+  background: $color-primary-dark;
   color: $color-text-white;
   font-size: $font-size-md;
   font-weight: $font-weight-semibold;

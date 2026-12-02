@@ -180,7 +180,7 @@ describe('MiniScript V2 P2 · two-round vote (AC-10/13)', () => {
   })
 
   it('keeps wrong-answer feedback private to the own device', () => {
-    expect(heroSource).toContain('差一点点——当事人其实是')
+    expect(heroSource).toContain('差一点。当事人是')
     expect(heroSource).toContain('playerResults.find((r) => r.userId === currentUserId)')
   })
 

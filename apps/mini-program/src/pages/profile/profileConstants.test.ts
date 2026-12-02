@@ -18,6 +18,7 @@ import {
   formatChapterDate,
   stripChapterDatePrefix,
   getBadgeProximity,
+  buildGrowthLine,
   PROFILE_STORY_ARTWORK_PATH,
 } from './profileConstants'
 import type { PoolRegistrationSummary } from '@shared/api'
@@ -214,11 +215,75 @@ describe('profileConstants', () => {
       expect(thresholds).toEqual([...thresholds].sort((a, b) => a - b))
     })
 
+    // Growth-system sprint (2026-12-02): the ladder is fixed at 1/3/6/12 with
+    // labels only. A threshold or label edit is a copy change that reaches
+    // every user, so lock the full row list rather than just sort order.
+    it('keeps the 1/3/6/12 label-only ladder', () => {
+      expect(MILESTONES.map((m) => [m.threshold, m.label])).toEqual([
+        [1, '初次见面'],
+        [3, '三场连击'],
+        [6, '熟面孔'],
+        [12, '老地方'],
+      ])
+      expect(MILESTONES.every((m) => m.badge === null || m.threshold <= 3)).toBe(true)
+    })
+
     it('has a family name for every supported archetype', () => {
       const archetypes = ['corgi', 'rooster', 'fox', 'koala', 'cat']
       archetypes.forEach((id) => {
         expect(ARCHETYPE_FAMILY_NAME[id]).toBeTruthy()
       })
+    })
+  })
+
+  // Growth-system sprint (2026-12-02): the 悦历 line is the only place the
+  // milestone ladder is promised to the user, so the (count → sentence) rows
+  // are locked here. The ladder is deliberately uneven (1/3/6/12), which is why
+  // there is no progress bar: only the remaining count is honest.
+  describe('buildGrowthLine', () => {
+    const rows: Array<[number, string]> = [
+      [0, '第一场之后，你会是「初次见面」'],
+      [1, '再 2 场，就是「三场连击」'],
+      [2, '再 1 场，就是「三场连击」'],
+      [3, '再 3 场，就是「熟面孔」'],
+      [5, '再 1 场，就是「熟面孔」'],
+      [6, '再 6 场，就是「老地方」'],
+      [11, '再 1 场，就是「老地方」'],
+      [12, '12 场了，「老地方」就是你家'],
+      [20, '20 场了，「老地方」就是你家'],
+    ]
+
+    it('maps every event count to its next-label sentence', () => {
+      rows.forEach(([count, expected]) => {
+        expect(buildGrowthLine({ joinedEventsCount: count, level: 1, levelNameCn: '新芽' })?.right).toBe(
+          expected,
+        )
+      })
+    })
+
+    it('reads 悦历 from level and the canonical Chinese level name', () => {
+      expect(buildGrowthLine({ joinedEventsCount: 2, level: 3, levelNameCn: '连接者' })?.left).toBe(
+        '悦历 Lv.3 连接者',
+      )
+    })
+
+    it('falls back to a bare level label when the name is missing', () => {
+      expect(buildGrowthLine({ joinedEventsCount: 2, level: 1 })?.left).toBe('悦历 Lv.1')
+      expect(buildGrowthLine({ joinedEventsCount: 2, level: 1, levelNameCn: '   ' })?.left).toBe(
+        '悦历 Lv.1',
+      )
+    })
+
+    it('defaults an unknown level to 1 instead of printing Lv.0', () => {
+      expect(buildGrowthLine({ joinedEventsCount: 2 })?.left).toBe('悦历 Lv.1')
+      expect(buildGrowthLine({ joinedEventsCount: 2, level: 0 })?.left).toBe('悦历 Lv.1')
+    })
+
+    it('returns null when the event count is unknown', () => {
+      expect(buildGrowthLine({})).toBeNull()
+      expect(buildGrowthLine({ joinedEventsCount: null })).toBeNull()
+      expect(buildGrowthLine({ joinedEventsCount: -1 })).toBeNull()
+      expect(buildGrowthLine({ joinedEventsCount: Number.NaN })).toBeNull()
     })
   })
 })
@@ -437,15 +502,14 @@ describe('getBadgeProximity (A5-3)', () => {
   it('surfaces the next milestone when it is ≤ 3 events away', () => {
     expect(getBadgeProximity(0)).toEqual({ label: '初次见面', remaining: 1 })
     expect(getBadgeProximity(2)).toEqual({ label: '三场连击', remaining: 1 })
-    expect(getBadgeProximity(4)).toEqual({ label: '渐入佳境', remaining: 1 })
-    expect(getBadgeProximity(7)).toEqual({ label: '悦聚常客', remaining: 3 })
-    expect(getBadgeProximity(12)).toEqual({ label: '城市传说', remaining: 3 })
-    expect(getBadgeProximity(14)).toEqual({ label: '城市传说', remaining: 1 })
+    expect(getBadgeProximity(4)).toEqual({ label: '熟面孔', remaining: 2 })
+    expect(getBadgeProximity(9)).toEqual({ label: '老地方', remaining: 3 })
+    expect(getBadgeProximity(11)).toEqual({ label: '老地方', remaining: 1 })
   })
 
   it('stays quiet when the next milestone is far away or everything is unlocked', () => {
-    expect(getBadgeProximity(6)).toBeNull() // 4 away from 10
-    expect(getBadgeProximity(17)).toBeNull() // all unlocked at 15+ (tier-5 = 15场 since 2026-10-26)
+    expect(getBadgeProximity(6)).toBeNull() // 6 away from 老地方
+    expect(getBadgeProximity(12)).toBeNull() // nothing left above 12
     expect(getBadgeProximity(20)).toBeNull()
     expect(getBadgeProximity(25)).toBeNull()
   })

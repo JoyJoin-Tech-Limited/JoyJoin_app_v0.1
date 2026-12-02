@@ -30,11 +30,11 @@ export default function ProfileGrowthCard({
       <View
         className='profile-page__growth'
         aria-label={isLoading
-          ? '潮流值正在加载'
-          : `潮流值 ${growth.current}，${visibleGrowthProgress}%`}
+          ? '悦历正在加载'
+          : `悦历 ${growth.current}，${visibleGrowthProgress}%`}
       >
         <View className='profile-page__growth-heading'>
-          <Text className='profile-page__growth-label'>潮流值</Text>
+          <Text className='profile-page__growth-label'>悦历</Text>
           {isLoading ? (
             <Text className='profile-page__growth-value'>—</Text>
           ) : (
@@ -82,7 +82,7 @@ export default function ProfileGrowthCard({
                 {streakContinuationTarget != null ? (
                   <Text className='profile-page__streak-hint'>再 1 场续到 {streakContinuationTarget} 周</Text>
                 ) : streakTeaser ? (
-                  <Text className='profile-page__streak-hint'>再 1 周，潮流值 +{streakTeaser.xp}</Text>
+                  <Text className='profile-page__streak-hint'>再 1 周，悦历 +{streakTeaser.xp}</Text>
                 ) : null}
               </View>
             )}

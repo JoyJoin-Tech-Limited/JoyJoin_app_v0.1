@@ -698,7 +698,7 @@
   // white-on-white incident). Re-assert palette from an ancestor (0,3,0); the
   // opacity demotion on the base classes stays the only visual change.
   &__footer-row .event-feedback__submit[disabled] {
-    background: $color-primary;
+    background: $color-primary-dark;
     color: $color-text-white;
   }
 
@@ -713,7 +713,7 @@
   // render the CTA directly inside `__footer` — there the platform disabled
   // colour still won at ~1.5:1. Same palette re-assert, footer scope (0,3,0).
   &__footer .event-feedback__submit[disabled] {
-    background: $color-primary;
+    background: $color-primary-dark;
     color: $color-text-white;
   }
 
@@ -724,7 +724,7 @@
   // fixes. An ancestor-scoped class rule (0,3,0) outranks both and pins the
   // solid primary fill at full opacity.
   &__footer .event-feedback__submit--busy {
-    background: $color-primary;
+    background: $color-primary-dark;
     color: $color-text-white;
     opacity: 1;
   }
@@ -1527,7 +1527,7 @@
   // this, the empty-input 保存 button renders in the platform's disabled colour
   // on device while looking correct on H5.
   &__remedy-row .event-feedback__remedy-save[disabled] {
-    background: $color-primary;
+    background: $color-primary-dark;
     color: $color-text-white;
   }
 

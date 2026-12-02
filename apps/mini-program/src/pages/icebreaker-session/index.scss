@@ -950,7 +950,7 @@
     transition: transform 150ms ease, background 150ms ease, border-color 150ms ease, color 150ms ease;
 
     &--selected {
-      background: $color-primary;
+      background: $color-primary-dark;
       border-color: $color-primary;
       color: $color-text-white;
     }
@@ -1473,7 +1473,7 @@
     padding: 8rpx 16rpx;
     border-radius: 999rpx;
     color: $color-text-white;
-    background: $color-primary;
+    background: $color-primary-dark;
     @include type-caption;
     font-weight: $font-weight-bold;
     line-height: 1.2;

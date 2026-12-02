@@ -50,14 +50,14 @@ const BASE_INPUT: ProfileCardPosterInput = {
 const BODY_LAYER = { url: '/tmp/body.webp', left: 380, top: 150, width: 320, height: 480 }
 
 describe('drawProfileCardPosterContent (P2-3)', () => {
-  it('renders identity + family + 潮流值 + the locked QR caption', () => {
+  it('renders identity + family + 悦历 + the locked QR caption', () => {
     const ctx = makeCtxSpy()
     drawProfileCardPosterContent(ctx as never, BASE_INPUT, [BODY_LAYER])
 
     const texts = ctx.fillText.mock.calls.map((call) => String(call[0]))
     expect(texts).toContain('小悦')
     expect(texts).toContain('气氛组联盟')
-    expect(texts).toContain('潮流值 128')
+    expect(texts).toContain('悦历 128')
     expect(texts).toContain(PROFILE_CARD_QR_COPY)
     expect(texts).toContain('JoyJoin 悦聚')
     // Portrait stack + QR drawn.
@@ -98,7 +98,7 @@ describe('drawProfileCardPosterContent (P2-3)', () => {
 
     const texts = ctx.fillText.mock.calls.map((call) => String(call[0]))
     expect(texts).toContain('小悦')
-    expect(texts).not.toContain('潮流值 0')
+    expect(texts).not.toContain('悦历 0')
     expect(ctx.drawImage).not.toHaveBeenCalled()
   })
 })

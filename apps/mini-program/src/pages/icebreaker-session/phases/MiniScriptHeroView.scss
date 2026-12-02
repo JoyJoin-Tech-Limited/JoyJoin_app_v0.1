@@ -390,7 +390,7 @@ $ms-deep: $phase-accent-miniscript-deep;
     transition: transform 150ms ease, background 150ms ease, border-color 150ms ease, color 150ms ease;
 
     &--selected {
-      background: $color-primary;
+      background: $color-primary-dark;
       border-color: $color-primary;
       color: $color-text-white;
     }

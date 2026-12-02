@@ -532,7 +532,7 @@ $ticket-text-code: $color-text-tertiary-on-light; // small print on the cream st
 // WeChat/H5 inject their own disabled colour with higher-specificity rules.
 // Re-assert the approved CTA colours from the owning action-bar ancestor.
 .ticket-footer__main .ticket-cta[disabled] {
-  background: $color-primary;
+  background: $color-primary-dark;
   color: $color-text-white;
 }
 
