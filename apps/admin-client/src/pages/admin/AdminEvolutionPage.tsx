@@ -123,6 +123,7 @@ interface ShadowExperimentResult {
   diversityScore: number;
   communicationBalance: number;
   temperatureLevel: string;
+  partition?: "base" | "shadow";
 }
 
 interface ShadowExperiment {
@@ -885,11 +886,18 @@ export default function AdminEvolutionPage() {
                 <CardHeader>
                   <CardTitle>最新影子实验对比</CardTitle>
                   <CardDescription>
-                    确定性排名 vs 预测排名、置信度与分差，用于运营侧观察模型影响。
+                    {latestShadowExperiment.mode === "custom_interest"
+                      ? "自定义兴趣影子对比：只展示线上分区，不改变排桌结果。"
+                      : "确定性排名 vs 预测排名、置信度与分差，用于运营侧观察模型影响。"}
                   </CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-3">
-                  {latestShadowExperiment.results.map((result) => (
+                  {latestShadowExperiment.results
+                    .filter((result) =>
+                      latestShadowExperiment.mode !== "custom_interest" ||
+                      result.partition !== "shadow",
+                    )
+                    .map((result) => (
                     <div
                       key={result.groupKey}
                       className="rounded-lg border p-4 space-y-2"

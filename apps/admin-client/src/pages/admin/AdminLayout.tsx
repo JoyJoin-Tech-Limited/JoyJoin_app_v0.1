@@ -34,6 +34,7 @@ const AdminFeedbackPage = lazy(() => import("@/pages/admin/AdminFeedbackPage"));
 const AdminMatchingConfigPage = lazy(() => import("@/pages/admin/AdminMatchingConfigPage"));
 const AdminMatchingLogsPage = lazy(() => import("@/pages/admin/AdminMatchingLogsPage"));
 const AdminMatchingReviewsPage = lazy(() => import("@/pages/admin/AdminMatchingReviewsPage"));
+const AdminInterestsPage = lazy(() => import("@/pages/admin/AdminInterestsPage"));
 const AdminPricingPage = lazy(() => import("@/pages/admin/AdminPricingPage"));
 const AdminEvolutionPage = lazy(() => import("@/pages/admin/AdminEvolutionPage"));
 const AdminAccountsPage = lazy(() => import("@/pages/admin/AdminAccountsPage"));
@@ -160,6 +161,7 @@ export default function AdminLayout() {
                 <Route path="/admin/matching-config" component={AdminMatchingConfigPage} />
                 <Route path="/admin/matching-logs" component={AdminMatchingLogsPage} />
                 <Route path="/admin/matching-reviews" component={AdminMatchingReviewsPage} />
+                <Route path="/admin/interests" component={AdminInterestsPage} />
                 <Route path="/admin/evolution" component={AdminEvolutionPage} />
                 <Route path="/admin/accounts" component={AdminAccountsPage} />
                 <Route path="/admin/audit-logs" component={AdminAuditLogsPage} />

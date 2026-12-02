@@ -185,6 +185,7 @@ export const ADMIN_NAV_WORKSPACES: AdminNavWorkspace[] = [
       { title: "匹配配置", url: "/admin/matching-config", icon: Settings, roles: SUPER_ONLY },
       { title: "匹配实验室", url: "/admin/matching", icon: FlaskConical, roles: SUPER_ONLY },
       { title: "匹配日志", url: "/admin/matching-logs", icon: ListChecks, roles: SUPER_ONLY },
+      { title: "兴趣审核", url: "/admin/interests", icon: Tags, roles: SUPER_OPERATOR },
       { title: "悦仔进化", url: "/admin/evolution", icon: Brain, roles: SUPER_ONLY },
     ],
   },
