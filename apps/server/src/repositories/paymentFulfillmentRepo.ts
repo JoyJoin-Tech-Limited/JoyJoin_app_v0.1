@@ -16,6 +16,7 @@ import type { NodePgDatabase } from "drizzle-orm/node-postgres";
 import { db } from "../db";
 import { eventCreditsRepo } from "./eventCreditsRepo";
 import { resolveEffectivePreferenceDNA } from "../lib/matchCompass";
+import { awardEventXpOnce } from "../lib/eventXpAwards";
 import { resolveOptionalRegistrationAttribution } from "../lib/eventPoolRegistration";
 import { normalizeBudgetRangeForWrite } from "../lib/budgetTierWrite";
 import { resolveDuoBindingAvailability } from "./duoBindingRepo";
@@ -144,6 +145,10 @@ export const paymentFulfillmentRepo = {
     // reconciled and refunded right after commit instead of waiting for a 排桌
     // run that can no longer see this pool.
     let lateClosedPoolId: string | null = null;
+    // Paid registration awards the same 20 XP as the free path, but the award
+    // must run after this transaction commits: awardXPAndCoins opens its own
+    // transaction, so awarding inside would survive a rollback here.
+    let paidRegistrationAward: { userId: string; poolId: string } | null = null;
 
     const result = await db.transaction(async (tx: NodePgDatabase<typeof schema>) => {
       logger.info("Starting payment fulfillment transaction", {
@@ -412,6 +417,10 @@ export const paymentFulfillmentRepo = {
           .returning({ id: eventPoolRegistrations.id });
 
         if (inserted.length > 0) {
+          paidRegistrationAward = {
+            userId: updatedPayment.userId,
+            poolId: updatedPayment.relatedId,
+          };
           logger.info("Event registration created from payment fulfillment", {
             payment_id: updatedPayment.id,
             registration_id: inserted[0].id,
@@ -527,6 +536,11 @@ export const paymentFulfillmentRepo = {
 
       return { payment: updatedPayment, alreadyCompleted: false };
     });
+
+    if (paidRegistrationAward) {
+      const award: { userId: string; poolId: string } = paidRegistrationAward;
+      void awardEventXpOnce(award.userId, "event_register", award.poolId);
+    }
 
     if (lateClosedPoolId) {
       try {

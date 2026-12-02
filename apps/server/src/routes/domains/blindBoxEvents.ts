@@ -14,6 +14,7 @@ import { recordViolation } from "../../abuseDetection";
 import { resolveEffectivePreferenceDNA } from "../../lib/matchCompass";
 import { cancelPoolRegistrationWithPolicy } from "../../lib/poolRegistrationCancel";
 import { normalizeBudgetRangeForWrite, resolveBudgetEventType } from "../../lib/budgetTierWrite";
+import { awardEventXpOnce } from "../../lib/eventXpAwards";
 
 const patchPreferencesSchema = z.object({
   budget: z.array(z.string()).optional(),
@@ -309,6 +310,14 @@ export function registerBlindBoxEventRoutes(app: Express): void {
       }
 
       await storage.updateAttendanceStatus(eventId, userId, normalizedStatus, normalizedEstimatedLateMinutes, normalizedAbsentReason);
+
+      // 2026-12-02 (growth sprint): this is the second real check-in surface
+      // (the other is /confirm-attendance). Both award 50 XP for the same event,
+      // and the ledger's (user, type, event) unique index makes them idempotent
+      // against each other, so a user who confirms twice still earns it once.
+      if (normalizedStatus === 'confirmed' || normalizedStatus === 'late') {
+        void awardEventXpOnce(userId, 'event_checkin', eventId);
+      }
 
       // G0 P0 hardening (2026-11-10): a no-show is no longer a tablemate, so
       // their connection-selection rows must not survive to the reveal. Runs

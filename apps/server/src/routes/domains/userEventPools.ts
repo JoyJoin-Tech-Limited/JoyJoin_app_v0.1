@@ -32,6 +32,7 @@ import {
 import { resolveDuoBindingAvailability } from "../../repositories/duoBindingRepo";
 import { resolveEffectivePreferenceDNA } from "../../lib/matchCompass";
 import { describePoolRegistrationAvailability } from "../../lib/poolRegistrationRules";
+import { awardEventXpOnce } from "../../lib/eventXpAwards";
 import { findPoolOverflowAlternatives } from "../../lib/poolOverflowAlternatives";
 import { resolveEntitlementMode } from "../../lib/entitlement";
 import { eventCreditsRepo } from "../../repositories/eventCreditsRepo";
@@ -911,6 +912,10 @@ export function registerUserEventPoolRoutes(app: Express): void {
 
       // Invalidate Predictive Shell caches so Discover/Events reflect new state.
       shellCache.invalidateUser(userId);
+
+      // Growth XP (2026-12-02): one award per user per pool; the ledger's
+      // partial unique index turns repeats into no-ops.
+      void awardEventXpOnce(userId, 'event_register', poolId);
 
       // Clear pending referral code from session after successful use
       if (req.session?.pendingReferralCode) {
@@ -2178,6 +2183,9 @@ export function registerUserEventPoolRoutes(app: Express): void {
         }
 
         await storage.updateAttendanceStatus(blindBoxEventId, userId, 'confirmed');
+        // Growth XP (2026-12-02): only the transition pays — the idempotent
+        // early-return above already handled repeat confirms.
+        void awardEventXpOnce(userId, 'event_checkin', blindBoxEventId);
 
         const user = await storage.getUser(userId);
         const displayName = getUserDisplayName(user);

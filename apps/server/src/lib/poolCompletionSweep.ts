@@ -33,6 +33,7 @@ import { db } from "../db";
 import { eventPoolRegistrations, eventPools } from "@shared/schema";
 import { getFeatureFlag } from "./featureFlags";
 import { logger } from "./logger";
+import { awardCompletionXpForPools } from "./eventXpAwards";
 
 export const POOL_COMPLETION_SWEEP_INTERVAL_MS = 60 * 60 * 1000;
 /** Events run ~3h; completing at start+3h keeps the T+1 recap window intact. */
@@ -108,6 +109,10 @@ export async function sweepCompletedPools(now: Date = new Date()): Promise<PoolC
     completedRegistrations,
     poolIds,
   });
+
+  // Growth XP (2026-12-02): completion pays only the people who actually
+  // showed up; test pools are excluded inside the helper as well.
+  await awardCompletionXpForPools(poolIds);
 
   return { completedPools: poolIds.length, completedRegistrations, poolIds };
 }

@@ -50,74 +50,96 @@ export async function awardXPAndCoins(
   }
 
   try {
-    // 获取用户当前状态
-    const [user] = await db
-      .select({
-        experiencePoints: users.experiencePoints,
-        joyCoins: users.joyCoins,
-        currentLevel: users.currentLevel,
-      })
-      .from(users)
-      .where(eq(users.id, userId));
-
-    if (!user) {
+    return await db.transaction(async (tx: typeof db) => {
+      // 获取用户当前状态（行锁：并发发放不能读到同一个旧余额）
+      const [user] = await tx
+        .select({
+          experiencePoints: users.experiencePoints,
+          joyCoins: users.joyCoins,
+          currentLevel: users.currentLevel,
+        })
+        .from(users)
+        .where(eq(users.id, userId))
+        .for("update");
+  
+      if (!user) {
+        return {
+          success: false,
+          xpAwarded: 0,
+          coinsAwarded: 0,
+          newXpTotal: 0,
+          newCoinsTotal: 0,
+          newLevel: 1,
+          leveledUp: false,
+          oldLevel: 1,
+          error: "User not found",
+        };
+      }
+  
+      const oldXP = user.experiencePoints || 0;
+      const oldCoins = user.joyCoins || 0;
+      const oldLevel = user.currentLevel || 1;
+  
+      const newXpTotal = oldXP + reward.xp;
+      const newCoinsTotal = oldCoins + reward.coins;
+      const newLevel = calculateLevel(newXpTotal);
+      const leveledUp = newLevel > oldLevel;
+  
+      // 先写流水，再改余额。迁移 0109 的 partial unique index 让「同一用户 +
+      // 同一事件 + 同一类型」在这里变成 no-op，所以重复的 sweep 不会二次发放；
+      // 因为余额在流水之后才动，冲突时余额也不会被改。
+      const insertedLedger = await tx
+        .insert(xpTransactions)
+        .values({
+          userId,
+          transactionType: action,
+          xpAmount: reward.xp,
+          coinsAmount: reward.coins,
+          xpBalance: newXpTotal,
+          coinsBalance: newCoinsTotal,
+          relatedEventId,
+          relatedFeedbackId,
+          description: reward.description,
+          descriptionCn: reward.actionCn,
+        })
+        .onConflictDoNothing()
+        .returning({ id: xpTransactions.id });
+  
+      if (insertedLedger.length === 0) {
+        return {
+          success: false,
+          xpAwarded: 0,
+          coinsAwarded: 0,
+          newXpTotal: oldXP,
+          newCoinsTotal: oldCoins,
+          newLevel: oldLevel,
+          leveledUp: false,
+          oldLevel,
+          error: "Already awarded for this event",
+        };
+      }
+  
+      await tx
+        .update(users)
+        .set({
+          experiencePoints: newXpTotal,
+          joyCoins: newCoinsTotal,
+          currentLevel: newLevel,
+          updatedAt: new Date(),
+        })
+        .where(eq(users.id, userId));
+  
       return {
-        success: false,
-        xpAwarded: 0,
-        coinsAwarded: 0,
-        newXpTotal: 0,
-        newCoinsTotal: 0,
-        newLevel: 1,
-        leveledUp: false,
-        oldLevel: 1,
-        error: "User not found",
+        success: true,
+        xpAwarded: reward.xp,
+        coinsAwarded: reward.coins,
+        newXpTotal,
+        newCoinsTotal,
+        newLevel,
+        leveledUp,
+        oldLevel,
       };
-    }
-
-    const oldXP = user.experiencePoints || 0;
-    const oldCoins = user.joyCoins || 0;
-    const oldLevel = user.currentLevel || 1;
-
-    const newXpTotal = oldXP + reward.xp;
-    const newCoinsTotal = oldCoins + reward.coins;
-    const newLevel = calculateLevel(newXpTotal);
-    const leveledUp = newLevel > oldLevel;
-
-    // 更新用户积分
-    await db
-      .update(users)
-      .set({
-        experiencePoints: newXpTotal,
-        joyCoins: newCoinsTotal,
-        currentLevel: newLevel,
-        updatedAt: new Date(),
-      })
-      .where(eq(users.id, userId));
-
-    // 记录交易日志
-    await db.insert(xpTransactions).values({
-      userId,
-      transactionType: action,
-      xpAmount: reward.xp,
-      coinsAmount: reward.coins,
-      xpBalance: newXpTotal,
-      coinsBalance: newCoinsTotal,
-      relatedEventId,
-      relatedFeedbackId,
-      description: reward.description,
-      descriptionCn: reward.actionCn,
     });
-
-    return {
-      success: true,
-      xpAwarded: reward.xp,
-      coinsAwarded: reward.coins,
-      newXpTotal,
-      newCoinsTotal,
-      newLevel,
-      leveledUp,
-      oldLevel,
-    };
   } catch (error) {
     console.error("Error awarding XP:", error);
     return {
