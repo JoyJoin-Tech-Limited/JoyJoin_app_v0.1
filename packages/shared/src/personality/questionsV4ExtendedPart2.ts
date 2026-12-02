@@ -42,17 +42,17 @@ export const questionsV4ExtendedPart2: AdaptiveQuestion[] = [
     options: [
       {
         value: "A",
-        text: "提醒一句就好，对方让不让都不影响我吃饭的心情",
+        text: "提醒一句，让不让都不影响我心情",
         traitScores: { A: 0, C: 0, E: 3, O: 0, X: 0, P: 0 }
       },
       {
         value: "B",
-        text: "有点不爽，但懒得计较，刷刷手机就过去了",
+        text: "有点不爽，刷会儿手机就过去了",
         traitScores: { A: 0, C: 0, E: 1, O: 0, X: 0, P: 0 }
       },
       {
         value: "C",
-        text: "会郁闷好一会儿，吃饭的时候还在想这件事",
+        text: "会郁闷好一会儿，吃饭还在想",
         traitScores: { A: 0, C: 0, E: -1, O: 0, X: 0, P: 0 }
       },
       {
@@ -76,7 +76,7 @@ export const questionsV4ExtendedPart2: AdaptiveQuestion[] = [
     options: [
       {
         value: "A",
-        text: "小事一桩，找个地方躲躲，顺便看看雨也不错",
+        text: "躲一会儿，顺便看看雨",
         traitScores: { A: 0, C: 0, E: 3, O: 0, X: 0, P: 0 }
       },
       {
@@ -125,7 +125,7 @@ export const questionsV4ExtendedPart2: AdaptiveQuestion[] = [
       },
       {
         value: "D",
-        text: "慌到手脚发凉，之后很久都在回想这个画面",
+        text: "慌到手脚发凉，很久都在回想",
         traitScores: { A: 0, C: 0, E: -3, O: 0, X: 0, P: 0 }
       }
     ]
@@ -137,29 +137,29 @@ export const questionsV4ExtendedPart2: AdaptiveQuestion[] = [
     level: 3,
     category: "反刍思维",
     scenarioText: "你在意的人一直没有回你消息，已经过了大半天。",
-    questionText: "你的脑子里通常在上演什么？",
+    questionText: "你会想到什么？",
     primaryTraits: ["E"],
     discriminationIndex: 0.85,
     isForcedChoice: true,
     options: [
       {
         value: "A",
-        text: "对方大概在忙，我该干嘛干嘛，回了再说",
+        text: "大概在忙，我该干嘛干嘛",
         traitScores: { A: 0, C: 0, E: 3, O: 0, X: 0, P: 0 }
       },
       {
         value: "B",
-        text: "偶尔会看一眼手机，但不影响手头的事",
+        text: "偶尔看一眼，不受影响",
         traitScores: { A: 0, C: 0, E: 1, O: 0, X: 0, P: 0 }
       },
       {
         value: "C",
-        text: "会忍不住想，是不是自己哪句话说错了",
+        text: "想是不是自己说错了话",
         traitScores: { A: 0, C: 0, E: -1, O: 0, X: 0, P: 0 }
       },
       {
         value: "D",
-        text: "反复翻看聊天记录，做什么都心神不宁",
+        text: "反复翻记录，静不下来",
         traitScores: { A: 0, C: 0, E: -3, O: 0, X: 0, P: 0 }
       }
     ]
@@ -171,29 +171,29 @@ export const questionsV4ExtendedPart2: AdaptiveQuestion[] = [
     level: 2,
     category: "情绪恢复",
     scenarioText: "你兴冲冲地分享一个想法，却被身边人泼了冷水。",
-    questionText: "你一般需要多久消化这种感觉？",
+    questionText: "你多久能缓过来？",
     primaryTraits: ["E"],
     discriminationIndex: 0.85,
     isForcedChoice: true,
     options: [
       {
         value: "A",
-        text: "转头就忘了，别人的评价影响不了我多久",
+        text: "转头就忘，评价影响不了我",
         traitScores: { A: 0, C: 0, E: 3, O: 0, X: 0, P: 0 }
       },
       {
         value: "B",
-        text: "当下有点失落，睡一觉就翻篇了",
+        text: "当下失落，睡一觉就好",
         traitScores: { A: 0, C: 0, E: 1, O: 0, X: 0, P: 0 }
       },
       {
         value: "C",
-        text: "会蔫一两天，干什么都提不起劲",
+        text: "蔫一两天，提不起劲",
         traitScores: { A: 0, C: 0, E: -1, O: 0, X: 0, P: 0 }
       },
       {
         value: "D",
-        text: "会反复琢磨好几天，甚至开始怀疑自己",
+        text: "琢磨好几天，甚至怀疑自己",
         traitScores: { A: 0, C: 0, E: -3, O: 0, X: 0, P: 0 }
       }
     ]
@@ -212,22 +212,22 @@ export const questionsV4ExtendedPart2: AdaptiveQuestion[] = [
     options: [
       {
         value: "A",
-        text: "新的一周开始了，说不定会有好事发生",
+        text: "新的一周，说不定有好事",
         traitScores: { A: 0, C: 0, E: 0, O: 0, X: 0, P: 3 }
       },
       {
         value: "B",
-        text: "虽然不想起，但起来之后状态还不错",
+        text: "不想起，但起来还行",
         traitScores: { A: 0, C: 0, E: 0, O: 0, X: 0, P: 1 }
       },
       {
         value: "C",
-        text: "又要开始循环了，有点提不起劲",
+        text: "又要循环，提不起劲",
         traitScores: { A: 0, C: 0, E: 0, O: 0, X: 0, P: -1 }
       },
       {
         value: "D",
-        text: "一想到这一周的事就觉得很累",
+        text: "想到这一周就累",
         traitScores: { A: 0, C: 0, E: 0, O: 0, X: 0, P: -3 }
       }
     ]
@@ -246,22 +246,22 @@ export const questionsV4ExtendedPart2: AdaptiveQuestion[] = [
     options: [
       {
         value: "A",
-        text: "开心！这种小运气能让我乐呵一整天",
+        text: "小运气能乐一整天",
         traitScores: { A: 0, C: 0, E: 0, O: 0, X: 0, P: 3 }
       },
       {
         value: "B",
-        text: "挺高兴的，顺手就去换了一瓶",
+        text: "挺高兴，顺手去换了",
         traitScores: { A: 0, C: 0, E: 0, O: 0, X: 0, P: 1 }
       },
       {
         value: "C",
-        text: "还好吧，就是一瓶饮料而已",
+        text: "还好，就一瓶饮料",
         traitScores: { A: 0, C: 0, E: 0, O: 0, X: 0, P: -1 }
       },
       {
         value: "D",
-        text: "没什么感觉，这种小事不值得在意",
+        text: "没什么感觉",
         traitScores: { A: 0, C: 0, E: 0, O: 0, X: 0, P: -3 }
       }
     ]
@@ -272,7 +272,7 @@ export const questionsV4ExtendedPart2: AdaptiveQuestion[] = [
     id: "Q143",
     level: 2,
     category: "预期风格",
-    scenarioText: "你们打算尝试一件谁都没做过的事，朋友问你：「你觉得会顺利吗？」",
+    scenarioText: "你们要做一件谁都没做过的事，朋友问：「会顺利吗？」",
     questionText: "你的真实预期更接近？",
     primaryTraits: ["P"],
     discriminationIndex: 0.85,
@@ -306,8 +306,8 @@ export const questionsV4ExtendedPart2: AdaptiveQuestion[] = [
     id: "Q144",
     level: 3,
     category: "叙事基调",
-    scenarioText: "夜深人静，你回顾过去这半年的生活。",
-    questionText: "浮现在你脑海里的更多是？",
+    scenarioText: "夜深人静，回想这半年。",
+    questionText: "你想到的更多是？",
     primaryTraits: ["P"],
     discriminationIndex: 0.85,
     isForcedChoice: true,
@@ -319,12 +319,12 @@ export const questionsV4ExtendedPart2: AdaptiveQuestion[] = [
       },
       {
         value: "B",
-        text: "有起有落，但总体是在往上走的",
+        text: "有起有落，总体往上走",
         traitScores: { A: 0, C: 0, E: 0, O: 0, X: 0, P: 1 }
       },
       {
         value: "C",
-        text: "平平淡淡，说不上好也说不上坏",
+        text: "平平淡淡，不好不坏",
         traitScores: { A: 0, C: 0, E: 0, O: 0, X: 0, P: -1 }
       },
       {
@@ -340,30 +340,30 @@ export const questionsV4ExtendedPart2: AdaptiveQuestion[] = [
     id: "Q145",
     level: 2,
     category: "评价框架",
-    scenarioText: "你第一次尝试一家新餐厅，味道只能算一般。",
-    questionText: "之后跟朋友聊起这家店，你会怎么说？",
+    scenarioText: "你试了一家新餐厅，味道一般。",
+    questionText: "跟朋友聊起，你会怎么说？",
     primaryTraits: ["P"],
     discriminationIndex: 0.85,
     isForcedChoice: true,
     options: [
       {
         value: "A",
-        text: "虽然味道一般，但发现新店的过程挺好玩",
+        text: "发现新店的过程挺好玩",
         traitScores: { A: 0, C: 0, E: 0, O: 0, X: 0, P: 3 }
       },
       {
         value: "B",
-        text: "中规中矩吧，至少有个别菜还有亮点",
+        text: "中规中矩，个别菜还行",
         traitScores: { A: 0, C: 0, E: 0, O: 0, X: 0, P: 1 }
       },
       {
         value: "C",
-        text: "不太行，应该不会再去第二次了",
+        text: "不太行，不会再去",
         traitScores: { A: 0, C: 0, E: 0, O: 0, X: 0, P: -1 }
       },
       {
         value: "D",
-        text: "踩雷了，早知道就不该抱期待",
+        text: "踩雷了，早知道不抱期待",
         traitScores: { A: 0, C: 0, E: 0, O: 0, X: 0, P: -3 }
       }
     ]
@@ -380,30 +380,30 @@ export const questionsV4ExtendedPart2: AdaptiveQuestion[] = [
     id: "Q146",
     level: 3,
     category: "情绪调节",
-    scenarioText: "大家讨论时，有人当众指出了你犯的一个小错误。",
-    questionText: "你内心的第一反应更接近？",
+    scenarioText: "讨论时，有人当众指出你犯的小错。",
+    questionText: "你的第一反应？",
     primaryTraits: ["E"],
     discriminationIndex: 0.85,
     isForcedChoice: true,
     options: [
       {
         value: "A",
-        text: "错了就改，被指出问题没什么大不了",
+        text: "错了就改，没什么大不了",
         traitScores: { A: 0, C: 0, E: 3, O: 0, X: 0, P: 0 }
       },
       {
         value: "B",
-        text: "有点不好意思，但很快就过去了",
+        text: "有点不好意思，很快过去",
         traitScores: { A: 0, C: 0, E: 1, O: 0, X: 0, P: 0 }
       },
       {
         value: "C",
-        text: "脸上挂不住，好一会儿都觉得别扭",
+        text: "脸上挂不住，别扭半天",
         traitScores: { A: 0, C: 0, E: -1, O: 0, X: 0, P: 0 }
       },
       {
         value: "D",
-        text: "特别难堪，之后一直在想大家会怎么看我",
+        text: "特别难堪，一直想别人怎么看",
         traitScores: { A: 0, C: 0, E: -3, O: 0, X: 0, P: 0 }
       }
     ]
@@ -422,7 +422,7 @@ export const questionsV4ExtendedPart2: AdaptiveQuestion[] = [
     options: [
       {
         value: "A",
-        text: "先发消息说明情况，再慢慢找路，急也没用",
+        text: "先发消息说明，再慢慢找路",
         traitScores: { A: 0, C: 0, E: 3, O: 0, X: 0, P: 0 }
       },
       {
@@ -437,7 +437,7 @@ export const questionsV4ExtendedPart2: AdaptiveQuestion[] = [
       },
       {
         value: "D",
-        text: "整个人都紧绷了，到了之后很久都缓不过来",
+        text: "整个人紧绷，到了也缓不过来",
         traitScores: { A: 0, C: 0, E: -3, O: 0, X: 0, P: 0 }
       }
     ]
@@ -471,7 +471,7 @@ export const questionsV4ExtendedPart2: AdaptiveQuestion[] = [
       },
       {
         value: "D",
-        text: "越想越清醒，尴尬的画面在脑子里循环播放",
+        text: "越想越清醒，画面反复回放",
         traitScores: { A: 0, C: 0, E: -3, O: 0, X: 0, P: 0 }
       }
     ]
@@ -495,17 +495,17 @@ export const questionsV4ExtendedPart2: AdaptiveQuestion[] = [
       },
       {
         value: "B",
-        text: "当下挺暖的，这一天心情都不错",
+        text: "当下挺暖，一天心情都好",
         traitScores: { A: 0, C: 0, E: 0, O: 0, X: 0, P: 1 }
       },
       {
         value: "C",
-        text: "礼貌谢谢对方，但转头就忘了",
+        text: "道声谢，转头就忘",
         traitScores: { A: 0, C: 0, E: 0, O: 0, X: 0, P: -1 }
       },
       {
         value: "D",
-        text: "反而会怀疑对方是不是客套话",
+        text: "会怀疑是不是客套",
         traitScores: { A: 0, C: 0, E: 0, O: 0, X: 0, P: -3 }
       }
     ]
@@ -531,22 +531,22 @@ export const questionsV4ExtendedPart2: AdaptiveQuestion[] = [
     options: [
       {
         value: "A",
-        text: "改签或重新买一张就好，路上就当多看了一段风景",
+        text: "马上改签，顺手把后面的行程排好",
         traitScores: { A: 0, C: 0, E: 3, O: 0, X: 0, P: 0 }
       },
       {
         value: "B",
-        text: "有点懊恼，但解决问题要紧，先处理再说",
+        text: "先骂自己两句，再去窗口处理",
         traitScores: { A: 0, C: 0, E: 1, O: 0, X: 0, P: 0 }
       },
       {
         value: "C",
-        text: "会非常自责，一路上都在想自己怎么这么粗心",
+        text: "站着看票发呆，半天没动",
         traitScores: { A: 0, C: 0, E: -1, O: 0, X: 0, P: 0 }
       },
       {
         value: "D",
-        text: "心态崩了，觉得这趟出行全毁了",
+        text: "不想去了，掉头回家",
         traitScores: { A: 0, C: 0, E: -3, O: 0, X: 0, P: 0 }
       }
     ]
@@ -568,7 +568,7 @@ export const questionsV4ExtendedPart2: AdaptiveQuestion[] = [
     id: "Q151",
     level: 2,
     category: "情绪调节",
-    scenarioText: "约好一起吃饭，朋友临时说有事来不了了，这已经是第二次。",
+    scenarioText: "约好吃饭，朋友第二次临时说来不了。",
     questionText: "你的第一反应更接近？",
     primaryTraits: ["E", "A"],
     discriminationIndex: 0.8,
@@ -576,22 +576,22 @@ export const questionsV4ExtendedPart2: AdaptiveQuestion[] = [
     options: [
       {
         value: "A",
-        text: "可能真的有急事，改天再约就好",
+        text: "大概真有事，改天再约",
         traitScores: { A: 2, C: 0, E: 3, O: 0, X: 0, P: 0 }
       },
       {
         value: "B",
-        text: "有点失落，但表示理解，另约时间",
+        text: "有点失落，但理解",
         traitScores: { A: 1, C: 0, E: 1, O: 0, X: 0, P: 0 }
       },
       {
         value: "C",
-        text: "会觉得不被重视，回复明显变冷淡",
+        text: "觉得不被重视，变冷淡",
         traitScores: { A: -1, C: 0, E: -1, O: 0, X: 0, P: 0 }
       },
       {
         value: "D",
-        text: "很受伤，开始重新评估这段关系",
+        text: "很受伤，重新看这段关系",
         traitScores: { A: -2, C: 0, E: -3, O: 0, X: 0, P: 0 }
       }
     ]
@@ -602,7 +602,7 @@ export const questionsV4ExtendedPart2: AdaptiveQuestion[] = [
     id: "Q152",
     level: 2,
     category: "压力应对",
-    scenarioText: "小组展示时，队友负责的环节出了错，连累整个组被扣分。",
+    scenarioText: "小组展示，队友那部分出错，全组被扣分。",
     questionText: "事后你更可能？",
     primaryTraits: ["E", "A"],
     discriminationIndex: 0.8,
@@ -610,22 +610,22 @@ export const questionsV4ExtendedPart2: AdaptiveQuestion[] = [
     options: [
       {
         value: "A",
-        text: "安慰队友没关系，大家一起补救过就好",
+        text: "安慰队友，一起补救",
         traitScores: { A: 2, C: 0, E: 3, O: 0, X: 0, P: 0 }
       },
       {
         value: "B",
-        text: "不怪队友，但会一起复盘下次怎么避免",
+        text: "不怪队友，复盘怎么避免",
         traitScores: { A: 1, C: 0, E: 1, O: 0, X: 0, P: 0 }
       },
       {
         value: "C",
-        text: "嘴上不说，心里会有点耿耿于怀",
+        text: "嘴上不说，心里介意",
         traitScores: { A: -1, C: 0, E: -1, O: 0, X: 0, P: 0 }
       },
       {
         value: "D",
-        text: "很难释怀，之后不太想再和这个人一组",
+        text: "很难释怀，不想再一组",
         traitScores: { A: -2, C: 0, E: -3, O: 0, X: 0, P: 0 }
       }
     ]
@@ -644,22 +644,22 @@ export const questionsV4ExtendedPart2: AdaptiveQuestion[] = [
     options: [
       {
         value: "A",
-        text: "笑笑让对方先说，等下再接着聊",
+        text: "笑笑让对方先说",
         traitScores: { A: 2, C: 0, E: 3, O: 0, X: 0, P: 0 }
       },
       {
         value: "B",
-        text: "稍微停顿一下，等对方说完再继续",
+        text: "等对方说完再继续",
         traitScores: { A: 1, C: 0, E: 1, O: 0, X: 0, P: 0 }
       },
       {
         value: "C",
-        text: "兴致被打断，后面就有点不想讲了",
+        text: "兴致断了，不想再讲",
         traitScores: { A: -1, C: 0, E: -1, O: 0, X: 0, P: 0 }
       },
       {
         value: "D",
-        text: "心里很不舒服，干脆闭嘴听别人说",
+        text: "不太舒服，干脆不说了",
         traitScores: { A: -2, C: 0, E: -3, O: 0, X: 0, P: 0 }
       }
     ]
@@ -681,7 +681,7 @@ export const questionsV4ExtendedPart2: AdaptiveQuestion[] = [
     id: "Q166",
     level: 2,
     category: "承诺推进",
-    scenarioText: "你答应朋友下个月的聚会由你来订地方，时间还很宽裕。",
+    scenarioText: "下个月的聚会由你订地方，时间还宽裕。",
     questionText: "你一般会怎么推进？",
     primaryTraits: ["C"],
     discriminationIndex: 0.85,
@@ -689,22 +689,22 @@ export const questionsV4ExtendedPart2: AdaptiveQuestion[] = [
     options: [
       {
         value: "A",
-        text: "这周就把候选地点和备选方案都整理好",
+        text: "这周就把候选地点列好",
         traitScores: { A: 0, C: 2, E: 0, O: 0, X: 0, P: 0 }
       },
       {
         value: "B",
-        text: "先记在心里，这两周内找时间看一圈",
+        text: "这两周内找时间看一圈",
         traitScores: { A: 0, C: 1, E: 0, O: 0, X: 0, P: 0 }
       },
       {
         value: "C",
-        text: "看当时的安排，想起来就处理一下",
+        text: "想起来了再处理",
         traitScores: { A: 0, C: 0, E: 0, O: 0, X: 0, P: 0 }
       },
       {
         value: "D",
-        text: "临近约定日期再一口气搞定",
+        text: "临近了再一口气搞定",
         traitScores: { A: 0, C: -3, E: 0, O: 0, X: 0, P: 0 }
       }
     ]
@@ -715,7 +715,7 @@ export const questionsV4ExtendedPart2: AdaptiveQuestion[] = [
     id: "Q167",
     level: 2,
     category: "好奇驱动",
-    scenarioText: "聊天时朋友兴致勃勃地聊起一个你完全没接触过的领域，比如观星或城市漫步路线考据。",
+    scenarioText: "朋友兴致勃勃地讲起一个你没接触过的领域。",
     questionText: "你的反应更接近？",
     primaryTraits: ["O"],
     discriminationIndex: 0.85,
@@ -723,22 +723,22 @@ export const questionsV4ExtendedPart2: AdaptiveQuestion[] = [
     options: [
       {
         value: "A",
-        text: "来了兴趣，回头自己查了一堆相关资料",
+        text: "来兴趣了，回头自己查",
         traitScores: { A: 0, C: 0, E: 0, O: 2, X: 0, P: 0 }
       },
       {
         value: "B",
-        text: "会顺着追问几个自己感兴趣的点",
+        text: "顺着问几个问题",
         traitScores: { A: 0, C: 0, E: 0, O: 1, X: 0, P: 0 }
       },
       {
         value: "C",
-        text: "听着觉得挺新鲜，但不会主动深挖",
+        text: "听着新鲜，不往下追",
         traitScores: { A: 0, C: 0, E: 0, O: 0, X: 0, P: 0 }
       },
       {
         value: "D",
-        text: "礼貌附和两句，内容实在提不起劲",
+        text: "客气两声，没往下接",
         traitScores: { A: 0, C: 0, E: 0, O: -3, X: 0, P: 0 }
       }
     ]

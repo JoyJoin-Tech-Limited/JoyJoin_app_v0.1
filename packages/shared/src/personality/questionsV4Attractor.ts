@@ -442,7 +442,7 @@ export const questionsV4Attractor: AdaptiveQuestion[] = [
       },
       {
         value: "C",
-        text: "跟熟的人聊聊今天",
+        text: "找熟的人聊点别的",
         traitScores: { A: 3, C: 0, E: 0, O: -1, X: 3, P: 0 }
       },
       {
@@ -576,17 +576,17 @@ export const questionsV4Attractor: AdaptiveQuestion[] = [
       },
       {
         value: "B",
-        text: "能跟熟人待着就挺好",
+        text: "有熟人在就行",
         traitScores: { A: 0, C: 0, E: 0, O: 0, X: 1, P: 0 }
       },
       {
         value: "C",
-        text: "去一趟，随便待待",
+        text: "去不去都行",
         traitScores: { A: 0, C: 0, E: 1, O: 0, X: -2, P: -3 }
       },
       {
         value: "D",
-        text: "待一会儿就走，人多了累",
+        text: "露个面就走",
         traitScores: { A: 0, C: 0, E: -1, O: 0, X: -4, P: 0 }
       }
     ]
@@ -779,12 +779,12 @@ export const questionsV4Attractor: AdaptiveQuestion[] = [
     options: [
       {
         value: "A",
-        text: "先喊一句「能搞定」，把气提起来",
+        text: "先给全组打气",
         traitScores: { A: -1, C: -2, E: 0, O: -2, X: 4, P: 5 }
       },
       {
         value: "B",
-        text: "说「慢慢来」，一条条解决",
+        text: "让大家慢下来，一条条解决",
         traitScores: { A: 0, C: 0, E: 1, O: 0, X: -1, P: -2 }
       },
       {
@@ -1197,7 +1197,7 @@ export const questionsV4Attractor: AdaptiveQuestion[] = [
       },
       {
         value: "slider_100",
-        text: "超想热闹一下，快叫上朋友！",
+        text: "超想热闹，快叫上朋友",
         traitScores: { X: 4, P: 3 },
       },
     ],

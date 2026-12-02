@@ -347,7 +347,7 @@ export const questionsV4Advanced: AdaptiveQuestion[] = [
       },
       {
         value: "C",
-        text: "去拿点吃的喝的",
+        text: "张罗吃喝，照应大家",
         traitScores: { A: 1, C: 1, E: 1, O: 0, X: -1, P: -1 }
       },
       {
