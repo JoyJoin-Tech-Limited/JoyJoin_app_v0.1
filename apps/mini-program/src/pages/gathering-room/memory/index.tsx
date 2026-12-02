@@ -41,10 +41,6 @@ export default function GatheringRoomMemoryPage() {
     () => roomState?.members.find((member) => member.userId === user?.id) ?? null,
     [roomState, user?.id]
   )
-  const itemsById = useMemo(
-    () => new Map((self?.equippedItems ?? []).map((item) => [item.id, item] as const)),
-    [self]
-  )
   const dateLabel = formatMemoryDate(roomState?.eventDateTime)
   const venueName = roomState?.venue?.name ?? '地点未公布'
 
@@ -54,8 +50,6 @@ export default function GatheringRoomMemoryPage() {
       displayName: self?.displayName ?? user?.displayName ?? '桌友',
       tagline: dateLabel,
       pixelArchetypeId: self?.archetype ?? null,
-      outfit: self?.outfit ?? null,
-      itemsById,
     },
     // No QR and no equipment lookups: this smaller poster remains shareable
     // when a layer or the full-outfit path fails, and still carries the date.
@@ -112,8 +106,6 @@ export default function GatheringRoomMemoryPage() {
           <View className='gathering-room-memory__avatar'>
             <PixelAvatarComposite
               archetypeId={self.archetype}
-              outfit={self.outfit}
-              itemsById={itemsById}
               variant='full'
             />
           </View>
@@ -159,7 +151,7 @@ export default function GatheringRoomMemoryPage() {
       <View className='gathering-room-memory__actions'>
         <Button
           className='gathering-room-memory__share'
-          disabled={profileCardShare.isGenerating || !self?.archetype || !self?.outfit}
+          disabled={profileCardShare.isGenerating || !self?.archetype}
           onClick={() => void profileCardShare.handleShare()}
         >
           {profileCardShare.isGenerating ? '正在生成…' : '保存这一页'}

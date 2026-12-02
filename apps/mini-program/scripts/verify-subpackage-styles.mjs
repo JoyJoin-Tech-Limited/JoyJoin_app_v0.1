@@ -6,8 +6,8 @@
  * component's WXSS into a chunk the page never loads — WeChat applies only the
  * page's own WXSS plus the app.wxss chain. This regression blanked the
  * my-image stage for all 11 non-spider archetypes (2026-07-21): the V2
- * composite rules were chunked into the unreachable
- * `pages/profile-linked/three-avatar.wxss`.
+ * composite rules were chunked into a subpackage WXSS file the page never
+ * loaded.
  *
  * The fix is to `@use` the component SCSS inside the page SCSS so the rules
  * are compiled into the page WXSS itself. This script fails the build when a
@@ -23,26 +23,7 @@ import { fileURLToPath } from 'node:url'
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const DIST_ROOT = path.resolve(__dirname, '..', 'dist')
 
-const AVATAR_STAGE_SELECTORS = [
-  'pixel-avatar-3d',
-  'pixel-avatar-composite',
-  // The 3D boot failure / non-spider path renders the V2 composite inside
-  // this wrapper; if its rules are chunked away the fallback stage blanks.
-  'pixel-avatar-3d__fallback-stage',
-  // PixelAvatarFallback.scss uses the `pixel-avatar` root class (not
-  // `pixel-avatar-fallback`); `--pixel-fur` is its unique custom property.
-  '--pixel-fur',
-]
-
 const REQUIREMENTS = [
-  {
-    page: 'pages/profile-linked/my-image/index.wxss',
-    selectors: [...AVATAR_STAGE_SELECTORS, 'my-image__stage', 'identity-stage'],
-  },
-  {
-    page: 'pages/profile-linked/my-image/qa3d/index.wxss',
-    selectors: [...AVATAR_STAGE_SELECTORS],
-  },
   {
     // Blank-stage trap (2026-07-23) and its 2026-11-17 re-shape: the identity
     // scene sizes itself with `height: 100%`, which only resolves against a
@@ -62,6 +43,14 @@ const REQUIREMENTS = [
       // style-splitting trap guard as the families above.
       'guidance-tip-card__row{',
       'profile-page__guidance-dock{',
+      // Component-level defense for the same trap: the scene root
+      // (IdentityStageScene) inherits the host's computed min-height so future
+      // min-height-only hosts stay open. This used to be asserted on
+      // `common.wxss` because the scene was imported by two pages; after the
+      // 我的形象 page (`pages/profile-linked/my-image`) was removed on
+      // 2026-12-02, 我的 is its only importer, so the rule now compiles into
+      // THIS page chunk — assert it here, where the scene actually renders.
+      '.identity-stage{position:relative;width:100%;height:100%;min-height:inherit',
     ],
   },
   {
@@ -125,13 +114,12 @@ const REQUIREMENTS = [
     ],
   },
   {
-    // Zero-CSS regression (2026-07-26): SquadTableCard + the table-transition
-    // line shipped with NO stylesheet at all (the "giant circles" incident) —
-    // their classes now live in the page SCSS and must reach the page WXSS.
+    // Zero-CSS regression (2026-07-26): the table-transition line shipped with
+    // NO stylesheet at all (the "giant circles" incident) — its classes now
+    // live in the page SCSS and must reach the page WXSS. (The SquadTableCard
+    // sibling was retired 2026-12-02, so only the surviving line is guarded.)
     page: 'pages/squad-unboxing/index.wxss',
     selectors: [
-      'squad-unboxing__table-card-head{',
-      'squad-unboxing__table-card-save{',
       'squad-unboxing__table-transition{',
       // Landing beat (2026-11-11): the only motion a sealed-card entry gets.
       // If style-splitting ever drops these, the box arrives with no beat and
@@ -140,12 +128,6 @@ const REQUIREMENTS = [
       'squad-unboxing__blind-box-visual--landing{',
       'squad-unboxing__blind-box-lid--landing{',
     ],
-  },
-  {
-    // Component-level defense for the same trap: the scene root inherits the
-    // host's computed min-height so future min-height-only hosts stay open.
-    page: 'common.wxss',
-    selectors: ['.identity-stage{position:relative;width:100%;height:100%;min-height:inherit'],
   },
   {
     // Pool-registration mascot section (2026-08-05): the dedicated 悦仔 row
@@ -526,7 +508,7 @@ for (const { page, selectors } of REQUIREMENTS) {
   if (missing.length > 0) {
     console.error(`✗ ${page} is missing required selectors: ${missing.join(', ')}`)
     console.error('  Subpackage style-splitting regression: `@use` the component SCSS in the page SCSS')
-    console.error('  (see the header comment of apps/mini-program/src/pages/profile-linked/my-image/index.scss).')
+    console.error('  (see the header comment of apps/mini-program/src/pages/icebreaker-session/index.scss).')
     failed = true
   } else {
     console.log(`✓ ${page}: ${selectors.length} required selectors present`)

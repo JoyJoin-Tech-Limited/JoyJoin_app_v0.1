@@ -51,6 +51,13 @@ $pixel-avatar-squash: 0.85;
     inset: 0;
     width: 100%;
     height: 100%;
+
+    // Canonical single-image look (2026-12-02). Equipment layers are gone, so
+    // this modifier marks the approved starter art and gives a future
+    // archetype-specific art pass one stable hook.
+    &--approved-starter {
+      object-fit: contain;
+    }
   }
 
   &__layer {

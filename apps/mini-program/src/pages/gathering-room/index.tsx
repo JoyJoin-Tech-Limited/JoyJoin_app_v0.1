@@ -57,14 +57,9 @@ export default function GatheringRoomPage() {
   // the same equipment payload the seat avatars render, so the sheet can show
   // the exact look the group sees without another request.
   const selectedPixelAvatar = useMemo(() => {
-    if (!selectedMember?.archetype || !selectedMember.outfit) return null
-    const itemsById = new Map(
-      (selectedMember.equippedItems ?? []).map((item) => [item.id, item] as const),
-    )
+    if (!selectedMember?.archetype) return null
     return {
       archetype: selectedMember.archetype,
-      outfit: selectedMember.outfit,
-      itemsById,
     }
   }, [selectedMember])
 
@@ -545,10 +540,6 @@ export default function GatheringRoomPage() {
           isCurrentUser={selectedMember.userId === currentUserId}
           reduceMotion={controller.reducedMotion}
           onClose={controller.closeSheet}
-          onOpenMyImage={() => {
-            haptics('light')
-            void Taro.navigateTo({ url: '/pages/profile-linked/my-image/index' })
-          }}
           onViewAllMembers={() => openPoolGroupDetail(groupId)}
           actionSlot={
             selectedMember.userId !== currentUserId && selectedMemberState?.canPoke ? (

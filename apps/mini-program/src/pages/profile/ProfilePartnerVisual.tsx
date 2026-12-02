@@ -1,81 +1,28 @@
 import { Image, View } from '@tarojs/components'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import ArchetypeHead from '../../components/mascot/ArchetypeHead'
 import PixelAvatarComposite from '../../components/profile/PixelAvatarComposite'
-import type { EquipmentItem, EquipmentOutfit } from '../../lib/profile/equipmentApi'
 import { ARCHETYPE_ASSET_MAP } from '../../lib/utils/archetypeAssets'
 import { localAsset } from '../../lib/utils/cdnAssets'
-import { logError } from '../../lib/utils/logger'
 
-// Extracted from index.tsx (craft pass 2026-10-24): partner visual +
-// equipment slot artwork. Page-size discipline (harness 1800-line blocker).
-// NO SCSS import here by design — every profile-page__* rule compiles into
-// the owning page's WXSS (subpackage style-splitting rule, same pattern as
-// GuidanceTipCard; verify-subpackage-styles gate).
-
-const EMPTY_EQUIPMENT_OUTFIT: EquipmentOutfit = {
-  topItemId: null,
-  bottomItemId: null,
-  shoesItemId: null,
-  accessoryItemId: null,
-  version: 0,
-}
-
-const DEFAULT_EQUIPMENT_PLACEHOLDER_URL = localAsset('/assets/joyjoin-logo-tab.png')
-
-export function EquipmentPreviewArtwork({
-  item,
-  artworkUrl,
-}: {
-  item: EquipmentItem
-  artworkUrl: string | null
-}) {
-  const [source, setSource] = useState<'artwork' | 'default' | 'empty'>(
-    artworkUrl ? 'artwork' : 'default',
-  )
-
-  useEffect(() => {
-    setSource(artworkUrl ? 'artwork' : 'default')
-  }, [artworkUrl, item.id])
-
-  const image = source === 'artwork' ? artworkUrl : DEFAULT_EQUIPMENT_PLACEHOLDER_URL
-
-  if (source === 'empty' || !image) {
-    return <View className='profile-page__equipment-slot-mark' aria-hidden='true' />
-  }
-
-  return (
-    <Image
-      className={`profile-page__equipment-slot-art${source === 'default' ? ' profile-page__equipment-slot-art--placeholder' : ''}`}
-      src={image}
-      mode='aspectFit'
-      lazyLoad={false}
-      aria-hidden='true'
-      onError={() => {
-        logError('profile:equipment_asset_error', {
-          itemId: item.id,
-          image,
-        })
-        setSource((current) => current === 'artwork' ? 'default' : 'empty')
-      }}
-    />
-  )
-}
+// Extracted from index.tsx (craft pass 2026-10-24): partner visual.
+// Page-size discipline (harness 1800-line blocker). NO SCSS import here by
+// design — every profile-page__* rule compiles into the owning page's WXSS
+// (subpackage style-splitting rule, same pattern as GuidanceTipCard;
+// verify-subpackage-styles gate).
+// 2026-12-02: the equipment dock (and its slot artwork) was removed with the
+// wardrobe; the pixel branch now renders the archetype's one designed look.
 
 export default function ProfilePartnerVisual({
   archetype,
   archetypeName,
   displayName,
   pixelEnabled,
-  outfit,
-  itemsById,
 }: {
   archetype: string | null
   archetypeName: string | null
   displayName: string
   pixelEnabled: boolean
-  outfit?: EquipmentOutfit
-  itemsById: Map<string, EquipmentItem>
 }) {
   const asset = archetype ? ARCHETYPE_ASSET_MAP[archetype] : undefined
   const [sourceKind, setSourceKind] = useState<'webp' | 'png' | 'fallback'>('webp')
@@ -85,8 +32,6 @@ export default function ProfilePartnerVisual({
       <View className='profile-page__partner-pixel'>
         <PixelAvatarComposite
           archetypeId={archetype}
-          outfit={outfit ?? EMPTY_EQUIPMENT_OUTFIT}
-          itemsById={itemsById}
           variant='compact'
           className='profile-page__partner-pixel-composite'
         />

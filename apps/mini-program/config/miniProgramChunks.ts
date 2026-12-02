@@ -1,4 +1,3 @@
-const AVATAR_3D_CHUNK_NAME = 'pages/profile-linked/three-avatar'
 const MAIN_PACKAGE = 'main'
 
 const SUBPACKAGE_ROOTS = [
@@ -87,13 +86,6 @@ export function miniProgramManualChunks(
   api: ManualChunksApi,
 ): string | null | undefined {
   const normalizedId = normalizeModuleId(id)
-  if (
-    /node_modules[\\/]three[\\/]/.test(id) ||
-    /[\\/]src[\\/]lib[\\/]profile[\\/]avatar3d[\\/]/.test(id) ||
-    /[\\/]src[\\/]components[\\/]profile[\\/]PixelAvatar3D\.tsx$/.test(id)
-  ) {
-    return AVATAR_3D_CHUNK_NAME
-  }
 
   REG_NODE_MODULES_DIR.lastIndex = 0
   if (/node_modules[\\/]@tarojs[\\/]vite-runner/.test(id)) return null

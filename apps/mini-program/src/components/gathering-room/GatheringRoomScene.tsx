@@ -212,14 +212,6 @@ export const QUICK_POKE_LABELS: Record<RoomPokeEmoji, string> = {
   drink: '干杯',
 }
 
-const EMPTY_OUTFIT: EquipmentOutfitView = {
-  topItemId: null,
-  bottomItemId: null,
-  shoesItemId: null,
-  accessoryItemId: null,
-  version: 1,
-}
-
 const OWN_CONFIRMATION_PULSE_MS = 480
 const CELEBRATION_ENTER_MS = 360
 const CELEBRATION_HOLD_MS = 1400
@@ -386,11 +378,6 @@ const GatheringRoomSeat = memo(function GatheringRoomSeat({
 
   const name = profile.displayName || '队友'
 
-  const itemsById = useMemo(
-    () => new Map((profile.equippedItems ?? []).map((item) => [item.id, item])),
-    [profile.equippedItems],
-  )
-
   const canLongPressPoke = memberState.canPoke && !isOwn && realtimeConnectionEnabled
   const seatAriaLabel =
     `${name}${isOwn ? '（我）' : ''}，${memberState.statusLabel}，点按查看详情` +
@@ -418,8 +405,6 @@ const GatheringRoomSeat = memo(function GatheringRoomSeat({
           <View className='gathering-room-scene__seat-shadow' aria-hidden='true' />
           <PixelAvatarComposite
             archetypeId={profile.archetype ?? 'corgi'}
-            outfit={profile.outfit ?? EMPTY_OUTFIT}
-            itemsById={itemsById}
             variant='compact'
             className='gathering-room-scene__avatar'
           />

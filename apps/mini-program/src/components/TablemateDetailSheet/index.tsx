@@ -4,7 +4,6 @@ import { memo, useCallback, useEffect, useMemo, useRef, useState, type ReactNode
 import { resolveArchetype } from '@shared/personality/archetypeNames'
 import { getArchetypeHSL, formatHSLAsRGBA, getContrastSafeArchetypeColor } from '@shared/archetypeColors'
 import type { PoolGroupMemberSummary } from '@shared/api'
-import type { EquipmentItemView, EquipmentOutfitView } from '@shared/schema/equipment'
 import type { PairExplanation } from '@shared/types/groupAnalysis'
 import { ARCHETYPE_ASSET_MAP } from '../../lib/utils/archetypeAssets'
 import {
@@ -33,13 +32,10 @@ export interface TablemateDetailSheetProps {
   /** Optional action slot rendered between the interest-tags section and
    *  the primary CTA (e.g., gathering-room poke buttons). */
   actionSlot?: ReactNode
-  /** Full equipped look for the large pixel-avatar preview. */
+  /** Archetype whose designed look the large pixel preview shows. */
   pixelAvatar?: {
     archetype: string
-    outfit: EquipmentOutfitView
-    itemsById: ReadonlyMap<string, EquipmentItemView>
   } | null
-  onOpenMyImage?: () => void
   onViewAllMembers?: () => void
 }
 
@@ -64,7 +60,6 @@ function TablemateDetailSheet({
   onClose,
   actionSlot,
   pixelAvatar = null,
-  onOpenMyImage,
   onViewAllMembers,
 }: TablemateDetailSheetProps) {
   const [avatarFailed, setAvatarFailed] = useState(false)
@@ -180,12 +175,6 @@ function TablemateDetailSheet({
     haptics('light')
     Taro.previewImage({ urls: [member.avatarUrl], current: member.avatarUrl })
   }, [pixelAvatar, usingAvatar, member?.avatarUrl])
-
-  const handleOpenMyImage = useCallback(() => {
-    haptics('light')
-    setShowLookbook(false)
-    onOpenMyImage?.()
-  }, [onOpenMyImage])
 
   const handleViewAllMembers = useCallback(() => {
     haptics('light')
@@ -348,26 +337,15 @@ function TablemateDetailSheet({
             <View className='tablemate-sheet__action-slot'>{actionSlot}</View>
           ) : null}
 
-          {onViewAllMembers || onOpenMyImage ? (
+          {onViewAllMembers ? (
             <View className='tablemate-sheet__secondary-actions'>
-              {onViewAllMembers ? (
-                <View
-                  className='tablemate-sheet__secondary-link'
-                  role='button'
-                  onClick={handleViewAllMembers}
-                >
-                  <Text className='tablemate-sheet__secondary-link-text'>看全部同桌</Text>
-                </View>
-              ) : null}
-              {onOpenMyImage ? (
-                <View
-                  className='tablemate-sheet__secondary-link'
-                  role='button'
-                  onClick={handleOpenMyImage}
-                >
-                  <Text className='tablemate-sheet__secondary-link-text'>去我的形象调整穿搭</Text>
-                </View>
-              ) : null}
+              <View
+                className='tablemate-sheet__secondary-link'
+                role='button'
+                onClick={handleViewAllMembers}
+              >
+                <Text className='tablemate-sheet__secondary-link-text'>看全部同桌</Text>
+              </View>
             </View>
           ) : null}
 
@@ -389,19 +367,11 @@ function TablemateDetailSheet({
             <View className='tablemate-sheet__lookbook-stage'>
               <PixelAvatarComposite
                 archetypeId={pixelAvatar.archetype}
-                outfit={pixelAvatar.outfit}
-                itemsById={pixelAvatar.itemsById}
                 variant='full'
               />
             </View>
             <Text className='tablemate-sheet__lookbook-title'>活动当天会以这套形象出现</Text>
-            <Text className='tablemate-sheet__lookbook-caption'>装备与穿搭来自 TA 的「我的形象」</Text>
             <View className='tablemate-sheet__lookbook-actions'>
-              {onOpenMyImage ? (
-                <Button variant='secondary' onClick={handleOpenMyImage}>
-                  去我的形象
-                </Button>
-              ) : null}
               <Button variant='secondary' onClick={() => setShowLookbook(false)}>
                 收起
               </Button>

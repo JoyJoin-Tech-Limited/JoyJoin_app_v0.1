@@ -40,10 +40,6 @@ const MINI_PROGRAM_XIAOYUE_CONNECTION_REACTIONS_ENABLED =
 /** Build-time flag to enable H5 screenshot story modes (dev/preview only). */
 const MINI_PROGRAM_ENABLE_STORY_MODE =
   process.env.TARO_APP_ENABLE_STORY_MODE ?? ''
-/** Avatar 3D QA page entry on my-image (dev/preview only; page itself stays registered). */
-const MINI_PROGRAM_AVATAR_3D_QA =
-  process.env.TARO_APP_AVATAR_3D_QA ??
-  (process.env.NODE_ENV !== 'production' ? 'true' : '')
 /** M2 login-timing experiment build override ('1' = force on). Server flag is authoritative. */
 const MINI_PROGRAM_ONBOARDING_LOGIN_TIMING_EXPERIMENT =
   process.env.TARO_APP_ONBOARDING_LOGIN_TIMING_EXPERIMENT ?? ''
@@ -70,23 +66,8 @@ if (MINI_PROGRAM_NODE_ENV === 'production' && !MINI_PROGRAM_CDN_BASE_URL) {
 }
 
 /**
- * WebGL avatar (three.js + avatar3d) chunk routing.
- *
- * The 3D spider avatar stack is only reachable from pages/profile-linked/*
- * (my-image + qa3d — verified by import-cone grep 2026-07-18). Taro's
- * vite-runner forces every node_modules module into the root `vendors` chunk
- * (main package), which pushed the main package over WeChat's 2 MB zip
- * ceiling. Routing the whole avatar3d import cone into a slash-named chunk
- * emits the file inside the profile-linked subpackage directory instead
- * (chunkFileNames stays '[name].js'). Subpackage → main-package requires are
- * allowed by WeChat; main → subpackage is forbidden, so nothing outside this
- * cone may import these modules — keep it that way when adding imports.
- * Enforced by `npm run check:avatar3d-import-cone`
- * (scripts/check-avatar3d-import-cone.mjs), wired into build:weapp
- * (2026-08-11; regression: the K3 WebGL spike imported three from the
- * onboarding results page and blanked 原型揭晓 on device with wx://not-found).
+ * https://taro-docs.jd.com/docs/next/config#defineconfig-辅助函数
  */
-// https://taro-docs.jd.com/docs/next/config#defineconfig-辅助函数
 export default defineConfig<'vite'>(async (merge: MergeConfig) => {
   const baseConfig: UserConfigExport<'vite'> = {
     projectName: 'mini-program',
@@ -116,9 +97,6 @@ export default defineConfig<'vite'>(async (merge: MergeConfig) => {
       ),
       'process.env.TARO_APP_ENABLE_STORY_MODE': JSON.stringify(
         MINI_PROGRAM_ENABLE_STORY_MODE,
-      ),
-      'process.env.TARO_APP_AVATAR_3D_QA': JSON.stringify(
-        MINI_PROGRAM_AVATAR_3D_QA,
       ),
       'process.env.TARO_APP_ONBOARDING_LOGIN_TIMING_EXPERIMENT': JSON.stringify(
         MINI_PROGRAM_ONBOARDING_LOGIN_TIMING_EXPERIMENT,

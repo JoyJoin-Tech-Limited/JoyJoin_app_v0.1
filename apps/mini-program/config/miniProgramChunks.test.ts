@@ -44,14 +44,6 @@ describe('miniProgramManualChunks', () => {
     expect(miniProgramManualChunks('C:/repo/node_modules/@babel/runtime/helpers/extends.js', api)).toBe('babelHelpers')
   })
 
-  it('keeps the avatar 3D cone inside profile-linked', () => {
-    const api = graph({})
-
-    expect(miniProgramManualChunks('C:/repo/node_modules/three/build/three.module.js', api)).toBe(
-      'pages/profile-linked/three-avatar',
-    )
-  })
-
   it('routes a module used only by one subpackage into that subpackage', () => {
     const shared = 'C:/repo/src/pages/icebreaker-session/phases/RecapPhaseView.tsx'
     const barrel = 'C:/repo/src/pages/icebreaker-session/phaseViews.tsx'
