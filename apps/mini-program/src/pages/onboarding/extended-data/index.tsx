@@ -750,20 +750,40 @@ export default function ExtendedDataPage() {
       // The draft's job is done once the server accepts the selection.
       void Taro.removeStorage({ key: EXTENDED_DATA_DRAFT_KEY }).catch(() => {})
 
-      // Checkpoint + auth refresh are fire-and-forget: the submit response
-      // already carries the server-computed nextStep, and the background
-      // invalidateAuth() keeps the Infinity-stale auth cache fresh.
+      // Checkpoint is fire-and-forget; the nextStep below is not.
       void saveCheckpoint('extended-data')
-      void invalidateAuth()
-      // Old-server fallback: only refetch auth state when the submit response
-      // predates the nextStep field.
-      const nextStep = submitResponse.nextStep ?? (await getUserState()).nextStep
+
+      // The submit response is the authoritative source. Only an old-server
+      // response (no nextStep field) falls back to a *refreshed* auth read:
+      // awaiting the invalidation first is what stops a cached pre-submit
+      // step (or an empty one) from being mistaken for "onboarding complete".
+      let nextStep = submitResponse.nextStep
+      if (!nextStep) {
+        await invalidateAuth()
+        nextStep = (await getUserState()).nextStep
+      } else {
+        // Keeps the Infinity-stale auth cache warm for the next screen.
+        void invalidateAuth()
+      }
+
+      if (!nextStep) {
+        // Fail closed (2026-12-02): a missing step is NOT completion. This is
+        // the path that silently skipped 入场卡 — the navigation helper used to
+        // treat anything unknown as "discover". Keep the draft and let the user
+        // retry instead of moving them forward on a guess.
+        setIsPageExiting(false)
+        const message = getErrorForSurface('submit-failed', 'inline-error')
+        setError(message)
+        analytics.errorOccurred('submit_missing_next_step', message)
+        logError('[ExtendedData] submit response carried no nextStep', { selectedCount })
+        return
+      }
 
       analytics.stepCompleted({
         selectedInterestCount: selectedCount,
         topPriorityCount,
         totalHeat: selectionPreview.totalHeat,
-        nextStep: nextStep ?? 'profile-review',
+        nextStep,
       })
       // Submit succeeded — the onward navigation must not count as abandonment.
       markInterestsCompleted()

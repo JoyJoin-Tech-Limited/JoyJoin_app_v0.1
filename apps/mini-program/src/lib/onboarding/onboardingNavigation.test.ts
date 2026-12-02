@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { MINI_PROGRAM_ROUTES } from './onboardingRoutes'
 import {
   getMiniProgramRouteNavigationAction,
+  navigateToMiniProgramNextStep,
   navigateToMiniProgramRoute,
 } from './onboardingNavigation'
 
@@ -30,6 +31,24 @@ describe('mini-program onboarding navigation decisions', () => {
   it('uses replace or root navigation for non-tab onboarding routes', () => {
     expect(getMiniProgramRouteNavigationAction(MINI_PROGRAM_ROUTES.essentialData)).toBe('redirectTo')
     expect(getMiniProgramRouteNavigationAction(MINI_PROGRAM_ROUTES.extendedData, 'root')).toBe('reLaunch')
+  })
+
+  // Fail closed (2026-12-02): a missing or unknown step used to fall through
+  // to discover, which silently skipped the entry card. Staying put is the
+  // only recoverable outcome; guessing "complete" is not.
+  it('skips navigation entirely when the step is missing or unknown', async () => {
+    const taro = {
+      switchTab: vi.fn(),
+      redirectTo: vi.fn(),
+      reLaunch: vi.fn(),
+    }
+
+    await navigateToMiniProgramNextStep(undefined, { taro })
+    await navigateToMiniProgramNextStep('unknown-step', { taro })
+
+    expect(taro.switchTab).not.toHaveBeenCalled()
+    expect(taro.redirectTo).not.toHaveBeenCalled()
+    expect(taro.reLaunch).not.toHaveBeenCalled()
   })
 
   it('waits for the requested transition delay before navigating', async () => {

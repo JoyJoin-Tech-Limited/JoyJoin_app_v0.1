@@ -228,11 +228,13 @@ describe('mini-program onboarding routes', () => {
     expect(nextStepToMiniProgramRoute('extended-data')).toBe(MINI_PROGRAM_ROUTES.extendedData)
     expect(nextStepToMiniProgramRoute('profile-review')).toBe(MINI_PROGRAM_ROUTES.profileReview)
     expect(nextStepToMiniProgramRoute('discover')).toBe(MINI_PROGRAM_ROUTES.discover)
-    expect(nextStepToMiniProgramRoute(undefined)).toBe(MINI_PROGRAM_ROUTES.discover)
+    // Fail closed: a missing step must never read as "onboarding complete".
+    expect(nextStepToMiniProgramRoute(undefined)).toBeNull()
+    expect(nextStepToMiniProgramRoute(null)).toBeNull()
   })
 
-  it('defaults to discover for unknown step strings', () => {
-    expect(nextStepToMiniProgramRoute('')).toBe(MINI_PROGRAM_ROUTES.discover)
-    expect(nextStepToMiniProgramRoute('unknown-step')).toBe(MINI_PROGRAM_ROUTES.discover)
+  it('returns null for unknown step strings instead of guessing completion', () => {
+    expect(nextStepToMiniProgramRoute('')).toBeNull()
+    expect(nextStepToMiniProgramRoute('unknown-step')).toBeNull()
   })
 })

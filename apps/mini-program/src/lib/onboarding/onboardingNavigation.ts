@@ -2,6 +2,7 @@ import Taro from '@tarojs/taro'
 import type { OnboardingStep } from '../api/api'
 import { MINI_PROGRAM_ROUTES, nextStepToMiniProgramRoute } from './onboardingRoutes'
 import { buildDuoSharePath, consumePendingDuoContext } from '../duo/duoContext'
+import { logWarn } from '../utils/logger'
 
 export type MiniProgramNavigationMode = 'replace' | 'root'
 export type MiniProgramNavigationAction = 'switchTab' | 'redirectTo' | 'reLaunch'
@@ -83,7 +84,7 @@ export async function navigateToMiniProgramRoute(
 }
 
 export function navigateToMiniProgramNextStep(
-  step: OnboardingStep | string | undefined,
+  step: OnboardingStep | string | null | undefined,
   options?: {
     mode?: MiniProgramNavigationMode
     taro?: MiniProgramNavigator
@@ -104,7 +105,17 @@ export function navigateToMiniProgramNextStep(
       return navigateToMiniProgramRoute(poolRoute, { ...options, mode: 'root' })
     }
   }
-  return navigateToMiniProgramRoute(nextStepToMiniProgramRoute(step), options)
+
+  const route = nextStepToMiniProgramRoute(step)
+  if (!route) {
+    // Fail closed: never interpret a missing/unknown step as "done". Staying
+    // on the current screen is recoverable; skipping 入场卡 is not.
+    logWarn('[onboarding] nextStep missing or unknown, navigation skipped', {
+      step: step ?? null,
+    })
+    return Promise.resolve()
+  }
+  return navigateToMiniProgramRoute(route, options)
 }
 
 /**

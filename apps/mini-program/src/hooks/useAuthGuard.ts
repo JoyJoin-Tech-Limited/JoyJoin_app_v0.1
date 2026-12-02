@@ -8,7 +8,7 @@ import { capturePendingDuoContext } from '../lib/duo/duoContext'
 /**
  * Map a server-driven nextStep to the corresponding mini-program page route.
  */
-export function nextStepToRoute(step: NextStepType): string {
+export function nextStepToRoute(step: NextStepType): string | null {
   return nextStepToMiniProgramRoute(step)
 }
 
@@ -25,7 +25,10 @@ const ONBOARDING_STEPS: NextStepType[] = [
 ]
 
 const ONBOARDING_ROUTES = new Set(
-  ONBOARDING_STEPS.map((step) => nextStepToRoute(step).replace(/^\//, ''))
+  ONBOARDING_STEPS
+    .map((step) => nextStepToRoute(step))
+    .filter((route): route is string => Boolean(route))
+    .map((route) => route.replace(/^\//, '')),
 )
 
 /**
@@ -84,6 +87,8 @@ export function useAuthGuard(options?: {
       }
 
       const expectedRoute = nextStepToRoute(auth.nextStep)
+      // Fail closed: an unmapped step is not a reason to move the user.
+      if (!expectedRoute) return
       // Strip leading slash for comparison since currentRoute doesn't have one
       const expectedRouteBare = expectedRoute.replace(/^\//, '')
 
