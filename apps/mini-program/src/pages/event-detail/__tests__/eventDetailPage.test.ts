@@ -143,7 +143,7 @@ describe('event-detail done CTA survives the platform disabled styling', () => {
 // none of them (fail-closed = hide), and the guide stays inside the flow card.
 describe('event-detail trust layer insertion order (2026-10-21 lock)', () => {
   it('renders the activity guide after EventFlowStrip and before FAQ/活动介绍', () => {
-    const flowIdx = tsx.indexOf('<EventFlowStrip />')
+    const flowIdx = tsx.indexOf('<EventFlowStrip terminal={isTerminalEvent} />')
     const guideIdx = tsx.indexOf('<EventActivityGuide />')
     const faqIdx = tsx.indexOf('<EventFaqAccordion ')
     const descIdx = tsx.indexOf('event-detail__description-title')
@@ -155,18 +155,18 @@ describe('event-detail trust layer insertion order (2026-10-21 lock)', () => {
 
   it('mounts the guide as a sibling of EventFlowStrip inside the same flow card', () => {
     const flowCardIdx = tsx.indexOf("<View className='event-detail__card event-detail__flow-card'>")
-    const flowIdx = tsx.indexOf('<EventFlowStrip />')
+    const flowIdx = tsx.indexOf('<EventFlowStrip terminal={isTerminalEvent} />')
     const guideIdx = tsx.indexOf('<EventActivityGuide />')
     const flowCardCloseIdx = tsx.indexOf('</View>', guideIdx)
     const flowCard = tsx.slice(flowCardIdx, flowCardCloseIdx)
     expect(flowCardIdx).toBeGreaterThan(-1)
-    expect(flowCard).toContain('<EventFlowStrip />')
+    expect(flowCard).toContain('<EventFlowStrip terminal={isTerminalEvent} />')
     expect(flowCard).toContain('<EventActivityGuide />')
     expect(flowCardCloseIdx).toBeLessThan(tsx.indexOf('<EventFaqAccordion '))
   })
 
   it('gates all three trust layers behind isPoolEvent (blind-box detail renders none)', () => {
-    const flowIdx = tsx.indexOf('<EventFlowStrip />')
+    const flowIdx = tsx.indexOf('<EventFlowStrip terminal={isTerminalEvent} />')
     const guideIdx = tsx.indexOf('<EventActivityGuide />')
     const faqIdx = tsx.indexOf('<EventFaqAccordion ')
     const gateBefore = (idx: number) => {
@@ -206,7 +206,15 @@ describe('event-detail information subtraction (2026-12-02)', () => {
   it('keeps the arrival advice as a quiet note under the time value', () => {
     expect(tsx).toContain('event-detail__info-note')
     expect(tsx).toContain('建议提前 15 分钟到')
+    expect(tsx).toContain('{!isTerminalEvent ? (')
+    expect(tsx).toContain("event.status === 'completed'")
     expect(scss).toContain('&__info-note')
+    expect(scss).toContain('color: $color-text-tertiary-on-light')
+  })
+
+  it('suppresses the first-beat flow emphasis on terminal events', () => {
+    expect(tsx).toContain("const isTerminalEvent = isCancelledEvent || event.status === 'completed'")
+    expect(tsx).toContain('<EventFlowStrip terminal={isTerminalEvent} />')
   })
 
   it('drops the mascot tip and its unverifiable mood claim', () => {

@@ -26,3 +26,25 @@ describe('profile-review layer contract (2026-12-02)', () => {
     expect(scss).not.toContain('&__subtitle')
   })
 })
+
+// UIUX signoff P3-A/P3-C (2026-12-02): the 720ms success dwell counted the
+// same two facts six times and left a ghosted 修改资料 / 完整小档案 action under
+// the scrim. Keep one state line, one motion line, and no tappable controls
+// during the redirect.
+describe('profile-review completion contract (2026-12-02 UIUX signoff)', () => {
+  it('states 入场卡已生效 once and 前往下一步 once', () => {
+    expect(tsx.match(/入场卡已生效/g)?.length).toBe(1)
+    expect(tsx.match(/前往下一步/g)?.length).toBe(1)
+  })
+
+  it('does not render the retired completion title', () => {
+    expect(tsx).not.toContain('profile-review__completion-title')
+    expect(scss).not.toContain('&__completion-title')
+  })
+
+  it('hides edit and archive controls while celebrating', () => {
+    expect(tsx.match(/if \(isCelebrating\) return/g)?.length).toBeGreaterThanOrEqual(2)
+    expect(tsx).toMatch(/!isCelebrating \? \([\s\S]{0,400}?profile-review__chapter-action/)
+    expect(tsx).toMatch(/!isCelebrating \? \([\s\S]{0,400}?profile-review__archive-entry/)
+  })
+})

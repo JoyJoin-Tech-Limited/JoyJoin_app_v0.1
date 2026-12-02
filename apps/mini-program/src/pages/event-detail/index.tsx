@@ -146,6 +146,7 @@ export default function EventDetailPage() {
   // answers ineligible for them; this guard is defense-in-depth).
   const isCancelledEvent =
     event.status === 'cancelled' || event.status === 'declined' || event.status === 'archived'
+  const isTerminalEvent = isCancelledEvent || event.status === 'completed'
   const isPreMatchPool = isPoolEvent && (event.status === 'active' || event.status === 'matching')
   const showLockedFeedback = feedbackState === 'locked' && !isPreMatchPool && !isCancelledEvent
   const showOpenFeedback = feedbackState === 'open' && !isCancelledEvent
@@ -201,7 +202,9 @@ export default function EventDetailPage() {
           </View>
           <View className='event-detail__info-value-group'>
             <Text className='event-detail__info-value'>{formatEventFactDateTime(event.dateTime)}</Text>
-            <Text className='event-detail__info-note'>建议提前 15 分钟到</Text>
+            {!isTerminalEvent ? (
+              <Text className='event-detail__info-note'>建议提前 15 分钟到</Text>
+            ) : null}
           </View>
         </View>
         <View className='event-detail__info-row'>
@@ -244,7 +247,7 @@ export default function EventDetailPage() {
           read (fail-closed = hide). No flag — full launch. */}
       {isPoolEvent ? (
         <View className='event-detail__card event-detail__flow-card'>
-          <EventFlowStrip />
+          <EventFlowStrip terminal={isTerminalEvent} />
           <EventActivityGuide />
         </View>
       ) : null}

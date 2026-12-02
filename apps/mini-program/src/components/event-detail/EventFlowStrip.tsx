@@ -42,7 +42,13 @@ const FLOW_STEPS: readonly FlowStep[] = [
   { label: '现场入座', glyph: '/assets/icons/ui/icon-location.webp' },
 ]
 
-export default function EventFlowStrip() {
+interface EventFlowStripProps {
+  /** Ended/cancelled events keep the four beats as history, but no beat is
+   *  still "current" — suppress the first-beat emphasis. */
+  terminal?: boolean
+}
+
+export default function EventFlowStrip({ terminal = false }: EventFlowStripProps) {
   const [reduceMotion] = useState(() => getSystemReducedMotion())
   // Glyph resilience: a bundled icon that fails to decode demotes that node
   // to an 8rpx brand dot instead of rendering a broken image.
@@ -62,7 +68,7 @@ export default function EventFlowStrip() {
             <View
               key={step.label}
               className={`event-flow-strip__node${
-                index === 0 ? ' event-flow-strip__node--first' : ''
+                !terminal && index === 0 ? ' event-flow-strip__node--first' : ''
               }`}
               role='listitem'
             >

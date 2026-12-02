@@ -282,9 +282,13 @@ export default function ProfileReviewPage() {
   }, [isLoading, shellDismissed, shouldReduceMotion])
   const invalidateAuth = useInvalidateAuth()
 
-  const openEssentialEdit = useCallback((step: string) => {
-    void Taro.navigateTo({ url: `${MINI_PROGRAM_ROUTES.essentialData}?from=review&step=${step}` })
-  }, [])
+  const openEssentialEdit = useCallback(
+    (step: string) => {
+      if (isCelebrating) return
+      void Taro.navigateTo({ url: `${MINI_PROGRAM_ROUTES.essentialData}?from=review&step=${step}` })
+    },
+    [isCelebrating],
+  )
 
   // Returning from an edit re-enters this page; refresh the strip so the saved
   // field is visible without a manual reload.
@@ -873,10 +877,11 @@ export default function ProfileReviewPage() {
         : 'empty'
 
   const handleArchiveOpen = useCallback(() => {
+    if (isCelebrating) return
     haptics('light')
     analytics.interaction('profile_archive_opened', { source: 'entry_card_back' })
     setIsArchiveOpen(true)
-  }, [analytics])
+  }, [analytics, isCelebrating])
 
   const handleArchiveClose = useCallback(() => {
     haptics('light')
@@ -1019,15 +1024,17 @@ export default function ProfileReviewPage() {
                     style={{ backgroundColor: archiveAccentText }}
                   />
                   <Text className='profile-review__chapter-title'>小档案</Text>
-                  <View
-                    className='profile-review__chapter-action'
-                    role='button'
-                    aria-label='去修改入场卡上的资料'
-                    hoverClass='profile-review__chapter-action--pressed'
-                    onClick={() => openEssentialEdit('professionalProfile')}
-                  >
-                    <Text className='profile-review__chapter-action-text'>修改资料</Text>
-                  </View>
+                  {!isCelebrating ? (
+                    <View
+                      className='profile-review__chapter-action'
+                      role='button'
+                      aria-label='去修改入场卡上的资料'
+                      hoverClass='profile-review__chapter-action--pressed'
+                      onClick={() => openEssentialEdit('professionalProfile')}
+                    >
+                      <Text className='profile-review__chapter-action-text'>修改资料</Text>
+                    </View>
+                  ) : null}
                 </View>
                 {hasIndustryOnly ? (
                   <View className='profile-review__fact-row'>
@@ -1194,37 +1201,38 @@ export default function ProfileReviewPage() {
                 }}
                 className='profile-review__share-action'
               />
-              <View
-                className='profile-review__archive-entry'
-                onClick={handleArchiveOpen}
-                hoverClass='profile-review__archive-entry--pressed'
-                role='button'
-                aria-label='翻看完整小档案'
-              >
-                <View className='profile-review__archive-entry-copy'>
-                  <Text
-                    className='profile-review__archive-entry-text'
-                    style={{ color: archiveAccentText }}
-                  >
-                    完整小档案
-                  </Text>
-                  {archiveHint ? (
-                    <Text className='profile-review__archive-dot' aria-hidden='true'>
-                      ·
+              {!isCelebrating ? (
+                <View
+                  className='profile-review__archive-entry'
+                  onClick={handleArchiveOpen}
+                  hoverClass='profile-review__archive-entry--pressed'
+                  role='button'
+                  aria-label='翻看完整小档案'
+                >
+                  <View className='profile-review__archive-entry-copy'>
+                    <Text
+                      className='profile-review__archive-entry-text'
+                      style={{ color: archiveAccentText }}
+                    >
+                      完整小档案
                     </Text>
-                  ) : null}
-                  {archiveHint ? (
-                    <Text className='profile-review__archive-hint'>{archiveHint}</Text>
-                  ) : null}
+                    {archiveHint ? (
+                      <Text className='profile-review__archive-dot' aria-hidden='true'>
+                        ·
+                      </Text>
+                    ) : null}
+                    {archiveHint ? (
+                      <Text className='profile-review__archive-hint'>{archiveHint}</Text>
+                    ) : null}
+                  </View>
+                  <View className='profile-review__archive-entry-fold' aria-hidden='true' />
                 </View>
-                <View className='profile-review__archive-entry-fold' aria-hidden='true' />
-              </View>
+              ) : null}
             </View>
 
           {isCelebrating ? (
             <View className='profile-review__completion' role='status' aria-live='polite'>
               <View className='profile-review__completion-mark' aria-hidden='true' />
-              <Text className='profile-review__completion-title'>入场卡已生效</Text>
               <Text className='profile-review__completion-copy'>正在带你前往下一步</Text>
             </View>
           ) : null}
@@ -1322,10 +1330,6 @@ export default function ProfileReviewPage() {
           aria-hidden='true'
         >
           <View className='profile-review__cta-status'>
-            <View className='profile-review__cta-status-row'>
-              <View className='profile-review__cta-status-dot' aria-hidden='true' />
-              <Text className='profile-review__cta-status-text'>正在前往下一步</Text>
-            </View>
             <View className='profile-review__cta-status-track' aria-hidden='true'>
               <View
                 className={`profile-review__cta-status-fill ${

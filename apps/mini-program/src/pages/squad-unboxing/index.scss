@@ -3003,20 +3003,20 @@ $fan-rotations: (
     justify-content: center;
     padding: $spacing-sm $spacing-md;
     border-radius: 999rpx;
-    background: rgba($color-primary, 0.08);
-    border: 1rpx solid rgba($color-primary, 0.18);
+    background: $color-primary-dark;
+    box-shadow: 0 8rpx 24rpx rgba($color-primary, 0.18);
     transition: background 0.12s ease;
 
     &--pressed {
-      background: rgba($color-primary, 0.14);
+      background: $color-primary;
     }
   }
 
   &__reveal-chip-text {
     @include type-body;
     font-size: $font-size-sm;
-    font-weight: $font-weight-medium;
-    color: $color-primary;
+    font-weight: $font-weight-semibold;
+    color: $color-surface;
     text-align: center;
     word-break: keep-all;
     overflow-wrap: break-word;

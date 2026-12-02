@@ -30,7 +30,7 @@ interface BoxJourneySpineProps {
 const SPINE_COPY: Record<BoxJourneyStep, { status: string; fraction: string }> = {
   1: { status: '装盒中', fraction: '' },
   2: { status: '装盒中', fraction: '' },
-  3: { status: '装盒完成 · ', fraction: '等你确认' },
+  3: { status: '装盒完成', fraction: '' },
 }
 
 const DEFAULT_ACCENT = '#8B5CF6'

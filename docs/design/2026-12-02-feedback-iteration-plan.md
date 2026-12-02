@@ -236,6 +236,8 @@
 
 **评审协议**：实现前给一段方向说明（层级、主 CTA、删留理由）；实现后用 `mini-program-screenshot-workflow` 出图，覆盖 default / empty / loading / error / 长文案；P0/P1 不修完不进下一个 Phase。
 
+**执行记录（2026-12-02 晚）**：U2-4 已产出 `docs/design/2026-12-02-uiux-signoff.md`（4 帧 H5 评审，零 P0）。3 个 blocking P1 已修并重新出图：S1-A 揭晓 chip 改为实心主色动作，P3-A 完播页收敛为一条状态 + 一条动作，P3-C 庆祝期隐藏并守卫 `修改资料` / `完整小档案`。P3-B / E4-A / E4-B 同步修掉；S2-A 与 P2 列表仍开。U2-3 已按拍板保留 `splitSkillEffect` 断行，只更新过期断言；14 项技能卡布局测试绿。U2-2 暂缓项未动。缺口仍是 §7 的 empty / long-text / venue-unassigned / resting / 加载错误状态和真机截图。
+
 ### 5.3 Phase 3 — Wave D 主链路（3–4 天，Tier 2）
 
 | 任务 | 内容 | 负责 | 验收 |

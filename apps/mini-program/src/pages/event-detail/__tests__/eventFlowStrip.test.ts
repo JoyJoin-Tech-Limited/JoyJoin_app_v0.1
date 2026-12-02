@@ -35,6 +35,11 @@ describe('EventFlowStrip canonical beat order (转化 P0c, 2026-10-21 lock)', ()
     expect(tsx).toContain("aria-label='参加流程'")
     expect(tsx).toContain("role='listitem'")
   })
+
+  it('suppresses the first-beat emphasis on terminal events', () => {
+    expect(tsx).toContain('terminal?: boolean')
+    expect(tsx).toContain('!terminal && index === 0')
+  })
 })
 
 describe('EventFlowStrip connector draw is one-shot (no loop, no replay)', () => {
