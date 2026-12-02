@@ -89,6 +89,7 @@ export const FEATURE_FLAG_SECTION_BY_KEY: Record<string, string> = {
   matchNeverMeetSentinel: 'matching',
   magnetismGroupRulesEnabled: 'matching',
   magnetismWeightProfileV2Enabled: 'matching',
+  customInterestsMatchingEnabled: 'matching',
   matchChemistryCalibrationEnabled: 'matching',
   compositionGatesEnabled: 'matching',
   tableViabilityFloorEnabled: 'matching',
@@ -210,6 +211,7 @@ export const FEATURE_FLAG_LABELS: Record<string, string> = {
   tableViabilityFloorEnabled: '成桌可行性底线',
   matchHistoryNoveltyEnabled: '反小圈子新颖约束',
   derivedChemistryEnabled: '推演契合矩阵',
+  customInterestsMatchingEnabled: '自定义兴趣参与排桌',
 
   // ── 报名、支付与退款 ──────────────────────────────
   registrationEnabled: '活动报名总开关',
@@ -364,6 +366,8 @@ export const FEATURE_FLAG_DESCRIPTIONS: Record<string, string> = {
     '默认关闭，待校准：开启后，限制同一桌内历史互选过的熟人组合数量，防止重逢加分把老熟人反复排到一起。',
   derivedChemistryEnabled:
     '默认关闭，谨慎开启：开启后，两种人格原型「合不合得来」改由系统自动推算，替代人工调校的契合表，会直接影响排桌结果；当前推算结果与人工表的一致性尚未通过检验。',
+  customInterestsMatchingEnabled:
+    '默认关闭。开启后，用户自己填写的兴趣（已通过审核或待审核但完全同名）也会进入兴趣重合计算；关闭时自定义兴趣只展示、不参与排桌。开启前需先跑测试局影子对比，确认没有成员换桌。',
 
   // ── 报名、支付与退款 ──────────────────────────────
   registrationEnabled: '默认开启，为报名功能总闸。关闭后用户无法报名任何活动（接口直接拒绝），已报名用户不受影响。',

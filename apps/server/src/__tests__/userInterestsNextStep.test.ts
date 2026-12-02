@@ -23,7 +23,9 @@ const mocks = vi.hoisted(() => {
     select: vi.fn(() => ({
       from: vi.fn(() => ({
         where: vi.fn(() => ({
-          limit: vi.fn(() => Promise.resolve([])),
+          limit: vi.fn(() => ({
+            for: vi.fn(() => Promise.resolve([])),
+          })),
         })),
       })),
     })),
@@ -122,9 +124,9 @@ const validInterestsBody = {
     totalSelections: 3,
     categoryHeat: { food: 28, play: 10 },
     selections: [
-      { topicId: 'food_hotpot', emoji: '🍜', label: '火锅', fullName: '美食 · 火锅', category: '美食', categoryId: 'food', level: 3, heat: 25 },
-      { topicId: 'food_brunch', emoji: '🍜', label: '早午餐', fullName: '美食 · 早午餐', category: '美食', categoryId: 'food', level: 1, heat: 3 },
-      { topicId: 'play_boardgames', emoji: '🎮', label: '桌游', fullName: '玩乐 · 桌游', category: '玩乐', categoryId: 'play', level: 2, heat: 10 },
+      { topicId: 'hotpot', emoji: '🍜', label: '火锅', fullName: '美食小酌 · 火锅', category: '美食小酌', categoryId: 'food', level: 3, heat: 25 },
+      { topicId: 'bbq', emoji: '🍜', label: '撸串', fullName: '美食小酌 · 撸串', category: '美食小酌', categoryId: 'food', level: 1, heat: 3 },
+      { topicId: 'board_games', emoji: '🎮', label: '桌游', fullName: '聚会玩乐 · 桌游', category: '聚会玩乐', categoryId: 'play', level: 2, heat: 10 },
     ],
   },
 };

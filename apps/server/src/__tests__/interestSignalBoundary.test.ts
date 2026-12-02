@@ -139,11 +139,11 @@ describe('Interest Signal Boundary — deterministic pair scoring', () => {
     // Both users share one of two topics — overlap coefficient 1/2 (=50%) → baseScore 58.
     mockUserInterestsSelect
       .mockReturnValueOnce(makeInterestsRow([
-        { topicId: 'food', heat: 10 },
+        { topicId: 'hotpot', heat: 10 },
         { topicId: 'travel', heat: 5 },
       ]))
       .mockReturnValueOnce(makeInterestsRow([
-        { topicId: 'food', heat: 10 },
+        { topicId: 'hotpot', heat: 10 },
         { topicId: 'music', heat: 5 },
       ]));
 
@@ -159,28 +159,28 @@ describe('Interest Signal Boundary — deterministic pair scoring', () => {
     // First call: 1 common topic out of 3 → lower score
     mockUserInterestsSelect
       .mockReturnValueOnce(makeInterestsRow([
-        { topicId: 'food', heat: 10 },
+        { topicId: 'hotpot', heat: 10 },
         { topicId: 'travel', heat: 5 },
-        { topicId: 'sport', heat: 5 },
+        { topicId: 'hiking', heat: 5 },
       ]))
       .mockReturnValueOnce(makeInterestsRow([
-        { topicId: 'food', heat: 10 },
+        { topicId: 'hotpot', heat: 10 },
         { topicId: 'music', heat: 5 },
-        { topicId: 'art', heat: 5 },
+        { topicId: 'theater', heat: 5 },
       ]));
     const lowScore = await calculateInterestScoreAsync('u1', 'u2');
 
     // Second call: all 3 topics in common → higher score
     mockUserInterestsSelect
       .mockReturnValueOnce(makeInterestsRow([
-        { topicId: 'food', heat: 10 },
+        { topicId: 'hotpot', heat: 10 },
         { topicId: 'travel', heat: 10 },
-        { topicId: 'sport', heat: 10 },
+        { topicId: 'hiking', heat: 10 },
       ]))
       .mockReturnValueOnce(makeInterestsRow([
-        { topicId: 'food', heat: 10 },
+        { topicId: 'hotpot', heat: 10 },
         { topicId: 'travel', heat: 10 },
-        { topicId: 'sport', heat: 10 },
+        { topicId: 'hiking', heat: 10 },
       ]));
     const highScore = await calculateInterestScoreAsync('u1', 'u2');
 
@@ -200,7 +200,7 @@ describe('Interest Signal Boundary — deterministic pair scoring', () => {
 
   it('returns 50 when one user has no interests', async () => {
     mockUserInterestsSelect
-      .mockReturnValueOnce(makeInterestsRow([{ topicId: 'food', heat: 10 }]))
+      .mockReturnValueOnce(makeInterestsRow([{ topicId: 'hotpot', heat: 10 }]))
       .mockReturnValueOnce([{ selections: [] }]);
 
     const score = await calculateInterestScoreAsync('u1', 'u2');
@@ -211,11 +211,11 @@ describe('Interest Signal Boundary — deterministic pair scoring', () => {
     // heat=25 is level 3; two level-3 matches → heatBonus=30 → capped at 20
     mockUserInterestsSelect
       .mockReturnValueOnce(makeInterestsRow([
-        { topicId: 'food', heat: 25 },
+        { topicId: 'hotpot', heat: 25 },
         { topicId: 'travel', heat: 25 },
       ]))
       .mockReturnValueOnce(makeInterestsRow([
-        { topicId: 'food', heat: 25 },
+        { topicId: 'hotpot', heat: 25 },
         { topicId: 'travel', heat: 25 },
       ]));
 
@@ -229,7 +229,7 @@ describe('Interest Signal Boundary — deterministic pair scoring', () => {
     // whether signals exist or not, because signals are excluded from this path.
     const interestsData = makeInterestsRow([
       { topicId: 'gaming', heat: 10 },
-      { topicId: 'anime', heat: 25 },
+      { topicId: 'cinema', heat: 25 },
     ]);
 
     // Run 1 — no signal data in scope

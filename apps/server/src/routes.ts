@@ -11,6 +11,7 @@ import { registerAdminOperationsRoutes } from "./routes/domains/adminOperations"
 import { registerAdminPoolRegistrationRoutes } from "./routes/domains/adminPoolRegistrations";
 import { registerAdminReferralRoutes } from "./routes/domains/adminReferrals";
 import { registerAdminUserRoutes } from "./routes/domains/adminUsers";
+import { registerAdminCustomInterestRoutes } from "./routes/domains/adminCustomInterests";
 import { registerAIServiceRoutes } from "./routes/domains/aiServices";
 import { registerAnalyticsRoutes } from "./routes/domains/analytics";
 import { registerAssessmentRoutes } from "./routes/domains/assessment";
@@ -191,6 +192,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   registerAdminEquipmentRoutes(app);
   registerAdminBillingRoutes(app);
   registerAdminUserRoutes(app);
+  registerAdminCustomInterestRoutes(app);
   registerAdminOperationsRoutes(app);
   registerAdminPoolRegistrationRoutes(app);
   registerAdminReferralRoutes(app);

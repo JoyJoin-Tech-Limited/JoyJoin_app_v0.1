@@ -4,11 +4,15 @@ import { getAuthenticatedUserId } from "../../lib/requestAuth";
 import { storage } from "../../storage";
 import { db } from "../../db";
 import { userInterests, connections, eventAttendance, events, users, interestsTopicsSchema, userPersonaVetoes } from "@shared/schema";
-import * as schema from "@shared/schema";
 import { eq, and, or, sql } from "drizzle-orm";
-import type { NodePgDatabase } from "drizzle-orm/node-postgres";
 import { queueSemanticProfileRecompute } from "../../userSemanticProfileService";
-import { normalizeProfileInterests, getInterestById, validateTelemetry } from "@shared/interests";
+import {
+  CustomInterestContentError,
+  CustomInterestWriteError,
+  saveUserInterests,
+} from "../../services/customInterestService";
+import { customInterestSubmissionLimiter } from "../../rateLimiter";
+import { normalizeProfileInterests, getInterestById, validateTelemetry, isCustomInterestTopicId } from "@shared/interests";
 import { updateProfileSchema, updatePersonalitySchema, updateFullProfileSchema } from "@shared/schema";
 import { logger } from "../../lib/logger";
 import { validateContentSafeAsync, contentViolationResponse } from "../../lib/contentSafety";
@@ -20,29 +24,34 @@ import { validateWechatContactId } from "@shared/wechatContactId";
 import { PERSONA_TRAITS } from "@shared/occupations/traitRules";
 
 const interestSelectionSchema = z.object({
-  topicId: z.string(),
-  emoji: z.string(),
-  label: z.string(),
-  fullName: z.string(),
-  category: z.string(),
-  categoryId: z.string(),
-  level: z.number().int().min(1).max(3),
-  heat: z.number().int().min(3).max(25),
-});
-
-const topPrioritySchema = z.object({
-  topicId: z.string(),
-  label: z.string(),
-  heat: z.literal(25),
-});
+  topicId: z.string().min(1),
+  // For a new custom interest this is the proposed label; the server
+  // canonicalizes it and re-derives every persisted display field.
+  label: z.string().max(32).optional(),
+  categoryId: z.string().optional(),
+  level: z.number().int().min(1).max(3).optional(),
+}).passthrough();
 
 const userInterestsDataSchema = z.object({
-  totalHeat: z.number().int().min(0),
-  totalSelections: z.number().int().min(3),
-  categoryHeat: z.record(z.string(), z.number().int().min(0)),
-  selections: z.array(interestSelectionSchema).min(3),
-  topPriorities: z.array(topPrioritySchema).optional(),
-});
+  selections: z.array(interestSelectionSchema).min(1),
+}).passthrough();
+
+/**
+ * Custom-interest submissions are the expensive path (content moderation +
+ * row upsert), so only those are metered. Plain taxonomy edits keep their
+ * existing throughput and test behaviour.
+ */
+function customInterestOnlyLimiter(req: any, res: any, next: any) {
+  const selections = req.body?.interests?.selections;
+  const hasCustom = Array.isArray(selections) && selections.some(
+    (selection: { topicId?: unknown }) =>
+      typeof selection?.topicId === "string" && isCustomInterestTopicId(selection.topicId),
+  );
+  if (!hasCustom) {
+    return next();
+  }
+  return customInterestSubmissionLimiter(req, res, next);
+}
 
 const interestSignalSchema = z.object({
   interestKey: z.string().min(1).max(100),
@@ -187,83 +196,32 @@ export function registerProfileRoutes(app: Express): void {
       res.status(500).json({ message: "Failed to update interests and topics" });
     }
   });
-  app.post('/api/user/interests', requireAuth, async (req: any, res) => {
+  app.post('/api/user/interests', requireAuth, customInterestOnlyLimiter, async (req: any, res) => {
     try {
       const userId = req.session.userId;
       const { interests } = req.body;
 
       // Validate interests is a proper object (not array, not null)
       if (typeof interests !== 'object' || Array.isArray(interests) || interests === null) {
-        return res.status(400).json({ error: "Invalid interests data - must be an object" });
-      }
-
-      // Validate using Zod schema
-      const validationResult = userInterestsDataSchema.safeParse(interests);
-      if (!validationResult.success) {
-        logger.error('Validation failed', { issues: validationResult.error.issues });
-        return res.status(400).json({ 
-          error: "Invalid interests data structure",
-          details: process.env.NODE_ENV === 'development' ? validationResult.error.issues : undefined
+        return res.status(400).json({
+          code: "INVALID_INTERESTS_PAYLOAD",
+          message: "兴趣数据没带全，再试一次",
         });
       }
 
-      const { totalHeat, totalSelections, categoryHeat, selections, topPriorities } = validationResult.data;
-
-      // Additional business logic validation
-      if (totalSelections < 3) {
-        return res.status(400).json({ error: "Minimum 3 selections required" });
+      // Validate using Zod schema. Totals and display fields are intentionally
+      // ignored: the server re-derives them from the taxonomy or custom row.
+      const validationResult = userInterestsDataSchema.safeParse(interests);
+      if (!validationResult.success) {
+        logger.error('Validation failed', { issues: validationResult.error.issues });
+        return res.status(400).json({
+          code: "INVALID_INTERESTS_PAYLOAD",
+          message: "兴趣数据没带全，再试一次",
+          details: process.env.NODE_ENV === 'development' ? validationResult.error.issues : undefined,
+        });
       }
 
-      // Use transaction to ensure atomicity - both operations succeed or both fail
-      const result = await db.transaction(async (tx: NodePgDatabase<typeof schema>) => {
-        // Check if user already has interests
-        const existing = await tx
-          .select()
-          .from(userInterests)
-          .where(eq(userInterests.userId, userId))
-          .limit(1);
-
-        let interestRecord;
-
-        if (existing.length > 0) {
-          // Update existing record
-          const [updated] = await tx
-            .update(userInterests)
-            .set({
-              totalHeat,
-              totalSelections,
-              categoryHeat,
-              selections,
-              topPriorities: topPriorities || null,
-              updatedAt: new Date(),
-            })
-            .where(eq(userInterests.userId, userId))
-            .returning();
-          interestRecord = updated;
-        } else {
-          // Create new record
-          const [created] = await tx
-            .insert(userInterests)
-            .values({
-              userId,
-              totalHeat,
-              totalSelections,
-              categoryHeat,
-              selections,
-              topPriorities: topPriorities || null,
-            })
-            .returning();
-          interestRecord = created;
-        }
-
-        // Update user's completion flag in same transaction
-        await tx
-          .update(users)
-          .set({ hasCompletedInterestsCarousel: true })
-          .where(eq(users.id, userId));
-
-        return interestRecord;
-      });
+      const result = await saveUserInterests(userId, validationResult.data.selections);
 
       queueSemanticProfileRecompute(userId, 'interests_update');
 
@@ -277,18 +235,30 @@ export function registerProfileRoutes(app: Express): void {
         success: true,
         message: "兴趣已保存",
         data: {
-          interestId: result.id,
-          userId: result.userId,
-          totalHeat: result.totalHeat,
+          interestId: result.interestId,
+          userId,
+          totalHeat: result.payload.totalHeat,
         },
         nextStep: updatedUser ? computeOnboardingNextStep(updatedUser) : null,
       });
     } catch (error) {
+      if (error instanceof CustomInterestContentError) {
+        return res.status(400).json(contentViolationResponse(error.violation).body);
+      }
+      if (error instanceof CustomInterestWriteError) {
+        return res.status(error.status).json({
+          code: error.code,
+          message: error.message,
+        });
+      }
       logger.error("Error saving user interests:", { error: error instanceof Error ? error.message : String(error) });
-      const errorMessage = process.env.NODE_ENV === 'development' && error instanceof Error 
-        ? error.message 
-        : "Failed to save interests";
-      res.status(500).json({ message: errorMessage });
+      const errorMessage = process.env.NODE_ENV === 'development' && error instanceof Error
+        ? error.message
+        : "兴趣没保存成功，再试一次";
+      res.status(500).json({
+        code: "CUSTOM_INTERESTS_SAVE_FAILED",
+        message: errorMessage,
+      });
     }
   });
   app.get('/api/user/interests', requireAuth, async (req: any, res) => {

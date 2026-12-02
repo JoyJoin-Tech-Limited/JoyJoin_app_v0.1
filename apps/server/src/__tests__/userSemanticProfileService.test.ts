@@ -30,6 +30,11 @@ vi.mock('../lib/logger', () => ({
   },
 }));
 
+const getCustomInterestReviewStateMock = vi.hoisted(() => vi.fn());
+vi.mock('../services/customInterestService', () => ({
+  getCustomInterestReviewState: getCustomInterestReviewStateMock,
+}));
+
 import {
   buildSemanticProfileDocument,
   buildSemanticProfileVersionVector,
@@ -44,6 +49,12 @@ describe('userSemanticProfileService', () => {
     getInputMock.mockReset();
     getExistingMock.mockReset();
     upsertMock.mockReset();
+    getCustomInterestReviewStateMock.mockReset();
+    getCustomInterestReviewStateMock.mockResolvedValue({
+      version: null,
+      approvedTopicIds: new Set(),
+      topicIds: new Set(),
+    });
   });
 
   it('builds a stable semantic profile document from profile and interests context', () => {
@@ -183,6 +194,43 @@ describe('userSemanticProfileService', () => {
     expect(upsertMock).toHaveBeenCalledTimes(2);
   });
 
+  it('includes only approved custom topics in the semantic document', () => {
+    const document = buildSemanticProfileDocument(
+      { bio: null } as any,
+      {
+        selections: [
+          { topicId: 'custom:private-club', label: '私人俱乐部', heat: 25 },
+          { topicId: 'custom:pending-topic', label: '待审兴趣', heat: 25 },
+          { topicId: 'hotpot', label: '火锅', heat: 10 },
+        ],
+      } as any,
+      new Set(['custom:private-club']),
+    );
+
+    expect(document).toContain('私人俱乐部');
+    expect(document).not.toContain('待审兴趣');
+    expect(document).toContain('火锅');
+  });
+
+  it('bumps customTopicVersion when a review changes the topic', () => {
+    getCustomInterestReviewStateMock.mockResolvedValue({
+      version: '2026-12-02T10:00:00.000Z',
+      approvedTopicIds: new Set(['custom:private-club']),
+      topicIds: new Set(['custom:private-club']),
+    });
+    const vector = buildSemanticProfileVersionVector(
+      { updatedAt: new Date('2026-12-01T00:00:00.000Z') } as any,
+      { updatedAt: new Date('2026-12-01T00:00:00.000Z') } as any,
+      '2026-12-02T10:00:00.000Z',
+    );
+    expect(vector.customTopicVersion).toBe('2026-12-02T10:00:00.000Z');
+    expect(isVersionVectorCurrent({ status: 'ready', versionVector: vector } as any, vector)).toBe(true);
+    expect(isVersionVectorCurrent({
+      status: 'ready',
+      versionVector: { ...vector, customTopicVersion: '2026-12-01T00:00:00.000Z' },
+    } as any, vector)).toBe(false);
+  });
+
   it('builds and compares version vectors deterministically', () => {
     const updatedAt = new Date('2026-04-02T10:00:00.000Z');
     const versionVector = buildSemanticProfileVersionVector(
@@ -194,6 +242,7 @@ describe('userSemanticProfileService', () => {
       profileUpdatedAt: updatedAt.toISOString(),
       interestsUpdatedAt: updatedAt.toISOString(),
       generatorVersion: SEMANTIC_PROFILE_GENERATOR_VERSION,
+      customTopicVersion: null,
     });
 
     expect(isVersionVectorCurrent({
@@ -214,6 +263,7 @@ describe('userSemanticProfileService', () => {
       profileUpdatedAt: null,
       interestsUpdatedAt: null,
       generatorVersion: SEMANTIC_PROFILE_GENERATOR_VERSION,
+      customTopicVersion: null,
     });
   });
 });

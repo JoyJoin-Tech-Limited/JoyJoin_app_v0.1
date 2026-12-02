@@ -246,8 +246,8 @@ describe('P-7 / AC-W6.2 energy composition gate', () => {
 describe('P-7b / AC-W6.3 + AC-W6.4 interest + renormalization', () => {
   it('does not punish a broad-interest user who shares a niche topic (overlap coefficient)', async () => {
     const cache = interestCache({
-      broad: { topics: ['t1', 't2', 't3', 't4', 't5', 't6', 't7', 't8', 't9', 't10'], heatMap: { t1: 25 } },
-      niche: { topics: ['t1'], heatMap: { t1: 25 } },
+      broad: { topics: ['hotpot', 'bbq', 'hiking', 'cinema', 'reading', 'gaming', 'travel', 'coffee', 'theater', 'hotpot0'], heatMap: { hotpot: 25 } },
+      niche: { topics: ['hotpot'], heatMap: { hotpot: 25 } },
     });
     // Pre-fix Jaccard = 1/10 → 39; overlap coefficient = 1/1 → 100.
     expect(await calculateInterestScoreAsync('broad', 'niche', cache)).toBeGreaterThanOrEqual(85);
@@ -272,8 +272,8 @@ describe('P-7b / AC-W6.3 + AC-W6.4 interest + renormalization', () => {
 
   it('declared (broad, shared-topic) pair outranks blank-profile pair', async () => {
     const cache = interestCache({
-      a: { topics: ['t1', 't2', 't3', 't4', 't5', 't6', 't7', 't8', 't9', 't10'], heatMap: { t1: 25 } },
-      b: { topics: ['t1'], heatMap: { t1: 25 } },
+      a: { topics: ['hotpot', 'bbq', 'hiking', 'cinema', 'reading', 'gaming', 'travel', 'coffee', 'theater', 'hotpot0'], heatMap: { hotpot: 25 } },
+      b: { topics: ['hotpot'], heatMap: { hotpot: 25 } },
       blank1: { topics: [], heatMap: {} },
       blank2: { topics: [], heatMap: {} },
     });

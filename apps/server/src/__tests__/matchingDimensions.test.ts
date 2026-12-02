@@ -203,49 +203,49 @@ describe('interest score (heat-weighted overlap coefficient)', () => {
     expect(await calculateInterestScoreAsync('a', 'b', bothEmpty)).toBe(50);
 
     const oneEmpty = interestsCache({
-      a: { topics: ['t1'], heatMap: { t1: 25 } },
+      a: { topics: ['hotpot'], heatMap: { hotpot: 25 } },
       b: { topics: [], heatMap: {} },
     });
     expect(await calculateInterestScoreAsync('a', 'b', oneEmpty)).toBe(50);
   });
 
   it('locks base = round(overlap × 85 + 15) plus +15 when both heats are 25', async () => {
-    // common={t1}, min(|A|,|B|)=2 → base round(1/2 × 85 + 15) = 58; heat +15 → 73
+    // common={hotpot}, min(|A|,|B|)=2 → base round(1/2 × 85 + 15) = 58; heat +15 → 73
     const cache = interestsCache({
-      a: { topics: ['t1', 't2'], heatMap: { t1: 25, t2: 25 } },
-      b: { topics: ['t1', 't3'], heatMap: { t1: 25, t3: 25 } },
+      a: { topics: ['hotpot', 'bbq'], heatMap: { hotpot: 25, bbq: 25 } },
+      b: { topics: ['hotpot', 'hiking'], heatMap: { hotpot: 25, hiking: 25 } },
     });
     expect(await calculateInterestScoreAsync('a', 'b', cache)).toBe(73);
   });
 
   it('rewards a shared niche topic at the overlap ceiling (broad user not punished)', async () => {
-    // common={t1}, min(|A|,|B|)=1 → overlap 1.0 → base 100; heat +10 capped? 25↔10 → +10 → 100
+    // common={hotpot}, min(|A|,|B|)=1 → overlap 1.0 → base 100; heat +10 capped? 25↔10 → +10 → 100
     const cache = interestsCache({
-      a: { topics: ['t1', 't2'], heatMap: { t1: 25, t2: 25 } },
-      b: { topics: ['t1'], heatMap: { t1: 10 } },
+      a: { topics: ['hotpot', 'bbq'], heatMap: { hotpot: 25, bbq: 25 } },
+      b: { topics: ['hotpot'], heatMap: { hotpot: 10 } },
     });
     expect(await calculateInterestScoreAsync('a', 'b', cache)).toBe(100);
   });
 
   it('caps at 100 for +8 / +3 heat overlaps once overlap saturates', async () => {
     const both10 = interestsCache({
-      a: { topics: ['t1', 't2'], heatMap: { t1: 10, t2: 25 } },
-      b: { topics: ['t1'], heatMap: { t1: 10 } },
+      a: { topics: ['hotpot', 'bbq'], heatMap: { hotpot: 10, bbq: 25 } },
+      b: { topics: ['hotpot'], heatMap: { hotpot: 10 } },
     });
     expect(await calculateInterestScoreAsync('a', 'b', both10)).toBe(100);
 
     const mixed = interestsCache({
-      a: { topics: ['t1', 't2'], heatMap: { t1: 3, t2: 25 } },
-      b: { topics: ['t1'], heatMap: { t1: 10 } },
+      a: { topics: ['hotpot', 'bbq'], heatMap: { hotpot: 3, bbq: 25 } },
+      b: { topics: ['hotpot'], heatMap: { hotpot: 10 } },
     });
     expect(await calculateInterestScoreAsync('a', 'b', mixed)).toBe(100);
   });
 
   it('caps the heat bonus at +20', async () => {
-    // common={t1,t2}, min=3 → overlap 2/3 → base round(71.67) = 72; raw bonus 30 → capped 20 → 92
+    // common={hotpot,bbq}, min=3 → overlap 2/3 → base round(71.67) = 72; raw bonus 30 → capped 20 → 92
     const cache = interestsCache({
-      a: { topics: ['t1', 't2', 't3'], heatMap: { t1: 25, t2: 25, t3: 25 } },
-      b: { topics: ['t1', 't2', 't4'], heatMap: { t1: 25, t2: 25, t4: 25 } },
+      a: { topics: ['hotpot', 'bbq', 'hiking'], heatMap: { hotpot: 25, bbq: 25, hiking: 25 } },
+      b: { topics: ['hotpot', 'bbq', 'cinema'], heatMap: { hotpot: 25, bbq: 25, cinema: 25 } },
     });
     expect(await calculateInterestScoreAsync('a', 'b', cache)).toBe(92);
   });
@@ -253,8 +253,8 @@ describe('interest score (heat-weighted overlap coefficient)', () => {
   it('caps the total score at 100', async () => {
     // overlap 1 → base 100; heat +15 would overflow → 100
     const cache = interestsCache({
-      a: { topics: ['t1'], heatMap: { t1: 25 } },
-      b: { topics: ['t1'], heatMap: { t1: 25 } },
+      a: { topics: ['hotpot'], heatMap: { hotpot: 25 } },
+      b: { topics: ['hotpot'], heatMap: { hotpot: 25 } },
     });
     expect(await calculateInterestScoreAsync('a', 'b', cache)).toBe(100);
   });

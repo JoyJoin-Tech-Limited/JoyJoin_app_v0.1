@@ -103,6 +103,10 @@ export const FLAG_ENV_MAP: Record<string, string> = {
    *  or share-card entry point. Env fallback: PROFILE_REDESIGN_ENABLED
    *  (default: true). */
   profileRedesignEnabled: "PROFILE_REDESIGN_ENABLED",
+  /** Wave C 兴趣「其他」(2026-12-02): custom interests participate in matching
+   *  only when this is on. Default off; flag-off scoring never reads
+   *  custom_interest_topics and excludes every non-taxonomy topic. */
+  customInterestsMatchingEnabled: "CUSTOM_INTERESTS_MATCHING_ENABLED",
   /** Profile-only pixel companion stage. Kept independent from the V1.7
    * layout rollback so art can be disabled without reverting Profile data. */
   profilePixelAvatarEnabled: "PROFILE_PIXEL_AVATAR_ENABLED",
@@ -635,6 +639,8 @@ export const DEFAULT_FLAG_VALUES: Record<string, boolean> = {
   magnetismGroupRulesEnabled: false,
   magnetismWeightProfileV2Enabled: false,
   profileRedesignEnabled: true,
+  /** Wave C custom interests ship dark until the shadow gate is clean. */
+  customInterestsMatchingEnabled: false,
   profilePixelAvatarEnabled: false,
   /** Gathering room ships dark until room art + presence flow are verified. */
   gatheringRoomEnabled: false,

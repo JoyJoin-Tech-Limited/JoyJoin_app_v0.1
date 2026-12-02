@@ -6,6 +6,8 @@ import {
   getUserSemanticProfileByUserId,
   upsertUserSemanticProfile,
 } from './repositories/userSemanticProfilesRepo';
+import { getCustomInterestReviewState } from './services/customInterestService';
+import { isCustomInterestTopicId } from '@shared/interests';
 
 export const SEMANTIC_PROFILE_GENERATOR_VERSION = 'semantic-profile-v1';
 
@@ -13,6 +15,8 @@ export interface SemanticProfileVersionVector {
   profileUpdatedAt: string | null;
   interestsUpdatedAt: string | null;
   generatorVersion: string;
+  /** Max updated_at of the user's custom topics; review changes bump this. */
+  customTopicVersion?: string | null;
 }
 
 function toIsoString(value: Date | string | null | undefined): string | null {
@@ -32,11 +36,13 @@ function toIsoString(value: Date | string | null | undefined): string | null {
 export function buildSemanticProfileVersionVector(
   user: Pick<User, 'updatedAt'>,
   interests: Pick<UserInterests, 'updatedAt'> | null,
+  customTopicVersion: string | null = null,
 ): SemanticProfileVersionVector {
   return {
     profileUpdatedAt: toIsoString(user.updatedAt),
     interestsUpdatedAt: toIsoString(interests?.updatedAt),
     generatorVersion: SEMANTIC_PROFILE_GENERATOR_VERSION,
+    customTopicVersion,
   };
 }
 
@@ -52,7 +58,8 @@ export function isVersionVectorCurrent(
 
   return current.profileUpdatedAt === next.profileUpdatedAt
     && current.interestsUpdatedAt === next.interestsUpdatedAt
-    && current.generatorVersion === next.generatorVersion;
+    && current.generatorVersion === next.generatorVersion
+    && (current.customTopicVersion ?? null) === (next.customTopicVersion ?? null);
 }
 
 function uniqueValues(values: Array<string | null | undefined>): string[] {
@@ -62,12 +69,20 @@ function uniqueValues(values: Array<string | null | undefined>): string[] {
 export function buildSemanticProfileDocument(
   user: Partial<User>,
   interests: Partial<UserInterests> | null,
+  approvedCustomTopicIds: Set<string> = new Set(),
 ): string {
   const selections = Array.isArray(interests?.selections)
     ? (interests.selections as Array<{ label?: string; fullName?: string; topicId?: string; heat?: number }>)
     : [];
 
-  const topInterestLabels = selections
+  // Custom topics enter the semantic profile only after admin approval. The
+  // deterministic 6D path is intentionally independent of this review state.
+  const eligibleSelections = selections.filter((selection) => {
+    const topicId = selection.topicId ?? '';
+    return !isCustomInterestTopicId(topicId) || approvedCustomTopicIds.has(topicId);
+  });
+
+  const topInterestLabels = eligibleSelections
     .slice()
     .sort((left, right) => (Number(right.heat) || 0) - (Number(left.heat) || 0))
     .slice(0, 8)
@@ -138,13 +153,22 @@ export class UserSemanticProfileService {
       return;
     }
 
-    const versionVector = buildSemanticProfileVersionVector(input.user, input.interests);
+    const customState = await getCustomInterestReviewState(userId);
+    const versionVector = buildSemanticProfileVersionVector(
+      input.user,
+      input.interests,
+      customState.version,
+    );
     const existing = await getUserSemanticProfileByUserId(userId);
     if (isVersionVectorCurrent(existing, versionVector)) {
       return;
     }
 
-    const profileDocument = buildSemanticProfileDocument(input.user, input.interests);
+    const profileDocument = buildSemanticProfileDocument(
+      input.user,
+      input.interests,
+      customState.approvedTopicIds,
+    );
     const embedding = await embeddingClient.embed(profileDocument);
 
     await upsertUserSemanticProfile({

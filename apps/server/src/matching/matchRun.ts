@@ -30,6 +30,15 @@ import {
   type MatchHistoryLookup,
 } from "../services/matchHistoryDerivation";
 import { preloadLatestTraitVectors, preloadUserInterests } from "./interestScoring";
+import {
+  applyCustomInterestScoring,
+  preloadCustomInterestTopics,
+  type CustomInterestResolution,
+} from "./customInterestMatching";
+import {
+  buildCustomInterestShadowExperiment,
+  recordCustomInterestShadowExperiment,
+} from "./customInterestShadow";
 import { resolveChemistryArchetype } from "./chemistryScoring";
 import {
   meetsHardConstraints,
@@ -198,8 +207,38 @@ export async function matchEventPool(
 
   // 3.5 Preload user_interests for all eligible users in one batch query (C: runtime hardening)
   const interestsCache = await preloadUserInterests(eligibleUserIds);
+  // Wave C: custom topics are opt-in. Flag-off never reads the custom table on
+  // the live scoring path and `calculateInterestScoreForPair` excludes every
+  // non-taxonomy id, so legacy junk and custom selections cannot silently score.
+  const customInterestsMatchingEnabled = await getFeatureFlag(
+    "customInterestsMatchingEnabled",
+    false,
+  );
+  // Test pools always build the alternate partition for shadow evidence; the
+  // live path still uses `scorableInterestsCache`.
+  const shouldRunCustomShadow = pool.isTestPool === true;
+  let customResolutions: Map<string, CustomInterestResolution> = new Map();
+  let customInterestsCache = interestsCache;
+  if (customInterestsMatchingEnabled || shouldRunCustomShadow) {
+    try {
+      customResolutions = await preloadCustomInterestTopics(eligibleUserIds);
+      customInterestsCache = applyCustomInterestScoring(interestsCache, customResolutions);
+    } catch (error) {
+      // Deploy-before-migration / transient lookup failure must not block the
+      // live taxonomy-only path or a test-pool match.
+      logger.warn("[Pool Matching] custom-interest lookup failed; using taxonomy only", {
+        poolId,
+        error: error instanceof Error ? error.message : String(error),
+      });
+      customResolutions = new Map();
+      customInterestsCache = interestsCache;
+    }
+  }
+  const scorableInterestsCache = customInterestsMatchingEnabled
+    ? customInterestsCache
+    : interestsCache;
   const semanticProfileCache = semanticSimilarityEnabled
-    ? buildSemanticProfileCache(eligibleUsers, interestsCache)
+    ? buildSemanticProfileCache(eligibleUsers, scorableInterestsCache)
     : undefined;
   // Chemistry calibration read path is gated: Phase 0 only accumulates stats
   // (writer is live via match_history derivation); calibrated deltas activate
@@ -360,10 +399,10 @@ export async function matchEventPool(
     }
   }
 
-  return runGreedyPoolMatchingCore(
+  const liveGroups = await runGreedyPoolMatchingCore(
     eligibleUsers,
     pool,
-    interestsCache,
+    scorableInterestsCache,
     pairScoreCache,
     semanticProfileCache,
     semanticSimilarityEnabled,
@@ -384,4 +423,58 @@ export async function matchEventPool(
     xVarianceDispersionEnabled,
     pairFloor,
   );
+
+  if (shouldRunCustomShadow) {
+    try {
+      // AC-11: the shadow pass must not inherit the live run's memoized pair
+      // scores. `pairScoreCacheKey` intentionally omits the interest-resolution
+      // mode, so a shared cache would make this pass byte-identical and prove
+      // nothing. A fresh map + the alternate interests cache is the guard.
+      const shadowInterestsCache = customInterestsMatchingEnabled
+        ? interestsCache
+        : customInterestsCache;
+      const shadowSemanticProfileCache = semanticSimilarityEnabled
+        ? buildSemanticProfileCache(eligibleUsers, shadowInterestsCache)
+        : undefined;
+      const shadowGroups = await runGreedyPoolMatchingCore(
+        eligibleUsers,
+        pool,
+        shadowInterestsCache,
+        new Map<string, number>(),
+        shadowSemanticProfileCache,
+        semanticSimilarityEnabled,
+        chemistryCalibrationMap,
+        invitationPairs,
+        customWeights,
+        matchHistoryLookup,
+        effectiveStrictness,
+        matchNeverMeetSentinelEnabled,
+        useWeightProfileV2,
+        magnetismGroupRulesEnabled,
+        duoPairs,
+        compositionGatesEnabled,
+        undefined,
+        derivedChemistryEnabled,
+        tableViabilityFloorEnabled,
+        matchHistoryNoveltyEnabled,
+        xVarianceDispersionEnabled,
+        pairFloor,
+      );
+      const experiment = buildCustomInterestShadowExperiment({
+        baseGroups: liveGroups,
+        shadowGroups,
+        liveMode: customInterestsMatchingEnabled ? "custom" : "taxonomy",
+        shadowMode: customInterestsMatchingEnabled ? "taxonomy" : "custom",
+        customSelectionCount: customResolutions.size,
+      });
+      await recordCustomInterestShadowExperiment(poolId, experiment);
+    } catch (error) {
+      logger.warn("[Pool Matching] custom-interest shadow failed (live match unaffected)", {
+        poolId,
+        error: error instanceof Error ? error.message : String(error),
+      });
+    }
+  }
+
+  return liveGroups;
 }

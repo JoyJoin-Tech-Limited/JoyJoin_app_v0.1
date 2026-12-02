@@ -229,6 +229,18 @@ export const chatReportSubmissionLimiter = createRateLimiter({
 });
 
 /**
+ * Custom-interest submission limiter — each write can create a reviewable
+ * topic row. Keep the same 5-per-5-minutes budget as chat reports so a
+ * scribble-and-retry loop cannot fill the admin review queue.
+ */
+export const customInterestSubmissionLimiter = createRateLimiter({
+  windowMs: 5 * 60 * 1000,
+  maxRequests: 5,
+  keyPrefix: 'customInterests',
+  errorCode: 'CUSTOM_INTEREST_RATE_LIMITED',
+});
+
+/**
  * Public duo-invite lookup limiter (GET /api/duo-invites/:code). The endpoint
  * is unauthenticated so it can render the share landing banner, but it leaks
  * an inviter's display name per valid code — budget by client IP.

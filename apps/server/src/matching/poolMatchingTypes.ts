@@ -109,7 +109,18 @@ export interface SaveMatchResultsOptions {
  * Per-run user interest cache type.
  * Key: userId → { topics, heatMap }
  */
-export type UserInterestsCache = Map<string, { topics: string[]; heatMap: Record<string, number> }>;
+export type UserInterestsCache = Map<
+  string,
+  {
+    topics: string[];
+    heatMap: Record<string, number>;
+    /**
+     * Custom topics that are permitted to score. Absent means "taxonomy only",
+     * which is the flag-off / legacy-junk exclusion contract.
+     */
+    allowedCustomTopics?: Set<string>;
+  }
+>;
 
 
 export type GreedyPoolMatchingConfig = {

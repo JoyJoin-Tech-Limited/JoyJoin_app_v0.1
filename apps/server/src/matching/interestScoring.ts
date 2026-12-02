@@ -10,6 +10,7 @@
 import { db } from "../db";
 import { assessmentSessions, userInterests } from "@shared/schema";
 import { and, desc, eq, inArray, sql } from "drizzle-orm";
+import { isKnownInterestId } from "@shared/interests";
 import type {
   CompositionTraitVector,
   UserInterestsCache,
@@ -161,16 +162,32 @@ export const INTEREST_SCORE_NO_DATA = 50;
  *     existing heat-weight bonus.
  */
 export function calculateInterestScoreForPair(
-  interests1: { topics: string[]; heatMap: Record<string, number> },
-  interests2: { topics: string[]; heatMap: Record<string, number> },
+  interests1: {
+    topics: string[];
+    heatMap: Record<string, number>;
+    allowedCustomTopics?: Set<string>;
+  },
+  interests2: {
+    topics: string[];
+    heatMap: Record<string, number>;
+    allowedCustomTopics?: Set<string>;
+  },
 ): { score: number; available: boolean } {
-  if (interests1.topics.length === 0 || interests2.topics.length === 0) {
+  const isScorable = (
+    topicId: string,
+    interests: { allowedCustomTopics?: Set<string> },
+  ) => isKnownInterestId(topicId) || interests.allowedCustomTopics?.has(topicId) === true;
+
+  const topics1 = Array.from(new Set(interests1.topics.filter((t) => isScorable(t, interests1))));
+  const topics2 = Array.from(new Set(interests2.topics.filter((t) => isScorable(t, interests2))));
+
+  if (topics1.length === 0 || topics2.length === 0) {
     return { score: INTEREST_SCORE_NO_DATA, available: false };
   }
 
-  const topics2 = new Set(interests2.topics);
-  const commonTopics = interests1.topics.filter((t) => topics2.has(t));
-  const minSetSize = Math.min(interests1.topics.length, interests2.topics.length);
+  const topics2Set = new Set(topics2);
+  const commonTopics = topics1.filter((t) => topics2Set.has(t));
+  const minSetSize = Math.min(topics1.length, topics2.length);
   const overlapRatio = minSetSize > 0 ? commonTopics.length / minSetSize : 0;
   const baseScore = Math.round(overlapRatio * 85 + 15);
 
