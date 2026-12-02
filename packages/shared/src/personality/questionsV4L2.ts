@@ -1191,7 +1191,7 @@ export const questionsV4L2: AdaptiveQuestion[] = [
     cohortTag: "social_catalyst",
     options: [
       { value: "A", text: "太好了，正好认识新朋友", traitScores: { A: 0, C: 0, E: 0, O: 0, X: 2, P: 0 } },
-      { value: "B", text: "行，反正周末也没事", traitScores: { A: 0, C: 0, E: 0, O: 0, X: 1, P: 0 } },
+      { value: "B", text: "行，一起逛，但别太久", traitScores: { A: 0, C: 0, E: 0, O: 0, X: 1, P: 0 } },
       { value: "C", text: "有点犹豫，怕融不进去", traitScores: { A: 0, C: 0, E: 0, O: 0, X: 0, P: 0 } },
       { value: "D", text: "不去，跟陌生人待着太累", traitScores: { A: 0, C: 0, E: 0, O: 0, X: -3, P: 0 } }
     ]
