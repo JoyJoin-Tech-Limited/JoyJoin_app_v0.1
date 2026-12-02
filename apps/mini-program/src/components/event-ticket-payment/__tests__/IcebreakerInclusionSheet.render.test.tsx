@@ -4,6 +4,8 @@ import {
   COST_ONSITE_MENU_NOTE,
   COST_ROW_ONSITE_HINT,
   COST_ROW_ONSITE_HINT_DINING,
+  COST_SHEET_PHASE_NOTE,
+  COST_SHEET_VENUE_NOTE,
 } from '@shared/copy/eventCostCopy'
 import IcebreakerInclusionSheet from '../IcebreakerInclusionSheet'
 
@@ -48,8 +50,8 @@ describe('IcebreakerInclusionSheet — cost explanation extension', () => {
     expect(screen.getByText('本场到店预算')).toBeInTheDocument()
     expect(screen.getByText(DRINKS_BUDGET_LABEL)).toBeInTheDocument()
     expect(screen.getByText(COST_ROW_ONSITE_HINT)).toBeInTheDocument()
-    expect(screen.getByText(/具体环节会由悦仔根据成桌人数和现场氛围灵活组合/)).toBeInTheDocument()
-    expect(screen.getByText('具体场地在排桌后公布，到店消费以门店菜单为准')).toBeInTheDocument()
+    expect(screen.getByText(COST_SHEET_PHASE_NOTE)).toBeInTheDocument()
+    expect(screen.getByText(COST_SHEET_VENUE_NOTE)).toBeInTheDocument()
   })
 
   it('uses the dining hint without implying alcohol', () => {

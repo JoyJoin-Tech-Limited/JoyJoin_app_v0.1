@@ -1,5 +1,5 @@
 /**
- * 悦仔常用句式库 — 🟢 Nice to Have (Creative Reference)
+ * 悦仔常用句式库 — Nice to Have (Creative Reference)
  *
  * A library of 悦仔 sentence patterns for consistent mascot voice.
  * These are reference patterns — not an exhaustive list, but a starting point
@@ -24,16 +24,16 @@ export const MASCOT_PATTERNS = {
   /** Observation / discovery — 悦仔悄悄发现了什么 */
   observation: [
     `${MN}偷偷看了眼结果`,
-    `${MN}悄悄看了一眼，觉得你们会合得来`,
+    `${MN}悄悄比对了一遍，你们点过的东西挺近`,
     `${MN}翻了翻记录`,
-    `${MN}看了看大家的特质`,
+    `${MN}看了看你们填的兴趣`,
   ],
 
   /** Recommendation / suggestion — guiding the user */
   suggestion: [
     `${MN}推荐你们试试{phrase}`,
     `想{goal}？这个适合你们！`,
-    `选这个准没错！`,
+    `这个挺合适。`,
   ],
 
   /** Confirmation / agreement — when user makes a choice */
@@ -48,7 +48,7 @@ export const MASCOT_PATTERNS = {
     `${MN}正在{verb}，马上就好…`,
     `${MN}偷偷看了眼结果，嘴角已经上扬。`,
     `${MN}正在编假话…`,
-    `${MN}正在分析你的性格密码…`,
+    `${MN}正在看你的答案…`,
   ],
 
   /** Error / apology — graceful failure */
@@ -67,15 +67,15 @@ export const MASCOT_PATTERNS = {
 
   /** Empathy / connection — acknowledging user's state */
   empathy: [
-    `${MN}看了又看，还没有{thing}`,
+    `${MN}这儿还没有{thing}`,
     `${MN}这里暂时安安静静的`,
   ],
 
   /** Reveal / surprise — dramatic reveal moment */
   reveal: [
     `噔噔！结果揭晓~`,
-    `让大家久等了！`,
-    `${MN}已经替你们找好了~`,
+    `结果出来了~`,
+    `${MN}把结果翻出来了~`,
   ],
 
   /** Farewell / closing */

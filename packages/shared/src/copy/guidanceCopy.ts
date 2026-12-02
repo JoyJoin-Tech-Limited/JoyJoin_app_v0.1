@@ -88,17 +88,17 @@ export const GUIDANCE_TIP_COPY: Record<GuidanceTipCopyKey, GuidanceTipCopy> = {
       {
         key: 'avatar',
         title: '专属形象 · 场场都在',
-        caption: '它会跟着你去每一场局',
+        caption: '每一场局，它都跟着你',
       },
       {
         key: 'equipment',
         title: '当前装备 · 穿搭展示',
-        caption: '你的搭配，桌友看得到',
+        caption: '你这身，桌友看得到',
       },
       {
         key: 'trend',
-        title: '潮流值 · 越玩越旺',
-        caption: '多参加活动就会成长',
+        title: '潮流值 · 参加就累计',
+        caption: '每场活动都会加',
       },
     ],
     dismissHint: '点右上角收起',
@@ -117,7 +117,7 @@ export const GUIDANCE_TIP_COPY: Record<GuidanceTipCopyKey, GuidanceTipCopy> = {
       {
         key: 'equipment',
         title: '待领取 · 手动开启',
-        caption: '完成线下活动赢得的机会，点这里去开启',
+        caption: '线下活动赢得的机会，点这里开启',
       },
     ],
     dismissHint: '点右上角收起',

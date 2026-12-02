@@ -1170,7 +1170,6 @@ export default function PoolRegistrationPage() {
             eventType={eventType}
             dateTimeLabel={poolDateTimeLabel}
             area={poolArea}
-            price={pool?.price}
             registrationTotal={registrationTotal}
             newRegistrantDelta={
               personaSnapshotEnabled && showNewRegistrantPill && !isLoadingPersonaSnapshot && personaSnapshot
@@ -1180,8 +1179,8 @@ export default function PoolRegistrationPage() {
             visible={staggerMounted}
           />
           {/* 费用包含 value strip (2026-08-31): sibling section directly under
-              the hero (the price pill lives in the hero meta band), NOT inside
-              PoolRegistrationHero — the hero frame is an image card with a
+              the hero, NOT inside PoolRegistrationHero — the hero frame is an
+              image card with a
               scrim, and a sibling row keeps its height fixed (~160rpx) without
               disturbing the hero's widthFix aspect. Hidden on short viewports
               so the footer CTA stays above the fold. */}

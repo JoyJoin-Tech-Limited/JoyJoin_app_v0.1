@@ -1,0 +1,38 @@
+skill: copy-humanization
+category: internal
+
+primary_ownership: >
+  用户可见文案的去AI味与说人话：AI腔信号诊断、空话删除、事实锁定后再改写、
+  分场景语气与改写深度、品牌/领域门禁复核。
+
+use_when:
+  - 新写或重写用户可见文案（onboarding、空/错状态、通知、活动详情、支付、营销）
+  - 文案读起来像总结报告、翻译腔、客服模板或明显的 AI 生成
+  - 评审 PR 时发现文案正确但空泛、过度工整、每段都在升华
+  - AI 生成文案在入库或上线前做最后一道人味与事实复核
+
+do_not_use_when:
+  - 只需要裁决术语、禁用词、品牌调性（用 joyjoin-brand-guidelines）
+  - 街头盲盒剧情文案（用 flash-story-writing，其 de-ai-check 是领域门禁）
+  - 气场精读人格文案（用 check-reading-copy.mjs + reading voice spec）
+  - 文案改动会改变价格、退款、资格或安全规则（先回到 owning service）
+
+strong_triggers:
+  - 去AI味
+  - 说人话
+  - 文案太像AI
+  - 改得自然一点
+  - 这段有点套话
+  - humanize copy
+  - AI 腔 / 翻译腔 / 总结腔
+
+owned_files:
+  - .github/skills/copy-humanization/**
+
+related_skills:
+  - skill: joyjoin-brand-guidelines
+    when: 需要裁决术语、品牌调性、颜色/视觉一致性，或文案违规是否走 exceptions
+  - skill: flash-story-writing
+    when: 任务是街头盲盒 story episode 的剧情文案，而不是产品界面文案
+  - skill: user-satisfaction-audit
+    when: 需要从用户视角判断改完的文案是否真的更清楚、更愿意行动

@@ -215,8 +215,8 @@ const ERROR_TEMPLATES: Record<ErrorCode, ErrorTemplate> = {
   },
   'offline-draft-safe': {
     surface: 'toast-error',
-    default: '网络好像断开了，内容已暂存，连上后重新提交就好',
-    mascot: '{{mascotName}}发现网络断开了，填好的内容已经暂存，连上后重新提交就好~',
+    default: '网络好像断了，内容已暂存，连上再提交',
+    mascot: '{{mascotName}}发现网络断了，内容已暂存，连上后重新提交就好~',
   },
   'login-failed': {
     surface: 'toast-error',
@@ -225,7 +225,7 @@ const ERROR_TEMPLATES: Record<ErrorCode, ErrorTemplate> = {
   },
   'restart-failed': {
     surface: 'toast-error',
-    default: '重新开始失败，请检查网络后重试',
+    default: '重新开始失败，再试一次',
     mascot: '{{mascotName}}没能重新开始，再试一次~',
   },
   'navigate-failed': {
@@ -469,7 +469,7 @@ export const ONBOARDING_ERROR_STAGE_COPY = {
     retryHint: '点「再试试」会重新获取结果，不会重复答题。',
     retryBusyLabel: '正在同步…',
     retryLabel: '再试试',
-    retryTooltip: '网络波动时可能需要多试一次',
+    retryTooltip: '网络不稳时可能要多点一次',
     restartLabel: '重新测试一次',
   },
   completingError: {
@@ -477,7 +477,7 @@ export const ONBOARDING_ERROR_STAGE_COPY = {
     serverBusyBody: '服务器开小差了，稍后再试',
     fallbackBody: `${DEFAULT_MASCOT_DISPLAY_NAME}马上帮你重试~`,
     handoffFailedBody: '结果页没打开，点下面再试一次~',
-    syncFailedBody: '结果同步出了点小状况，再试一次就好~',
+    syncFailedBody: '结果没同步上，再试一次就好~',
     retryLabel: '重新打开结果',
   },
 } as const;

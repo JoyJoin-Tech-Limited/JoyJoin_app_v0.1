@@ -84,7 +84,7 @@ export function formatIceAuctionLotPosition(index0Based: number, total: number):
 export const ICE_AUCTION_CLOSE_LOT = '关闭本拍品（落槌）'
 
 /** #38-2 「节奏球」→ 用户语言（micro_challenge 点按引导）。 */
-export const ICE_MICRO_TAP_HINT = '跟着节奏点一点，和大家一起完成'
+export const ICE_MICRO_TAP_HINT = '跟着节奏点一点就行'
 
 /** #38-6 「悦仔胜率」→ 用户语言（recap 分享行 + 数据卡）。 */
 export function formatIceLieFooledLine(count: number): string {
@@ -98,8 +98,8 @@ export function formatIceLieFooledLine(count: number): string {
 
 /** 补1: host 专属开场提词正文（1 句，悦仔温暖口语）。 */
 const ICE_HOST_PHASE_PROMPT_BY_PHASE: Partial<Record<string, string>> = {
-  mini_script: '接下来我们演一出小戏，每个人都拿到了自己的角色，跟着每幕的提示往下走就好',
-  recap: '今晚大家都很棒，我们一起回头看看这一桌的高光时刻',
+  mini_script: '接下来演一出小戏，每人都有角色，跟着每幕提示往下走',
+  recap: '回头看看这一桌今晚的高光时刻',
 }
 
 /** 补1: host 提词渲染前缀。 */
@@ -112,7 +112,7 @@ export function getIceHostPhasePrompt(phase: string): string | null {
 /** 补4: 首次参会的一句规则正文（每 phase 一句，一次性展示）。 */
 const ICE_PHASE_ONE_LINE_RULE_BY_PHASE: Partial<Record<string, string>> = {
   mini_script: '拿到角色先别声张，跟着每幕的提示往下演',
-  recap: '这是今晚的回顾环节，看看自己的高光，也为同桌喝彩',
+  recap: '回顾环节，看看自己的高光，也为同桌鼓掌',
 }
 
 /** 补4: 一句规则渲染前缀。 */

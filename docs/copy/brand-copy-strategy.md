@@ -257,6 +257,30 @@ When legitimate product need requires violating a 🔴 rule:
 4. Self-validate: run through Hard Rules check
 5. Submit for human review (PR)
 
+### Humanization pass (before human review)
+
+When copy reads like a template, run the [`copy-humanization`](../../.github/skills/copy-humanization/SKILL.md)
+pass: diagnose AI-flavor signals, lock the fact ledger (numbers, dates, prices, eligibility,
+commitments), then rewrite by scene and tone mode. The pass may change wording, never facts.
+Domain gates still apply: `check-reading-copy.mjs` for 气场精读, `check-flash-story.mjs` for
+flash story. Do not apply the pass to legal/refund/safety lines beyond removing apology padding.
+
+### The photograph test (cross-surface, 2026-12-02)
+
+A sentence that translates a score is not copy yet. If it needs a degree word the reader cannot check (`收得最紧`, `用得少`, `留得少`), it is explaining data, not writing a person. Split the job into three layers:
+
+| Layer | Job | Example |
+|---|---|---|
+| Identity | answer “who is this” | `你是典型社牛柯基。` |
+| Signature | one picturable behavior | `人一多，你通常是先开口的那个。` |
+| Data | keep numbers as numbers | `最高：亲和力、快乐值 · 最低：稳定感` |
+
+Three rules: one sentence one job; the person is the subject, not the abstract dimension; write occasion → action → consequence and delete explanation/degree words.
+
+**The test:** can you picture it? `亲和力高` cannot be pictured; `人一多，你通常是先开口的那个` can. If it cannot be pictured, it is a label wearing a scene's clothes.
+
+Apply before the generic humanization pass on personality results, skills, atmosphere cards, question options, empty states and notifications. It does not replace domain gates.
+
 ### Prompt metadata for AI copy generation
 
 Every copy-generation prompt MUST include:

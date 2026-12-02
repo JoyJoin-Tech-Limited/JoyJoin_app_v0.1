@@ -7,7 +7,6 @@ interface PoolRegistrationHeroPersonaSectionProps {
   eventType: PoolEventType
   dateTimeLabel?: string
   area?: string
-  price?: number | null
   registrationTotal: number
   /** Demoted new-registrant signal, rendered as one meta pill in the hero's
       meta band. Parent applies the delta/cooldown gating. */
@@ -26,7 +25,6 @@ export default function PoolRegistrationHeroPersonaSection({
   eventType,
   dateTimeLabel,
   area,
-  price,
   registrationTotal,
   newRegistrantDelta,
   visible,
@@ -46,7 +44,6 @@ export default function PoolRegistrationHeroPersonaSection({
           eventType={eventType}
           dateTimeLabel={dateTimeLabel}
           area={area}
-          price={price}
           registrationTotal={registrationTotal}
           newRegistrantDelta={newRegistrantDelta}
           visible={visible}

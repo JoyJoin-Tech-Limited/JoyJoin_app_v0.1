@@ -5,6 +5,8 @@
 > **第四遍（深层）**：三遍之后按 `voice-card.md` §3 失控感清单逐条检查——
 > 词表/句式只治表面 AI 味，失控感治"太干净/太合理"的深层机器感。vendored 原文见
 > `vendor/human-texture.md`、`vendor/anti-ai-checklist.md`、`vendor/sentence-rhythm.md`。
+> **范围**：本文件只管街头盲盒剧情文案；产品界面/通知/活动详情等通用文案用
+> [`copy-humanization`](../../copy-humanization/SKILL.md)，不要把剧情专用的"失控感"规则套到 UI 上。
 
 ## 第一遍：词表扫描（确定性）
 

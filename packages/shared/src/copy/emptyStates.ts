@@ -27,8 +27,8 @@ const EMPTY_STATE_TEMPLATES: Record<EmptySurface, EmptyStateTemplate> = {
   connections: {
     prompt: '还没有连接呢',
     action: '参加活动认识新朋友吧',
-    promptMascot: '{{mascotName}}正在等你带新朋友回来',
-    actionMascot: '先去发现页挑一局活动？',
+    promptMascot: '{{mascotName}}还没收到你的新朋友',
+    actionMascot: '先去发现页挑一局？',
   },
   notifications: {
     prompt: '暂时没有新通知',
@@ -39,14 +39,14 @@ const EMPTY_STATE_TEMPLATES: Record<EmptySurface, EmptyStateTemplate> = {
   messages: {
     prompt: '还没有消息',
     action: '和桌友打个招呼吧',
-    promptMascot: '{{mascotName}}看了又看，还没有新消息',
+    promptMascot: '{{mascotName}}没看到新消息',
     actionMascot: '主动和桌友打个招呼如何？',
   },
   history: {
     prompt: '还没有历史记录',
     action: '参加一局活动吧',
-    promptMascot: '{{mascotName}}翻了翻记录，还是空空的',
-    actionMascot: '来一局活动吧？',
+    promptMascot: '{{mascotName}}翻了翻，还没有记录',
+    actionMascot: '先挑一局活动？',
   },
 };
 

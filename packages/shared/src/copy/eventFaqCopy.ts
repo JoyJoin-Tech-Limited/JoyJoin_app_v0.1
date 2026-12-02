@@ -41,22 +41,22 @@ export const EVENT_FAQ_ITEMS: readonly EventFaqItem[] = [
   {
     id: 'what_is_this',
     question: '这是什么局？',
-    answer: '一场几个人同桌的小型线下聚会：一起吃顿饭、玩点破冰游戏，认识几位新朋友。',
+    answer: '一场几个人同桌的小型线下聚会：一起吃饭、玩点破冰游戏，认识几个新朋友。',
   },
   {
     id: 'after_booking',
     question: '订座后会发生什么？',
-    answer: '订座后，悦仔会帮你排桌；桌友到齐后进入集结房间等开席；开席当天到现场入座。',
+    answer: '订座后悦仔帮你排桌；桌友到齐后进集结房间等开席；当天到现场入座。',
   },
   {
     id: 'who_sits_together',
     question: '谁会和我同桌？',
-    answer: '悦仔会参考你们的活动偏好、年龄、职业等来排桌，尽量让同桌的人更合拍。',
+    answer: '悦仔按活动偏好、年龄、职业等排桌，尽量让同桌更合拍。',
   },
   {
     id: 'location_reveal',
     question: '地点为什么排桌后才揭晓？',
-    answer: '为了保留盲盒的惊喜感，地点会在排桌完成后揭晓，届时能看到详细地址。',
+    answer: '为了保留惊喜感，地点在排桌完成后揭晓，届时可见详细地址。',
   },
   {
     id: 'cancel_refund',
@@ -66,7 +66,7 @@ export const EVENT_FAQ_ITEMS: readonly EventFaqItem[] = [
   {
     id: 'payment_checkin',
     question: '付款和到场，都安全吗？',
-    answer: '支付在平台内完成、由平台闭环管理；到场时真人核销，确认是你本人再入座。',
+    answer: '支付在平台内完成；到场时真人核销，确认是本人再入座。',
   },
   {
     id: 'no_drinking',

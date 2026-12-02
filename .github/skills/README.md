@@ -125,6 +125,7 @@ Guidance for adding crafted, brand-aligned micro-interactions and premium emotio
 | Skill | What it covers |
 |-------|---------------|
 | [`mini-program-frontend-excellence`](./mini-program-frontend-excellence/SKILL.md) | Premium, brand-governed Taro UI workflow for `apps/mini-program` — native-quality execution, full state design, WeChat-safe polish; **pixel precision** (spec-exact or 8rpx rhythm, DevTools gate) in [`references/pixel-precision.md`](./mini-program-frontend-excellence/references/pixel-precision.md); structural Taro rules in [`references/taro-ui-framework.md`](./mini-program-frontend-excellence/references/taro-ui-framework.md) |
+| [`copy-humanization`](./copy-humanization/SKILL.md) | 用户可见文案的去AI味与说人话：AI腔信号诊断 → 删空话 → 锁事实后改写 → 分场景语气/改写深度 → 品牌与领域门禁复核；含中文/英文套话词表与 before/after |
 | [`frontend-design-audit`](./frontend-design-audit/SKILL.md) | Systematic design-quality audits on mini-program and web surfaces — scores 5 dimensions, detects AI slop / generic patterns, produces actionable fix lists |
 | [`screen-design-critique`](./screen-design-critique/SKILL.md) | Designer-seat critique of rendered screens — seven dimensions (visual hierarchy, brand consistency, composition, typography, colour, affordance, information density) with Observation → Problem → Fix evidence, P0/P1/P2 routing to owning skills, ship / fix-then-ship / no-ship verdict; review mode before merge or implementation mode for in-flight design direction |
 | [`frontend-hook-engine`](./frontend-hook-engine/SKILL.md) | Screen-level Seven Deadly Sins UI diagnosis for CTA hierarchy, state design, interaction clarity, and build-ready component/state plans |
@@ -245,6 +246,8 @@ Skills for writing, reviewing, auditing, and maintaining skills and code quality
 | How do I define a new database model? | `backend-models-standards` |
 | What colours can I use for a new UI element? | `joyjoin-brand-guidelines` + `design-system-governance` |
 | How do I keep a mini-program screen premium, on-brand, and Taro-native? | `mini-program-frontend-excellence` |
+| How do I make user-facing copy sound human / less AI? | `copy-humanization` |
+| How do I rewrite a line without changing its facts or commitments? | `copy-humanization` (`references/before-after.md`) |
 | How do I audit a screen for pixel-level layout and spacing? | `ui-layout-audit` |
 | How do I run a complete design-quality audit on a frontend surface? | `frontend-design-audit` |
 | How do I get a designer's critique of a rendered screen (hierarchy, composition, colour, affordance)? | `screen-design-critique` |

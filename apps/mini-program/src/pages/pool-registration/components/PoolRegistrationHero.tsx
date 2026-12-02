@@ -22,7 +22,6 @@ interface PoolRegistrationHeroProps {
   eventType: PoolEventType
   dateTimeLabel?: string
   area?: string
-  price?: number | null
   registrationTotal: number
   /** Step 0 三拍化: the old standalone new-registrant banner is demoted to one
       compact meta pill in the meta band; parent applies the same delta/cooldown
@@ -40,7 +39,6 @@ export default function PoolRegistrationHero({
   eventType,
   dateTimeLabel,
   area,
-  price,
   registrationTotal,
   newRegistrantDelta,
   visible,
@@ -116,12 +114,6 @@ export default function PoolRegistrationHero({
             <View className='pool-registration-hero__meta-pill' aria-label={`地区：${area}`}>
               <JoyJoinIcon emoji='📍' size={32} className='pool-registration-hero__meta-icon' />
               <Text className='pool-registration-hero__meta-text'>{area}</Text>
-            </View>
-          ) : null}
-          {typeof price === 'number' && price > 0 ? (
-            <View className='pool-registration-hero__meta-pill' aria-label={`报名费：${price} 元`}>
-              <Text className='pool-registration-hero__meta-currency'>¥</Text>
-              <Text className='pool-registration-hero__meta-text'>{price}</Text>
             </View>
           ) : null}
           {typeof newRegistrantDelta === 'number' && newRegistrantDelta > 0 ? (

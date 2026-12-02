@@ -22,6 +22,10 @@
  * 2026-08-26 (PR-5 双仪式合并): the Flow 1 intro overlay is retired. The
  * entry explainer survives only as FLOW1_ENTRY_COPY, condensed into the
  * one-time Discover arrival coachmark.
+ *
+ * 2026-12-02 (copy-humanization pass): node descriptions state what the reader
+ * can see at that step, not what is 「正在成形」. Node 6 keeps its locked
+ * story frame; node 4 still binds no date/district.
  */
 
 // ─── Play-mode entries (Discover arrival coachmark) ───
@@ -71,13 +75,13 @@ export interface Flow2NodeCopy {
 }
 
 export const FLOW2_NODE_COPY: readonly Flow2NodeCopy[] = [
-  { id: 'registered', title: '报名成功', description: '{TITLE}的名额已锁定，出发有了形状' },
-  { id: 'matching', title: '等待同频桌友', description: '你的偏好和{TYPE}的节奏，都会为这一桌作数' },
-  { id: 'grouped', title: '桌友到齐', description: '合适的人逐渐靠近，一场共同体验正在成形' },
+  { id: 'registered', title: '报名成功', description: '{TITLE}的名额已锁定，接下来等排桌' },
+  { id: 'matching', title: '等待同频桌友', description: '排桌会看你的偏好和{TYPE}的节奏' },
+  { id: 'grouped', title: '桌友到齐', description: '桌排好了，同桌名单也定了' },
   // Node 4 stays deliberately unbound — binding date/district here would
   // contradict the 待公布 fallbacks in the hero meta line.
-  { id: 'revealed', title: '活动揭晓', description: '时间、地点和出发提示，会在准备好后揭晓' },
-  { id: 'offline', title: '线下体验', description: '从屏幕走进{DISTRICT}，和新伙伴完成一次真实见面' },
+  { id: 'revealed', title: '活动揭晓', description: '时间和地点在这里公布，看到就能安排行程' },
+  { id: 'offline', title: '线下体验', description: '到{DISTRICT}入座，和同桌见第一面' },
   // Story-framing locked — never feature-framing, regardless of personalStoryEnabled.
   { id: 'story', title: '我的故事', description: '这一晚，会成为你故事的一章' },
 ] as const;

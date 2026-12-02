@@ -8,7 +8,7 @@ const COMBO_FEEDBACK: Record<string, string> = {
   'friends,discussion': '认识新朋友，也准备好一场走心的对话。',
   'friends,fun': '轻松认识有趣的人，这一局不会冷场。',
   'friends,explore': '认识新朋友之余，也想试试不一样的玩法。',
-  'networking,discussion': '把人脉聊成真正的连接，而不只是交换名片。',
+  'networking,discussion': '人脉不是名片。聊得来的，下次还会见。',
   'networking,fun': '拓展人脉也可以很轻松，边玩边聊更自然。',
   'networking,explore': '认识更多同路人的同时，保持对新玩法的好奇。',
   'discussion,fun': '既能聊得深，也能笑得开，这种平衡感刚刚好。',

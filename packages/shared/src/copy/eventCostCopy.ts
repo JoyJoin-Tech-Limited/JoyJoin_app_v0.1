@@ -4,7 +4,7 @@ export const COST_BLOCK_TITLE = '今晚的费用';
 export const COST_ROW_TICKET = '报名费';
 export const COST_ROW_PURCHASE = '本次购买';
 export const COST_ACTION_PURCHASE = '本次实付';
-export const COST_ROW_TICKET_HINT = '组织、排桌、多环节破冰';
+export const COST_ROW_TICKET_HINT = '组织、排桌、破冰环节';
 export const COST_ROW_ONSITE = '到店自付 · 按你选的预算';
 export const COST_BUDGET_ATTRIBUTION = '按你选的预算';
 export const COST_ROW_ONSITE_HINT = '现场酒水，同桌 AA，含无酒精特调';
@@ -22,8 +22,8 @@ export const COST_SHEET_TITLE = '今晚的费用';
 export const COST_SHEET_SUBTITLE = '一笔报名费，一笔到店自付，没有第三笔。';
 export const COST_SHEET_EXCLUDED_TITLE = '不包含在报名费里';
 export const COST_SHEET_CURRENT_BUDGET = '本场到店预算';
-export const COST_SHEET_PHASE_NOTE = '具体环节会由悦仔根据成桌人数和现场氛围灵活组合';
-export const COST_SHEET_VENUE_NOTE = '具体场地在排桌后公布，到店消费以门店菜单为准';
+export const COST_SHEET_PHASE_NOTE = '具体环节按成桌人数和现场情况安排';
+export const COST_SHEET_VENUE_NOTE = '场地在排桌后公布，到店消费以门店菜单为准';
 
 interface BudgetBounds {
   eventType: BudgetEventType;
