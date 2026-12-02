@@ -1,9 +1,16 @@
 import type { ApiTransport } from './core.js'
 import type { OnboardingNextStep } from '../onboarding.js'
 import {
+  buildCustomInterestSlug,
+  CUSTOM_INTEREST_TOPIC_PREFIX,
+  findInterestByLabel,
   getInterestById,
   INTEREST_HEAT_BY_LEVEL,
+  isCustomInterestTopicId,
+  isMacroCategory,
   MACRO_CATEGORY_LABELS,
+  normalizeInterestLabel,
+  parseCustomInterestTopicId,
   validateInterestIds,
   type InterestLevel,
   type MacroCategory,
@@ -51,6 +58,13 @@ export type InterestSelectionLevel = InterestLevel
 export interface InterestSelectionDraft {
   topicId: string
   level?: InterestSelectionLevel
+  /**
+   * Custom-interest display label. Only used when the topic is not in the
+   * taxonomy; the server re-derives every persisted field from it.
+   */
+  customLabel?: string
+  /** Custom-interest category chosen by the user. */
+  customCategoryId?: MacroCategory
 }
 
 export interface StructuredInterestSelection {
@@ -125,51 +139,119 @@ function isStructuredInterestsPayload(value: unknown): value is StructuredIntere
   )
 }
 
+interface NormalizedInterestDraft {
+  topicId: string
+  level: InterestSelectionLevel
+  customLabel?: string
+  customCategoryId?: MacroCategory
+}
+
+function normalizeInterestDraft(item: string | InterestSelectionDraft): NormalizedInterestDraft | null {
+  const rawTopicId = typeof item === 'string' ? item : item.topicId
+  if (typeof rawTopicId !== 'string' || rawTopicId.trim() === '') {
+    return null
+  }
+
+  const level = normalizeInterestSelectionLevel(typeof item === 'string' ? 1 : item.level)
+  const providedTopicId = rawTopicId.trim()
+  const customLabel = typeof item === 'string' ? undefined : item.customLabel
+  const customCategoryId = typeof item === 'string' ? undefined : item.customCategoryId
+  const parsedCustom = parseCustomInterestTopicId(providedTopicId)
+
+  // A label that resolves to the taxonomy always wins, even when the caller
+  // started from a custom id. This is the 涮锅 → hotpot guarantee.
+  if (parsedCustom || customLabel !== undefined) {
+    const labelSource = customLabel ?? parsedCustom?.label
+    if (!labelSource) return null
+
+    const taxonomyMatch = findInterestByLabel(labelSource)
+    if (taxonomyMatch) {
+      return { topicId: taxonomyMatch.id, level }
+    }
+
+    const label = normalizeInterestLabel(labelSource)
+    const slug = buildCustomInterestSlug(label)
+    if (!slug || !isMacroCategory(customCategoryId)) {
+      return null
+    }
+
+    return {
+      topicId: `${CUSTOM_INTEREST_TOPIC_PREFIX}${slug}`,
+      level,
+      customLabel: label,
+      customCategoryId,
+    }
+  }
+
+  return { topicId: providedTopicId, level }
+}
+
 export function buildStructuredInterestsPayload(
   input: Array<string | InterestSelectionDraft>
 ): StructuredInterestsPayload {
-  const selectionLevels = new Map<string, InterestSelectionLevel>()
+  const drafts = new Map<string, NormalizedInterestDraft>()
 
   for (const item of input) {
-    const topicId = typeof item === 'string' ? item : item.topicId
-    if (typeof topicId !== 'string' || topicId.trim() === '') {
+    const draft = normalizeInterestDraft(item)
+    if (!draft) continue
+
+    const current = drafts.get(draft.topicId)
+    if (!current) {
+      drafts.set(draft.topicId, draft)
       continue
     }
 
-    const normalizedTopicId = topicId.trim()
-    const level = normalizeInterestSelectionLevel(typeof item === 'string' ? 1 : item.level)
-    const currentLevel = selectionLevels.get(normalizedTopicId)
-    selectionLevels.set(
-      normalizedTopicId,
-      currentLevel ? (Math.max(currentLevel, level) as InterestSelectionLevel) : level
-    )
+    current.level = Math.max(current.level, draft.level) as InterestSelectionLevel
+    if (!current.customLabel && draft.customLabel) {
+      current.customLabel = draft.customLabel
+    }
+    if (!current.customCategoryId && draft.customCategoryId) {
+      current.customCategoryId = draft.customCategoryId
+    }
   }
 
-  const validation = validateInterestIds(Array.from(selectionLevels.keys()))
+  const taxonomyIds = Array.from(drafts.values())
+    .filter((draft) => !isCustomInterestTopicId(draft.topicId))
+    .map((draft) => draft.topicId)
+  const validTaxonomyIds = new Set(validateInterestIds(taxonomyIds).valid)
 
-  const selections = validation.valid
-    .map((topicId) => {
-      const definition = getInterestById(topicId)
-      if (!definition) {
-        return null
-      }
+  const selections: StructuredInterestSelection[] = []
+  for (const draft of drafts.values()) {
+    const level = draft.level
+    const heat = INTEREST_HEAT_BY_LEVEL[level]
 
-      const level = selectionLevels.get(topicId) ?? 1
-      const heat = INTEREST_HEAT_BY_LEVEL[level]
-      const categoryLabel = MACRO_CATEGORY_LABELS[definition.macroCategory] ?? definition.macroCategory
-
-      return {
-        topicId,
-        emoji: INTEREST_CATEGORY_EMOJIS[definition.macroCategory] ?? default_interest_emoji,
-        label: definition.label,
-        fullName: `${categoryLabel} · ${definition.label}`,
+    if (isCustomInterestTopicId(draft.topicId)) {
+      if (!draft.customLabel || !draft.customCategoryId) continue
+      const categoryLabel =
+        MACRO_CATEGORY_LABELS[draft.customCategoryId] ?? draft.customCategoryId
+      selections.push({
+        topicId: draft.topicId,
+        emoji: INTEREST_CATEGORY_EMOJIS[draft.customCategoryId] ?? default_interest_emoji,
+        label: draft.customLabel,
+        fullName: `${categoryLabel} · ${draft.customLabel}`,
         category: categoryLabel,
-        categoryId: definition.macroCategory,
+        categoryId: draft.customCategoryId,
         level,
         heat,
-      }
+      })
+      continue
+    }
+
+    if (!validTaxonomyIds.has(draft.topicId)) continue
+    const definition = getInterestById(draft.topicId)
+    if (!definition) continue
+    const categoryLabel = MACRO_CATEGORY_LABELS[definition.macroCategory] ?? definition.macroCategory
+    selections.push({
+      topicId: draft.topicId,
+      emoji: INTEREST_CATEGORY_EMOJIS[definition.macroCategory] ?? default_interest_emoji,
+      label: definition.label,
+      fullName: `${categoryLabel} · ${definition.label}`,
+      category: categoryLabel,
+      categoryId: definition.macroCategory,
+      level,
+      heat,
     })
-    .filter((item): item is StructuredInterestSelection => item !== null)
+  }
 
   const categoryHeat = selections.reduce<Record<string, number>>((acc, selection) => {
     acc[selection.categoryId] = (acc[selection.categoryId] ?? 0) + selection.heat

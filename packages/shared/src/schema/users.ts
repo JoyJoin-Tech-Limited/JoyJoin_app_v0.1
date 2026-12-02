@@ -2,6 +2,7 @@ export {
   sessions,
   users,
   userInterests,
+  customInterestTopics,
   userSemanticProfiles,
   userSocialTagGenerations,
 } from './_definitions.js';
@@ -9,6 +10,7 @@ export {
 export type {
   User,
   UserInterests,
+  CustomInterestTopic,
   UserSocialTagGeneration,
   UpsertUser,
   RegisterUser,

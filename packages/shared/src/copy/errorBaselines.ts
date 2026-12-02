@@ -95,7 +95,20 @@ export type ErrorCode =
   | 'INVALID_SELECTION'
   // Tablemate authority (G0, 2026-11-10): the selection write path rejects any
   // peer who is not on the viewer's own table/event roster.
-  | 'INVALID_TABLEMATE_SELECTION';
+  | 'INVALID_TABLEMATE_SELECTION'
+  // Custom interests (Wave C, 2026-12-02): user-authored 兴趣「其他」.
+  // These are write-path rejections, not generic failures — each one tells the
+  // reader what to change instead of "出了点问题".
+  | 'INVALID_INTERESTS_PAYLOAD'
+  | 'MINIMUM_INTERESTS_REQUIRED'
+  | 'CUSTOM_INTEREST_LABEL_INVALID'
+  | 'CUSTOM_INTEREST_CATEGORY_INVALID'
+  | 'CUSTOM_INTEREST_LIMIT_EXCEEDED'
+  | 'CUSTOM_INTEREST_TOPIC_INVALID'
+  | 'CUSTOM_INTEREST_NOT_TAXONOMY'
+  | 'CUSTOM_INTEREST_UNAVAILABLE'
+  | 'CUSTOM_INTEREST_RATE_LIMITED'
+  | 'CUSTOM_INTERESTS_SAVE_FAILED';
 
 interface ErrorTemplate {
   /** Surface type — determines tone mode */
@@ -391,6 +404,46 @@ const ERROR_TEMPLATES: Record<ErrorCode, ErrorTemplate> = {
   INVALID_TABLEMATE_SELECTION: {
     surface: 'toast-error',
     default: '只能选择同桌的伙伴',
+  },
+  INVALID_INTERESTS_PAYLOAD: {
+    surface: 'toast-error',
+    default: '兴趣数据没带全，再试一次',
+  },
+  MINIMUM_INTERESTS_REQUIRED: {
+    surface: 'toast-error',
+    default: '至少选 3 个兴趣',
+  },
+  CUSTOM_INTEREST_LABEL_INVALID: {
+    surface: 'toast-error',
+    default: '自定义兴趣要 1–8 个字',
+  },
+  CUSTOM_INTEREST_CATEGORY_INVALID: {
+    surface: 'toast-error',
+    default: '这个兴趣的分类不对',
+  },
+  CUSTOM_INTEREST_LIMIT_EXCEEDED: {
+    surface: 'toast-error',
+    default: '每个分类最多加 3 个自定义兴趣',
+  },
+  CUSTOM_INTEREST_TOPIC_INVALID: {
+    surface: 'toast-error',
+    default: '这个自定义兴趣无法识别',
+  },
+  CUSTOM_INTEREST_NOT_TAXONOMY: {
+    surface: 'toast-error',
+    default: '这个兴趣不在可选范围内',
+  },
+  CUSTOM_INTEREST_UNAVAILABLE: {
+    surface: 'toast-error',
+    default: '自定义兴趣暂时不可用，稍后再试',
+  },
+  CUSTOM_INTEREST_RATE_LIMITED: {
+    surface: 'toast-error',
+    default: '自定义兴趣提交太频繁，稍后再试',
+  },
+  CUSTOM_INTERESTS_SAVE_FAILED: {
+    surface: 'toast-error',
+    default: '兴趣没保存成功，再试一次',
   },
 };
 

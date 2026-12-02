@@ -54,6 +54,10 @@ export type MatchingShadowComparison = {
   diversityScore: number;
   communicationBalance: number;
   temperatureLevel: string;
+  /** Custom-interest partition experiments only: which pass produced this group. */
+  partition?: "base" | "shadow";
+  /** Sorted member ids, used to compare partitions without order coupling. */
+  membershipSignature?: string;
 };
 
 export type MatchingShadowSummary = {
@@ -69,6 +73,18 @@ export type MatchingShadowSummary = {
     sampleCount: number;
     positiveRate: number;
     avgAtmosphereScore: number | null;
+  };
+  /** Additive Wave C evidence; absent on predictive-rerank experiments. */
+  customInterestShadow?: {
+    liveMode: "taxonomy" | "custom";
+    shadowMode: "taxonomy" | "custom";
+    baseGroupCount: number;
+    shadowGroupCount: number;
+    membershipDelta: number;
+    /** Distinct custom topics referenced by eligible users in this pool. */
+    customSelectionCount: number;
+    /** True only for the deliberate divergence fixture. */
+    positiveControl: boolean;
   };
 };
 

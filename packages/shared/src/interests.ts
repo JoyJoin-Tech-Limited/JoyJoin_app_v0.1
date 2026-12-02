@@ -33,7 +33,7 @@ export interface InterestDefinition {
 // v2.0.0 — scene-first taxonomy: every category answers "where / what would we do together?"
 export const INTEREST_TAXONOMY: InterestDefinition[] = [
   // 美食小酌 food — 一起吃/喝的场景
-  { id: 'hotpot', label: '火锅', macroCategory: 'food', riasec: 'S', imageUrl: '/images/interests/hotpot.webp', active: true, synonyms: ['涮锅', '火锅店', '打边炉', '港式火锅'] },
+  { id: 'hotpot', label: '火锅', macroCategory: 'food', riasec: 'S', imageUrl: '/images/interests/hotpot.webp', active: true, synonyms: ['涮锅', '火锅店', '打边炉', '港式火锅', 'Hotpot', 'hot pot'] },
   { id: 'bbq', label: '撸串', macroCategory: 'food', riasec: 'S', imageUrl: '/images/interests/bbq.webp', active: true, synonyms: ['烧烤', '串串'] },
   { id: 'cantonese', label: '早茶', macroCategory: 'food', riasec: 'S', imageUrl: '/images/interests/cantonese.webp', active: true, synonyms: ['粤式早茶', '茶点'] },
   { id: 'japanese', label: '日料', macroCategory: 'food', riasec: 'A', imageUrl: '/images/interests/japanese.webp', active: true, synonyms: ['日式料理', '寿司'] },
@@ -93,16 +93,127 @@ export const INTEREST_TAXONOMY: InterestDefinition[] = [
   { id: 'language', label: '语言搭子', macroCategory: 'growth', riasec: 'I', imageUrl: '/images/interests/language.webp', active: true, synonyms: ['语言学习', '外语', '语言交换'] },
 ];
 
+// ============ Custom Interest Helpers ============
+/**
+ * Custom interests are user-authored labels that do not exist in the taxonomy.
+ * They share the normalised label identity used by the taxonomy lookup so
+ * "涮锅"/"Hotpot" still resolve to the canonical hotpot topic.
+ */
+export const CUSTOM_INTEREST_TOPIC_PREFIX = 'custom:';
+export const CUSTOM_INTEREST_MAX_LABEL_LENGTH = 8;
+export const CUSTOM_INTEREST_MAX_PER_CATEGORY = 3;
+
+/** CJK + ASCII punctuation that should not decide topic identity. */
+const SURROUNDING_PUNCTUATION =
+  /^[\s"'“”‘’《》〈〉「」『』【】（）()\[\]{}<>，。！？、；：,.!?;:…—–·~@#$%^&*+=_|\\/-]+|[\s"'“”‘’《》〈〉「」『』【】（）()\[\]{}<>，。！？、；：,.!?;:…—–·~@#$%^&*+=_|\\/-]+$/gu;
+
+/** Canonical display label: NFKC, collapsed whitespace, no surrounding punctuation. */
+export function normalizeInterestLabel(raw: string): string {
+  if (typeof raw !== 'string') return '';
+  return raw
+    .normalize('NFKC')
+    .trim()
+    .replace(/\s+/g, ' ')
+    .replace(SURROUNDING_PUNCTUATION, '')
+    .trim();
+}
+
+/** Identity key: the display label lower-cased. */
+export function normalizeInterestKey(raw: string): string {
+  return normalizeInterestLabel(raw).toLowerCase();
+}
+
+export function isMacroCategory(value: unknown): value is MacroCategory {
+  return typeof value === 'string' && (MACRO_CATEGORY_ORDER as string[]).includes(value);
+}
+
+export function getCustomInterestLabelLength(raw: string): number {
+  return Array.from(normalizeInterestLabel(raw)).length;
+}
+
+export function isValidCustomInterestLabel(raw: string): boolean {
+  const length = getCustomInterestLabelLength(raw);
+  return length >= 1 && length <= CUSTOM_INTEREST_MAX_LABEL_LENGTH;
+}
+
+/**
+ * Deterministic, URL-safe custom topic slug. The caller must validate the
+ * label first; this returns null for empty/invalid labels.
+ */
+export function buildCustomInterestSlug(raw: string): string | null {
+  const label = normalizeInterestLabel(raw);
+  if (!isValidCustomInterestLabel(label)) return null;
+  return encodeURIComponent(normalizeInterestKey(label));
+}
+
+export function buildCustomInterestTopicId(raw: string): string | null {
+  const slug = buildCustomInterestSlug(raw);
+  return slug ? `${CUSTOM_INTEREST_TOPIC_PREFIX}${slug}` : null;
+}
+
+export function isCustomInterestTopicId(topicId: unknown): topicId is string {
+  return typeof topicId === 'string' && topicId.startsWith(CUSTOM_INTEREST_TOPIC_PREFIX) && topicId.length > CUSTOM_INTEREST_TOPIC_PREFIX.length;
+}
+
+export interface ParsedCustomInterestTopicId {
+  slug: string;
+  label: string;
+}
+
+/**
+ * Parse a custom topic id back to its canonical label/slug. Malformed ids,
+ * over-long labels and empty decoded values return null.
+ */
+export function parseCustomInterestTopicId(topicId: unknown): ParsedCustomInterestTopicId | null {
+  if (!isCustomInterestTopicId(topicId)) return null;
+  const encoded = topicId.slice(CUSTOM_INTEREST_TOPIC_PREFIX.length);
+  let decoded: string;
+  try {
+    decoded = decodeURIComponent(encoded);
+  } catch {
+    return null;
+  }
+  const label = normalizeInterestLabel(decoded);
+  const slug = buildCustomInterestSlug(label);
+  if (!slug) return null;
+  return { slug, label };
+}
+
 // ============ Lookup Maps (built at module load) ============
 const interestById = new Map<string, InterestDefinition>();
+const interestByNormalizedLabel = new Map<string, InterestDefinition>();
 const activeInterestIds = new Set<string>();
 
-// Build lookup maps
+// Build lookup maps. Canonical labels are registered in a first pass so a
+// synonym from an earlier definition can never steal a later canonical label
+// (e.g. 咖啡 is a dessert synonym AND the canonical coffee label).
 for (const interest of INTEREST_TAXONOMY) {
   interestById.set(interest.id, interest);
   if (interest.active) {
     activeInterestIds.add(interest.id);
   }
+  const labelKey = normalizeInterestKey(interest.label);
+  if (labelKey && !interestByNormalizedLabel.has(labelKey)) {
+    interestByNormalizedLabel.set(labelKey, interest);
+  }
+}
+for (const interest of INTEREST_TAXONOMY) {
+  for (const synonym of interest.synonyms ?? []) {
+    const synonymKey = normalizeInterestKey(synonym);
+    if (synonymKey && !interestByNormalizedLabel.has(synonymKey)) {
+      interestByNormalizedLabel.set(synonymKey, interest);
+    }
+  }
+}
+
+/**
+ * Resolve a user-authored label to the taxonomy first (label + synonyms).
+ * This is the canonicalization step that prevents "涮锅" from becoming a
+ * custom topic.
+ */
+export function findInterestByLabel(raw: string): InterestDefinition | undefined {
+  const key = normalizeInterestKey(raw);
+  return key ? interestByNormalizedLabel.get(key) : undefined;
 }
 
 // ============ Validation Utilities ============

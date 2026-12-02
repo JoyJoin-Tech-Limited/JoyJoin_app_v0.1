@@ -15,6 +15,7 @@ import {
   serial,
   unique,
   uniqueIndex,
+  type AnyPgColumn,
 } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
@@ -298,6 +299,37 @@ export const userInterests = pgTable("user_interests", {
   updatedAt: timestamp("updated_at").defaultNow(),
 }, (table) => [
   index("idx_user_interests_user_id").on(table.userId),
+]);
+
+// Custom interest topics - user-authored interests outside the fixed taxonomy.
+// The row is the review + identity record; user_interests.selections keeps the
+// denormalised display fields so reads do not need to join this table.
+export const customInterestTopics = pgTable("custom_interest_topics", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  slug: varchar("slug", { length: 200 }).notNull(),
+  label: varchar("label", { length: 32 }).notNull(),
+  category: varchar("category", { length: 16 }).notNull(),
+  status: varchar("status", { length: 16 }).notNull().default("pending"),
+  mergedIntoTopicId: varchar("merged_into_topic_id").references(
+    (): AnyPgColumn => customInterestTopics.id,
+    { onDelete: "set null" },
+  ),
+  useCount: integer("use_count").notNull().default(0),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+}, (table) => [
+  uniqueIndex("idx_custom_interest_topics_slug").on(table.slug),
+  index("idx_custom_interest_topics_status").on(table.status),
+  index("idx_custom_interest_topics_category").on(table.category),
+  index("idx_custom_interest_topics_merged_into").on(table.mergedIntoTopicId),
+  check(
+    "custom_interest_topics_status_check",
+    sql`${table.status} in ('pending', 'approved', 'merged', 'blacklisted')`,
+  ),
+  check(
+    "custom_interest_topics_category_check",
+    sql`${table.category} in ('food', 'play', 'sports', 'culture', 'life', 'growth')`,
+  ),
 ]);
 
 export const userSemanticProfiles = pgTable("user_semantic_profiles", {
@@ -2010,6 +2042,7 @@ export type UpdatePersonality = z.infer<typeof updatePersonalitySchema>;
 export type RegisterUser = z.infer<typeof registerUserSchema>;
 export type InterestsTopics = z.infer<typeof interestsTopicsSchema>;
 export type UserInterests = typeof userInterests.$inferSelect;
+export type CustomInterestTopic = typeof customInterestTopics.$inferSelect;
 
 export type UserSocialTagGeneration = typeof userSocialTagGenerations.$inferSelect;
 
