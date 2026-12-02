@@ -672,8 +672,8 @@ export function useMatchingStatusController({
     }
 
     setLiveStage('idle')
-    replaceWithSquadUnboxing(resolvedGroupId)
-  }, [queryClient, registrationId, resolvedGroupId])
+    navigateToMatchedDestination(resolvedGroupId)
+  }, [navigateToMatchedDestination, queryClient, resolvedGroupId])
 
   const handleBrowsePools = useCallback(() => {
     switchToDiscoverTab()

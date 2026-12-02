@@ -1098,9 +1098,6 @@ export default function EventTicketPaymentPage() {
     const successSubtitle = isMatchingInProgress
       ? `${DEFAULT_MASCOT_DISPLAY_NAME}已收到你的入场券，正在为你安排合适的同桌伙伴。`
       : `报名成功！${DEFAULT_MASCOT_DISPLAY_NAME}拿着你的入场券，排桌开始前会第一时间通知你。`
-    const successAreaLabel = pool.district || pool.city || ''
-    const successDateLabel = formatDateTimeLabel(pool.dateTime)
-
     return (
       <View className='ticket-page'>
         <ScrollView className='ticket-scroll' scrollY>
@@ -1114,21 +1111,6 @@ export default function EventTicketPaymentPage() {
               title: pool.title,
             }}
             bannerImageFallbackSrc={CEREMONY_HEROES.eventTicketSuccessV2.png}
-            meta={[
-              {
-                key: 'venue',
-                label: '地点',
-                value: successAreaLabel || '待定',
-                hint: successAreaLabel ? undefined : '排桌完成后 24 小时内公布',
-              },
-              {
-                key: 'time',
-                label: '时间',
-                value: successDateLabel || '待定',
-                hint: successDateLabel ? undefined : '确认后推送具体时段',
-                align: 'right',
-              },
-            ]}
             seatOrdinal={pool.registrationCount ?? pool.currentParticipants}
             motionEnabled={motionEnabled}
             onCtaClick={handleBackToEvents}

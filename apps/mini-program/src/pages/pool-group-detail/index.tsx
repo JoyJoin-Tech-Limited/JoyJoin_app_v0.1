@@ -299,7 +299,7 @@ export default function PoolGroupDetailPage() {
   }, [venueDealState, venueDeal, poolGroup?.pool.id, groupId])
 
   if (authLoading || isLoading) {
-    return <LoadingScreen message='正在揭晓小队阵容…' />
+    return <LoadingScreen message='揭晓小队中…' />
   }
 
   if (error && !poolGroup) {

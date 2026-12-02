@@ -554,7 +554,7 @@ export default function ExtendedDataPage() {
       return '提交中…'
     }
     if (canSubmit) {
-      return '生成我的入场卡预览'
+      return '查看我的入场卡'
     }
     return `还需 ${Math.max(MIN_INTERESTS - selectedCount, 0)} 项热度`
   }, [canSubmit, isSubmitting, selectedCount])

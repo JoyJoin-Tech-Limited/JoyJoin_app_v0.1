@@ -35,8 +35,9 @@ export interface RegistrationSuccessCeremonyProps {
   banner: ReservationTicketBanner
   /** Optional fallback hero asset (payment: webp→png runtime degradation). */
   bannerImageFallbackSrc?: string
-  /** 地点/时间 meta cells — the ticket now carries the event summary. */
-  meta: ReservationTicketMetaCell[]
+  /** 地点/时间 meta cells — optional; the payment success page relies on the
+   *  cashier ticket for these facts and renders no duplicate summary. */
+  meta?: ReservationTicketMetaCell[]
   /** Real seat ordinal from registrationCount/currentParticipants (🔴 real
    *  data only, spec §5). The 「你是第 N 位入座的人」 line hides when missing/0. */
   seatOrdinal?: number

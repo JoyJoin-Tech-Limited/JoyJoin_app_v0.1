@@ -333,19 +333,19 @@ export default function SlotStage({
     : ''
 
   const slotAriaLabel = isAnticipation
-    ? '命格卡面即将开始转动'
+    ? '入场卡即将开始转动'
     : isLanded
-      ? `命格卡面已锁定：${ARCHETYPE_BY_ID[activeArchetype]?.nameCn ?? activeArchetype}`
+      ? `入场卡已锁定：${ARCHETYPE_BY_ID[activeArchetype]?.nameCn ?? activeArchetype}`
       : slotPhase === 'spinning'
-        ? '命格卡面正在转动中'
+        ? '入场卡正在转动中'
         : slotPhase === 'slowing'
-          ? '命格卡面正在减速，即将锁定'
-          : '命格卡面揭晓中'
+          ? '入场卡正在减速，即将锁定'
+          : '入场卡揭晓中'
 
   return (
     <View className='personality-results__immersive-shell' role='status' aria-live='polite' aria-label={slotAriaLabel}>
       <Text className='personality-results__immersive-eyebrow'>JoyJoin 气场揭晓</Text>
-      <Text className='personality-results__immersive-title'>你的答案正在凝成命格卡</Text>
+      <Text className='personality-results__immersive-title'>你的答案正在凝成入场卡</Text>
       <Text className='personality-results__immersive-copy'>
         你写下的每个选择，都在锁定真正属于你的那一张牌。
       </Text>

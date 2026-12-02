@@ -537,7 +537,7 @@ export function MatchingStatusLiveOverlay({
               </ScrollView>
 
               <Button className='matching-status__overlay-button' onClick={onContinueFromMembers}>
-                {persistedThemeSummary ? '看看今晚主题' : '查看活动详情'}
+                {persistedThemeSummary ? '看看今晚主题' : hasRevealed ? '查看活动详情' : '继续揭晓'}
               </Button>
             </>
           )}
@@ -579,7 +579,7 @@ export function MatchingStatusLiveOverlay({
             主题已经落定，下一页继续看完整时间、地点和这桌的出席安排。
           </Text>
           <Button className='matching-status__overlay-button' onClick={onFinishLiveJourney}>
-            {resolvedGroupId ? '查看活动详情' : '继续前往下一步'}
+            {resolvedGroupId ? (hasRevealed ? '查看活动详情' : '去揭晓小队') : '继续前往下一步'}
           </Button>
         </View>
       ) : null}

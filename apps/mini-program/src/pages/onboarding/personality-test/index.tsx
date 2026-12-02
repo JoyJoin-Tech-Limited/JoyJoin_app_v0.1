@@ -1385,8 +1385,8 @@ export default function PersonalityTestPage() {
     return (
       <OnboardingLoadingShell
         stepLabel='聚会气场'
-        title={`${DEFAULT_MASCOT_DISPLAY_NAME}在整理你的命格卡`}
-        subtitle='把你的回答整理成专属命格卡，马上揭晓。'
+        title={`${DEFAULT_MASCOT_DISPLAY_NAME}在整理你的入场卡`}
+        subtitle='把你的回答整理成专属入场卡，马上揭晓。'
         hint='我会把轮廓、关键词和后面的分享卡一起整理好。'
         xiaoyueExpression={PERSONALITY_TEST_XIAOYUE_EXPRESSION.completing}
         celebrate

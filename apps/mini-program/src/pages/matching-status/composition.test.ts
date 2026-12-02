@@ -42,14 +42,19 @@ describe('matching-status page composition', () => {
     expect(pageSource).toContain('onStartSquadUnboxing={handleStartSquadUnboxing}')
     expect(sectionsSource).toContain('onStartSquadUnboxing()')
     expect(controllerSource).toContain('const handleStartSquadUnboxing = useCallback')
-    expect(controllerSource).toContain('replaceWithSquadUnboxing(resolvedGroupId)')
+    expect(controllerSource).toContain('navigateToMatchedDestination(resolvedGroupId)')
     expect(controllerSource).toContain('if (!hasRevealed && resolvedGroupId)')
   })
 
   it('routes main matched CTA to the event detail page', () => {
-    expect(controllerSource).toContain('const handleOpenMatchedJourney = useCallback')
-    expect(controllerSource).toContain('MINI_PROGRAM_ROUTES.eventDetail')
-    expect(controllerSource).not.toContain('navigateToMatchedDestination(resolvedGroupId)')
+    const openJourneyStart = controllerSource.indexOf('const handleOpenMatchedJourney = useCallback')
+    const openJourneyEnd = controllerSource.indexOf('const handleStartSquadUnboxing = useCallback')
+    const openJourneySource = controllerSource.slice(openJourneyStart, openJourneyEnd)
+
+    expect(openJourneyStart).toBeGreaterThanOrEqual(0)
+    expect(openJourneyEnd).toBeGreaterThan(openJourneyStart)
+    expect(openJourneySource).toContain('MINI_PROGRAM_ROUTES.eventDetail')
+    expect(openJourneySource).not.toContain('navigateToMatchedDestination')
   })
 
   it('keeps top-level screen-state ownership in the controller', () => {
