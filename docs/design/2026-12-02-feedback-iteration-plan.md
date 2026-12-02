@@ -2,8 +2,8 @@
 
 > 范围：测试反馈中尚未动工的 5 组 —— 文案四站（原 4/5/3/2）、原 6、信息减法（原 11/16/18）、主链路（原 17）、兴趣页（原 10/图 3）。
 > 不在本计划：Station 0（vivo 组局揭晓页卡死，P0，另行修复）、Station 7（形象栈已删）、Station 10a（fail-closed 导航已在工作区）。
-> 状态：**执行中（2026-12-02）**。A1 精读、A2 技能、A3 氛围卡、A6 全息卡、B 信息减法已落地；Phase 0 工作区收敛完成并拆成 7 个提交；Phase 1 文案收口进行中（统一文案闸门 report 模式 + Q51/Q150 复核）；Batch 1 已完成，Batch 2 已入提交并补 charter §14。
-> 剩余执行计划见 **§5**（2026-12-02 晚）：P0 收敛工作区 → 文案收口 → UIUX 签字 → 主链路 → 兴趣「其他」→ 验证发布。工作区实际状态（题库已改、Batch 2 草稿）与账本差异在 §5.0 修正。
+> 状态：**执行中（2026-12-02 晚）**。Wave A 文案四站、Wave B 信息减法、Wave D 主链路已落地；当前共 11 个本地提交（未推送）。统一文案闸门已接入 `npm run guardrails`；UIUX signoff 已产出，3 个 blocking P1 与 P3-B / E4-A / E4-B 已修并重新出图。Wave C 兴趣「其他」仍未开始（Tier 3，需先写 Sprint Contract）。
+> 剩余执行计划见 **§5**：Wave C → 验证发布；Q1（「我的」入口去留）与 Q3（pre-reveal carousel 去留）仍需产品拍板。工作区实际状态与账本差异在 §5.0 修正。
 
 ## 0. 现状账本
 
@@ -12,13 +12,13 @@
 | 精读 | 1 | 完成（2026-12-02） | 八拍 + 确定性总纲条（标题 + 可拍摄签名；六维数字留在条下 `最高/最低` 标注）+ 主语/标点闸门；`readingBeatsGolden` 快照已更新 |
 | 被动天赋 | 2 | 完成（2026-12-02） | 12 条 passive `shortEffect` 改为可拍摄签名（例：`你一坐下，旁边就聊开了。`）；标签改 `自带效果`；`archetypeSkills.test.ts` 锁 12 条 ≤15 字/含你/可观测；并完成 24 条主动/被动归类审计，修正 6 对（spider/rooster/turtle/octopus/cat/dolphin），其余 6 对不动 |
 | 氛围卡 | 3 | 完成（2026-12-02） | 12 条 `hiddenStrength` 改为可拍摄场景（例：`没人接话时，你会先开个玩笑垫一下。`）；兜底句改 `先坐下，聊几句，你的气场会自己出来。`；`archetypeAtmosphereCopy.test.ts` 锁 8 类旧句式；`xiaoyueFallback` 仅 `stateLabel` 有消费，其余字段不动 |
-| 整套题语法 | 4 | 未动 | `questionsV4*.ts` 8 个题库文件，无统一文案闸门 |
-| 题干/选项 | 5 | 未动 | Q51/Q150 四档相邻只差 1 分，语义撞车 |
+| 整套题语法 | 4 | 基本完成（2026-12-02） | 8 个题库文件已做口语化压缩；`scripts/check/check-personality-copy.mjs` 覆盖题干 ≤40 字 / 选项 ≤18 字 / 黑名单 / 微信词 / emoji，HARD 0 并接入 guardrails；Pure 题保留刻意 `[2,1,0,-3]` 梯度 |
+| 题干/选项 | 5 | 完成（2026-12-02） | Q51_PureX 中间档改为 `行，一起逛，但别太久`（X 仍 +1）；Q150 复核后保持（分差 2/2/2、四个不同反应、无近义撞车）；全库近义扫描与 `simulate:gate` 仍待补签 |
 | 全息卡 label | 6 | 完成（2026-12-02） | 卡身移除 `全息卡面`，海报保留印刷标记；技能标签去胶囊（无底色/圆角/内边距）；`holoCardCtaContract.test.ts` 锁卡身无印章、海报保留 |
 | 信息减法 | 8 | 完成（2026-12-02） | 兴趣页、结果页、排桌中、活动详情、基础资料、资料确认、活动反馈已按「一屏一任务 / 最多三层」逐屏删减；`essentialDataLayerContract` / `profileReviewLayerContract` / `eventFeedbackFlow` 锁定关键删除 |
-| 文案逐句压缩 | — | Batch 1 完成（2026-12-02） | 按 `docs/design/2026-12-02-copy-charter.md` 压缩兴趣页 4 条、排桌中 6 条、结果页/发现页 2 条；12 条文案 304→199 字（约 -34.5%）；结果页/资料确认同步 6 条（同频/圈子/对味/！/错误 toast）；`resultsCopySync.test.ts` 锁结果页承诺与兜底；Batch 2 待做 |
-| 主链路 | 9 | 未动 | 无全链路页数/确认次数账本 |
-| 兴趣页 | 11 | 未动 | 指示语在标题下；分类是封闭分类法，无"其他" |
+| 文案逐句压缩 | — | Batch 1+2 完成（2026-12-02） | Batch 1：兴趣页 4 条、排桌中 6 条、结果页/发现页 2 条，12 条 304→199 字（约 -34.5%）；Batch 2：活动详情/基础资料/资料确认/活动反馈 + `onboardingVoice` / `eventFaq` / `errorBaselines` / `emptyStates`，16 行 before/after 已入 charter §14；Batch 3（source-lock + copy-length 基线）待做 |
+| 主链路 | 9 | 完成（2026-12-02） | `docs/design/2026-12-02-main-flow-ledger.md` 555 行（17 屏 / 约 32–38 taps / 5 次强制确认）；D2 入场卡收口、D3 单一揭晓面接线修复、D4 成功页去重已提交 `0e8ad467a`；Q1/Q3 仍待产品拍板 |
+| 兴趣页 | 11 | 未动（Wave C，Tier 3） | 指示语已移入悦仔气泡；分类仍是封闭分类法，无「其他」。自定义兴趣需 contract + 表 + 审核 + shadow，必须先写 Sprint Contract，不与 Wave A/B/D 混提 |
 
 ---
 
