@@ -266,7 +266,7 @@ describe('personality portrait poster — AC-03 optional flow and bounds', () =>
       '悦聚氛围卡',
       '聚会续航力',
       '主动技能',
-      '被动天赋',
+      '自带效果',
       '图鉴编号',
     ]) {
       expect(missingText).not.toContain(omitted)

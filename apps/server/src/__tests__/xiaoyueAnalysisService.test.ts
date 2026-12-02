@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { archetypeRegistry } from '@shared/personality/archetypeRegistry';
-import { deriveSocialSnapshot, parseAnalysisResponse, type ArchetypeAnalysisInput } from '../xiaoyueAnalysisService';
+import {
+  buildAnalysisPrompt,
+  deriveSocialSnapshot,
+  parseAnalysisResponse,
+  type ArchetypeAnalysisInput,
+} from '../xiaoyueAnalysisService';
 
 const baseInput: ArchetypeAnalysisInput = {
   archetype: 'corgi',
@@ -24,11 +29,37 @@ describe('xiaoyueAnalysisService', () => {
     expect(snapshot.bestScene).toContain('人多一点');
   });
 
+  it('sends a structured fact card instead of full curated sentences', () => {
+    const prompt = buildAnalysisPrompt(baseInput);
+    const snapshot = deriveSocialSnapshot(baseInput);
+
+    expect(prompt).toContain('## 八拍事实卡');
+    expect(prompt).toContain('"printedName": "「社牛柯基」"');
+    expect(prompt).not.toContain('八拍参考');
+    // The fact card splits the curated prose at punctuation, so the model never
+    // receives a complete sentence it can paraphrase.
+    expect(prompt).not.toContain(snapshot.definitionLine);
+    expect(prompt).not.toContain(snapshot.conditionLine);
+    expect(prompt).not.toContain(snapshot.practiceLine);
+    expect(prompt).not.toContain(snapshot.traitLens);
+    expect(prompt).toContain('冷场的时候');
+    expect(prompt).toContain('先把自己递出去');
+  });
+
   it('parses structured model output and keeps derived state label', () => {
     const parsed = parseAnalysisResponse(
       JSON.stringify({
         headline: '你不是硬撑热闹，你是自然带热的人',
-        analysis: '你进到陌生局里，通常会比自己想的更快把气氛带松。别人先记住的不是你有多吵，而是你让场子更好接近。你更适合有接话空间的小局。下次先抛一个轻松问题，再接住第一个回应你的人。',
+        analysis: [
+          '你进到陌生局里，通常会比自己想的更快把气氛带松。',
+          '别人先记住的不是你有多吵，而是你让场子更好接近。',
+          '你更适合有接话空间的小局。',
+          '你会先抛一个轻松问题，再接住第一个回应你的人。',
+          '你不怕冷场，怕的是大家都客气。',
+          '有人接话，你会把话题再往前推一步。',
+          '你热得快，但也会看谁还没进来。',
+          '散场时你常常已经约好了下一顿。',
+        ].join('\n'),
         socialRole: '你更像开场加速器，能让大家更快同频。',
         bestScene: '更适合6到8人的轻松热场局。',
         microAction: '下次先抛一个轻松问题，再接住第一个回应你的人。',
@@ -52,6 +83,58 @@ describe('xiaoyueAnalysisService', () => {
     expect(parsed.shareVariants.socialInvite).toContain('轻松热场局');
   });
 
+  it('falls back when model output reintroduces a shared reading template', () => {
+    const fallback = parseAnalysisResponse('not-json', baseInput);
+    const parsed = parseAnalysisResponse(
+      JSON.stringify({
+        headline: '你不是硬撑热闹，你是自然带热的人',
+        analysis:
+          '「社牛柯基」不是不怕生。是怕生的时候先把自己递出去。你进到陌生局里，通常会比自己想的更快把气氛带松。别人先记住的不是你有多吵，而是你让场子更好接近。',
+        socialRole: '你更像开场加速器，能让大家更快同频。',
+        bestScene: '更适合6到8人的轻松热场局。',
+        microAction: '先抛一个轻松问题，再接住第一个回应你的人。',
+        shareLine: '我是corgi型，属于一进场就会慢慢把气氛带起来的那种。',
+        whyThisFits: '这次会落到corgi，主要是因为你的外向性和正能量更突出，放进真实社交场里会变成一种快热带动型的存在感。',
+        blendLine: '虽然你身上也有一点rooster的影子，但这次更稳定地落在corgi这边。',
+        expressionTags: ['一上桌就熟得快', '热场但不压人', '适合多人热场'],
+        shareVariants: {
+          selfIntro: '我是corgi型，属于一进场就会慢慢把气氛带起来的那种。',
+          friendCallout: '认识我的人应该会懂，我不是硬撑热闹，是会自然把场子带热。',
+          socialInvite: '如果一起组局，我更适合6到8人的轻松热场局，会比较容易进入状态。',
+        },
+      }),
+      baseInput
+    );
+
+    expect(parsed.analysis).toBe(fallback.analysis);
+  });
+
+  it('falls back when the model returns prose instead of eight beats', () => {
+    const fallback = parseAnalysisResponse('not-json', baseInput);
+    const parsed = parseAnalysisResponse(
+      JSON.stringify({
+        headline: '你先把场子看了一遍',
+        analysis: '你进门先看一圈，确认谁在说话。你把杯子放下，等声音落半截才开口。',
+        socialRole: '你更像那个让话题落地的人。',
+        bestScene: '更适合人少一点、能聊深的场合。',
+        microAction: '有人愿意多问一句时，你把那半句话接住。',
+        shareLine: '我是那种先看完再开口的人。',
+        whyThisFits: '这次更偏这一边，是因为你的分寸感先于热闹出现。',
+        blendLine: '你身上同时有稳和松两面，遇到不同的人会露出不同的一面。',
+        expressionTags: ['慢热但后劲足', '相处越久越舒服', '树洞型陪伴'],
+        shareVariants: {
+          selfIntro: '我是那种先看完再开口的人。',
+          friendCallout: '认识我的人会懂，我不是冷，是在等人对。',
+          socialInvite: '人少一点、能聊深的场合，我更容易进入状态。',
+        },
+      }),
+      baseInput
+    );
+
+    expect(parsed.analysis).toBe(fallback.analysis);
+    expect(parsed.meta?.fallbackUsed).toBe(true);
+  });
+
   it('drops writing notes that leak into the reading', () => {
     const parsed = parseAnalysisResponse(
       JSON.stringify({
@@ -63,6 +146,9 @@ describe('xiaoyueAnalysisService', () => {
           '你习惯先看清谁值得接话，再决定把节奏交出去。',
           '代价是，别人有时会以为你慢热。',
           '能留住你的关系，几乎都跨过了第一次。',
+          '你说话前会先看一圈，确认谁在听。',
+          '你不抢第一个开口，但会把话题接到能落地的人手里。',
+          '散场时你通常记得谁没怎么说话。',
         ].join('\n'),
         socialRole: '你更像那个让话题落地的人。',
         bestScene: '更适合人少一点、能聊深的场合。',
@@ -82,7 +168,7 @@ describe('xiaoyueAnalysisService', () => {
 
     expect(parsed.analysis).not.toContain('跳过');
     expect(parsed.analysis).not.toContain('混合原型');
-    expect(parsed.analysis.split('\n')).toHaveLength(5);
+    expect(parsed.analysis.split('\n')).toHaveLength(8);
     expect(parsed.analysis.split('\n').every((line) => line.trim().length > 0)).toBe(true);
   });
 
@@ -90,7 +176,16 @@ describe('xiaoyueAnalysisService', () => {
     const parsed = parseAnalysisResponse(
       JSON.stringify({
         headline: '你不是慢，你是在等一个对的人',
-        analysis: '你是那种越坐越稳的人（这一拍没有名字）。别人先记住的是你的分寸感。你习惯先看清谁值得接话，再决定把节奏交出去。',
+        analysis: [
+          '你是那种越坐越稳的人（这一拍没有名字）。',
+          '别人先记住的是你的分寸感。',
+          '你习惯先看清谁值得接话，再决定把节奏交出去。',
+          '你不急着给建议，先让对方把话说完。',
+          '你对场上的小变化很敏感，谁被晾着你会看见。',
+          '你不太抢话，但轮到你时会把事情说清楚。',
+          '你更愿意在熟悉的人面前放松。',
+          '散场后你常常还会想起某句没接住的话。',
+        ].join('\n'),
         socialRole: '你更像那个让话题落地的人。',
         bestScene: '更适合人少一点、能聊深的场合。',
         microAction: '有人愿意多问一句时，你这套节奏最顺。',
@@ -109,6 +204,7 @@ describe('xiaoyueAnalysisService', () => {
 
     expect(parsed.analysis).not.toContain('这一拍');
     expect(parsed.analysis).toContain('你是那种越坐越稳的人。');
+    expect(parsed.analysis.split('\n')).toHaveLength(8);
   });
 
   it('removes nested asides without leaving punctuation debris', () => {
@@ -121,6 +217,10 @@ describe('xiaoyueAnalysisService', () => {
           '别人先记住的是你的分寸感。',
           '你习惯先看清谁值得接话，再决定把节奏交出去。',
           '能留住你的关系，几乎都跨过了第一次。',
+          '你不急着给建议，先让对方把话说完。',
+          '你对场上的小变化很敏感，谁被晾着你会看见。',
+          '你不太抢话，但轮到你时会把事情说清楚。',
+          '你更愿意在熟悉的人面前放松。',
         ].join('\n'),
         socialRole: '你更像那个让话题落地的人。',
         bestScene: '更适合人少一点、能聊深的场合。',
@@ -140,7 +240,7 @@ describe('xiaoyueAnalysisService', () => {
 
     expect(parsed.analysis).not.toMatch(/跳过|混合原型|这一拍/);
     expect(parsed.analysis).not.toMatch(/^[，、；：。]+$/m);
-    expect(parsed.analysis.split('\n')).toHaveLength(4);
+    expect(parsed.analysis.split('\n')).toHaveLength(8);
   });
 
   it('falls back to confidence-aware copy when model output is invalid', () => {
@@ -164,7 +264,7 @@ describe('xiaoyueAnalysisService', () => {
     });
 
     expect(fallback.stateLabel).toBe('慢热深聊型');
-    expect(fallback.analysis).toContain('往往不是人多人少');
+    expect(fallback.analysis).toContain('人多人少不是关键');
     expect(fallback.shareLine).toContain('猫头鹰');
     expect(fallback.expressionTags.length).toBeGreaterThanOrEqual(3);
     expect(fallback.blendLine).toContain('章鱼');

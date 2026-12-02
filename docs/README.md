@@ -94,7 +94,7 @@ The **Taro mini-program** (`apps/mini-program`) is the **launch-primary** client
 - [`product/gathering-room-prd.md`](./product/gathering-room-prd.md) — 集结房间 (gathering room) PRD: pre-event online anteroom for matched groups
 - [`architecture/implementation-summaries/matching-reveal-implementation-summary.md`](./architecture/implementation-summaries/matching-reveal-implementation-summary.md)
 - [`design/duo-registration-spec-20260807.md`](./design/duo-registration-spec-20260807.md) — 双人成行 duo invites, one-partner binding guard, and 整组顺延 fallback
-- [`design/2026-12-01-personality-reading-voice.md`](./design/2026-12-01-personality-reading-voice.md) — **canonical** 气场精读 voice spec: eight beats, one photographable object per beat, banned scaffolds, craft prompt v7
+- [`design/2026-12-01-personality-reading-voice.md`](./design/2026-12-01-personality-reading-voice.md) — **canonical** 气场精读 voice spec: eight beats, one photographable object per beat, banned scaffolds, craft prompt v9
 - [`design/2026-12-01-personality-reading-truth-pass.md`](./design/2026-12-01-personality-reading-truth-pass.md) — evidence-first constitution R1–R10 and implementation record (structure superseded by the voice spec above)
 
 ### Venue and location services

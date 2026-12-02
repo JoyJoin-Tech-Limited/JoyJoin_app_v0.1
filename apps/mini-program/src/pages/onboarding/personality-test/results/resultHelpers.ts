@@ -506,6 +506,110 @@ export function buildTypicalityLabel(
   return { prefix, name: archetypeName, accent: accentText }
 }
 
+export interface ReadingSummary {
+  title: string
+  signature?: string
+}
+
+/**
+ * One picturable moment per archetype. This is the strip's second line; the
+ * six-axis numbers stay in the bars and their caption, so the sentence never
+ * has to translate a score into a degree word.
+ */
+export const READING_SIGNATURES: Record<string, string> = {
+  corgi: '人一多，你通常是先开口的那个。',
+  rooster: '有人不太说话，你会给他留一个能接的话头。',
+  hamster_praise: '你夸人不说“厉害”，你会说出对方具体哪里好。',
+  fox: '一条街走下来，你会记住那家没挂招牌的店。',
+  dolphin_calm: '别人急起来的时候，你的语速还是那样。',
+  spider: '谁和谁熟、谁和谁别扭，你坐一会儿就看出来。',
+  koala: '聊着聊着，对方会把没跟别人讲的事讲给你听。',
+  octopus: '你接话会跳到别处，过两分钟又绕回原点。',
+  owl: '问题抛过来，你会先停一下，再开口。',
+  elephant: '场面一乱，大家会先看向你。',
+  turtle: '新场合里，你习惯先看一圈，再决定坐到哪。',
+  cat: '你到了，先不出声，等找到舒服的位置再开口。',
+}
+
+/**
+ * The one line that survives a failed model call: who the reader is, in plain
+ * language, plus one moment they can recognize. The prose reading can be
+ * absent, late, or fall back to curated copy — this cannot.
+ */
+export function buildReadingSummary(
+  archetypeName: string,
+  typicalityLabel: Pick<TypicalityLabel, 'prefix' | 'name'> | undefined,
+  signature?: string,
+): ReadingSummary {
+  const name = typicalityLabel ? `${typicalityLabel.prefix}${typicalityLabel.name}` : archetypeName
+  const title = `你是${name}。`
+  const trimmed = signature?.trim()
+  return trimmed ? { title, signature: trimmed } : { title }
+}
+
+/**
+ * Keep the six-axis numbers as data: a quiet caption under the bars, never a
+ * sentence that asks a score to mean a personality.
+ */
+export function buildTraitCaption(
+  traitEntries: Array<{ label: string; value: number }>,
+): string | undefined {
+  if (traitEntries.length < 2) return undefined
+  const ranked = [...traitEntries].sort((left, right) => right.value - left.value)
+  const highest = ranked[0]?.value
+  const lowest = ranked[ranked.length - 1]?.value
+  if (highest === undefined || lowest === undefined) return undefined
+  if (highest - lowest < 10) return '六维比较均衡'
+
+  const leaders = ranked.filter((entry) => entry.value === highest).slice(0, 2)
+  const laggard = ranked.find((entry) => entry.value === lowest)
+  if (!laggard || leaders.length === 0) return undefined
+
+  return `最高：${leaders.map((entry) => entry.label).join('、')} · 最低：${laggard.label}`
+}
+
+/**
+ * Keep the two-column skill cards readable. The 22rpx tile fits about nine
+ * characters per line, so an 11-character effect without a break renders as
+ * 9+2 (`来。` on its own line). Break at the natural comma as soon as the
+ * effect stops fitting one line instead of shrinking the approved copy.
+ */
+export function splitSkillEffect(effect: string): string {
+  if (effect.length <= 9 || effect.includes('\n')) return effect
+  const commaIndex = effect.indexOf('，')
+  if (commaIndex <= 0 || commaIndex >= effect.length - 1) return effect
+  return `${effect.slice(0, commaIndex + 1)}\n${effect.slice(commaIndex + 1)}`
+}
+
+/**
+ * The collectible card's tagline column fits ~11 characters at 24rpx. Longer
+ * taglines (two are 12, four are 13) wrap with a single-character widow, so
+ * split them into two balanced lines. Short taglines stay on one line.
+ */
+export function formatCardTagline(tagline: string): string {
+  const text = tagline.trim()
+  // Only the 12–14 character band widows at the card's column width. Longer
+  // fallback descriptions should wrap naturally, never at a hard midpoint.
+  if (text.length < 12 || text.length > 14 || text.includes('\n')) return text
+  const breakAt = Math.ceil(text.length / 2)
+  return `${text.slice(0, breakAt)}\n${text.slice(breakAt)}`
+}
+
+/**
+ * 默契搭档 must never list the viewer as their own partner. `topMatches` is a
+ * similarity ranking whose first entry is always the primary archetype, so
+ * filter self before capping the horizontal strip.
+ */
+export function selectPartnerMatches<T extends { archetype: string }>(
+  matches: readonly T[],
+  selfArchetype: string | null | undefined,
+): T[] {
+  const partners = selfArchetype
+    ? matches.filter((match) => match.archetype !== selfArchetype)
+    : [...matches]
+  return partners.slice(0, 4)
+}
+
 /**
  * Deterministic near-miss based on sessionId hash.
  * Replaces Math.random() for reproducibility and analytics.

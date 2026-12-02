@@ -171,7 +171,7 @@ export const IDLE_WHISPER_OVERRIDES: Record<string, string> = {
 /** Generic fallback for categories without a dedicated pool. */
 export const IDLE_WHISPER_GENERIC: string[] = [
   '慢慢来，这道题没有时限',
-  '凭直觉选，往往最准',
+  '别想太久，第一感觉就挺好',
   '没有标准答案，只有你的答案',
   '这题也很有意思，慢慢感受',
 ]

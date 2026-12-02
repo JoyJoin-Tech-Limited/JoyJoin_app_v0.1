@@ -24,9 +24,15 @@ import AIContentReportButton from '../../../../components/ai-content/AIContentRe
 import { useAIGCLabelsEnabled } from '../../../../hooks/useAIGCLabelsEnabled'
 import type { ArchetypeCardVariant } from '../archetypeVariants'
 import {
+  READING_SIGNATURES,
   TRAIT_TRACK_SEGMENTS,
+  buildReadingSummary,
+  buildTraitCaption,
   computeTraitTrackFill,
+  formatCardTagline,
   normalizeMatchScore,
+  selectPartnerMatches,
+  splitSkillEffect,
   type TypicalityLabel,
 } from './resultHelpers'
 import { buildReadingSegments } from './readingEmphasis'
@@ -106,7 +112,6 @@ interface FinalStageProps {
   isGeneratingPoster: boolean
   sharePosterPath?: string
   generationPhase?: string
-  energyLevel?: number
   archetypeRank?: number
   variants?: ArchetypeCardVariant[]
   selectedVariantIndex?: number
@@ -224,7 +229,6 @@ export default function FinalStage({
   isGeneratingPoster,
   sharePosterPath,
   generationPhase,
-  energyLevel,
   archetypeRank,
   variants,
   selectedVariantIndex,
@@ -460,11 +464,11 @@ export default function FinalStage({
     [displayArchetypeId],
   )
 
-  // Build partner data for detail sheet (memoized). P2: cap at 4 (was 3) so a
-  // 4th card peeks ~44rpx at the trailing edge when more matches exist,
-  // signalling horizontal scroll; with ≤3 matches the strip fits flush.
+  // Build partner data for detail sheet (memoized). `topMatches` is a
+  // similarity ranking, so its first row is the viewer's own archetype —
+  // selectPartnerMatches removes it before the 4-card cap.
   const partnerData = useMemo(() => {
-    return topMatches.slice(0, 4).map((match) => {
+    return selectPartnerMatches(topMatches, displayArchetypeId).map((match) => {
       const rawScore = Number(match.score)
       const displayScore = normalizeMatchScore(rawScore)
       const chemistryLabel = displayScore >= 85 ? '满分合拍' : displayScore >= 70 ? '默契搭档' : displayScore >= 55 ? '互补组合' : '潜力搭档'
@@ -485,7 +489,7 @@ export default function FinalStage({
         accent,
       }
     })
-  }, [topMatches, chemistryTierColors])
+  }, [topMatches, displayArchetypeId, chemistryTierColors])
 
   // Identify the dominant trait for the score cover's accent dot. Ties are
   // real — two dimensions can land on the same score — so every joint maximum
@@ -498,6 +502,22 @@ export default function FinalStage({
     if (leaders.length === traitEntries.length) return new Set<string>()
     return new Set(leaders.map((trait) => trait.key))
   }, [traitEntries])
+
+  // Deterministic summary: names the archetype and gives one picturable
+  // moment before the prose. The model reading may fail; this line cannot.
+  const readingSummary = useMemo(
+    () =>
+      buildReadingSummary(
+        displayArchetypeName,
+        typicalityLabel,
+        READING_SIGNATURES[displayArchetypeId],
+      ),
+    [displayArchetypeId, displayArchetypeName, typicalityLabel],
+  )
+
+  // The bars keep the numbers; this caption is the only place a "highest /
+  // lowest" claim is made, so the summary sentence never has to carry it.
+  const traitCaption = useMemo(() => buildTraitCaption(traitEntries), [traitEntries])
 
   // Compose the pull-quote body: whyThisFits + blendLine, merged to reduce
   // visual chunks. blendLine acts as a soft "footer" attribution line.
@@ -687,8 +707,6 @@ export default function FinalStage({
                       mode='aspectFit'
                       src={cdnAsset('/assets/personality/xiaoyue/xiaoyue-coach-guide.webp')}
                     />
-                    <Text className='personality-results__hero-quote-label'>悦仔说</Text>
-                    <View className='personality-results__hero-quote-rule' />
                     <AIGCLabel
                       meta={xiaoyueAnalysis.meta?.aigc}
                       className='personality-results__hero-quote-aigc'
@@ -727,19 +745,17 @@ export default function FinalStage({
                       mode='aspectFit'
                       src={cdnAsset('/assets/personality/xiaoyue/xiaoyue-coach-guide.webp')}
                     />
-                    <Text className='personality-results__hero-quote-label'>悦仔说</Text>
-                    <View className='personality-results__hero-quote-rule' />
                   </View>
                   <Text className='personality-results__hero-quote-text personality-results__hero-quote-text--fallback'>
                     这个气场为什么像你
                   </Text>
                   <Text className='personality-results__hero-quote-body'>{summary}</Text>
                   <Text className='personality-results__hero-quote-body'>
-                    {visual.hiddenStrength || '你的氛围感不是靠用力营业，而是靠稳定地把气氛带到对的位置。'}
+                    {visual.hiddenStrength || '先坐下，聊几句，你的气场会自己出来。'}
                   </Text>
                   {showXiaoyueUnavailableNotice ? (
                     <Text className='personality-results__hero-quote-note'>
-                      悦仔的解读暂时不可用，先看看你的氛围卡吧
+                      解读暂时不可用。先看卡面。
                     </Text>
                   ) : null}
                 </View>
@@ -760,12 +776,7 @@ export default function FinalStage({
           </View>
         </View>
 
-        <View className='personality-results__bridge personality-results__stagger--2'>
-          <Text className='personality-results__bridge-text'>你的专属氛围技能</Text>
-        </View>
-
-        <Card className='personality-results__section-card personality-results__stagger--3'>
-          <Text className='personality-results__section-label'>你的氛围技能卡</Text>
+        <Card className='personality-results__section-card personality-results__stagger--2'>
           <View
             className={`personality-results__pokemon-card ${isTiltActive ? 'personality-results__pokemon-card--tilt' : ''} ${isCardPressed ? 'personality-results__pokemon-card--pressed' : ''}`}
             style={{
@@ -801,7 +812,7 @@ export default function FinalStage({
               </View>
               <View className='personality-results__pokemon-copy'>
                 <Text className='personality-results__pokemon-name'>{displayArchetypeName}</Text>
-                <Text className='personality-results__pokemon-tagline'>{visual.tagline || visual.description}</Text>
+                <Text className='personality-results__pokemon-tagline'>{formatCardTagline(visual.tagline || visual.description)}</Text>
               </View>
             </View>
 
@@ -828,23 +839,6 @@ export default function FinalStage({
               </View>
             ) : null}
 
-            {/* Energy bar */}
-            {typeof energyLevel === 'number' ? (
-              <View className='personality-results__pokemon-energy'>
-                <View className='personality-results__pokemon-energy-header'>
-                  <Text className='personality-results__pokemon-energy-label'>聚会续航力</Text>
-                  <Text className='personality-results__pokemon-energy-value'>{Math.round(energyLevel)}%</Text>
-                </View>
-                <View className='personality-results__pokemon-energy-track'>
-                  <View
-                    className='personality-results__pokemon-energy-fill'
-                    style={{ width: `${Math.min(energyLevel, 100)}%` }}
-                  />
-                </View>
-                <Text className='personality-results__pokemon-energy-hint'>你在聚会里的持久活力</Text>
-              </View>
-            ) : null}
-
             {renderableSkillSet ? (
               <View className='personality-results__pokemon-skill-grid'>
                 <View className='personality-results__pokemon-skill personality-results__pokemon-skill--warm'>
@@ -853,25 +847,20 @@ export default function FinalStage({
                     {renderableSkillSet.activeSkill.name}
                   </Text>
                   <Text className='personality-results__pokemon-skill-copy'>
-                    {renderableSkillSet.activeSkill.shortEffect}
+                    {splitSkillEffect(renderableSkillSet.activeSkill.shortEffect)}
                   </Text>
                 </View>
                 <View className='personality-results__pokemon-skill personality-results__pokemon-skill--cool'>
-                  <Text className='personality-results__pokemon-skill-label'>被动天赋</Text>
+                  <Text className='personality-results__pokemon-skill-label'>自带效果</Text>
                   <Text className='personality-results__pokemon-skill-name'>
                     {renderableSkillSet.passiveSkill.name}
                   </Text>
                   <Text className='personality-results__pokemon-skill-copy'>
-                    {renderableSkillSet.passiveSkill.shortEffect}
+                    {splitSkillEffect(renderableSkillSet.passiveSkill.shortEffect)}
                   </Text>
                 </View>
               </View>
             ) : null}
-
-            {/* Collectible edition stamp */}
-            <View className='personality-results__pokemon-holo-stamp'>
-              <Text className='personality-results__pokemon-holo-stamp-text'>全息卡面</Text>
-            </View>
 
             <View className='personality-results__pokemon-actions'>
               {posterError && (
@@ -889,6 +878,7 @@ export default function FinalStage({
               )}
               {personalityShareEnabled && !posterError && (
                 <Button
+                  variant='secondary'
                   onClick={handleSharePress}
                   disabled={posterCta.disabled}
                   loading={posterCta.loading}
@@ -979,8 +969,8 @@ export default function FinalStage({
               authenticated users get the discover pointer (matching runs in pools). */}
           <Text className='personality-results__next-horizon'>
             {isAuthenticated
-              ? '悦仔会在发现页为你留意同频的人——记得回来看看'
-              : '登录后，悦仔就开始为你寻找同频的人'}
+              ? '有合适的局，悦仔会在发现页告诉你。'
+              : '登录后，悦仔会按这张卡帮你找局。'}
           </Text>
           {/* R2-7: inline login retry surface — mirrors the poster-error
               pattern; the primary CTA below is the retry action. */}
@@ -1095,6 +1085,11 @@ export default function FinalStage({
                   })}
                 </View>
               )}
+              {traitCaption ? (
+                <Text className='personality-results__detail-cover-caption'>
+                  {traitCaption}
+                </Text>
+              ) : null}
             </View>
 
             <View className='personality-results__detail-scroll-wrap'>
@@ -1119,6 +1114,16 @@ export default function FinalStage({
                       scrolls. The avatar signs the piece as a 56rpx masthead,
                       which buys ~35% more measure per line than the old
                       200rpx left column. ── */}
+                  <View className='personality-results__detail-summary'>
+                    <Text className='personality-results__detail-summary-title'>
+                      {readingSummary.title}
+                    </Text>
+                    {readingSummary.signature ? (
+                      <Text className='personality-results__detail-summary-detail'>
+                        {readingSummary.signature}
+                      </Text>
+                    ) : null}
+                  </View>
                   {hasReading && (
                     <View
                       className={`personality-results__detail-reading ${detailDeferEntrance ? 'personality-results__detail-reading--deferred' : ''}`}

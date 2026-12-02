@@ -718,7 +718,6 @@ export default function PersonalityTestResultsPage() {
             isGeneratingPoster={isGeneratingPoster}
             sharePosterPath={sharePosterPath}
             generationPhase={generationPhase}
-            energyLevel={energyLevel}
             archetypeRank={archetypeRank}
             variants={variants}
             selectedVariantIndex={selectedVariantIndex}

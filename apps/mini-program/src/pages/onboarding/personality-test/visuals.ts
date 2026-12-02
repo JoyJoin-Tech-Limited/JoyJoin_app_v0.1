@@ -31,7 +31,7 @@ export {
 
 const ARCHETYPE_SUMMARIES: Record<string, string> = {
   corgi: '你更容易在陌生局里先把气氛带热，让大家更快放松下来。',
-  rooster: '你不是最吵的那个，但往往是让整桌节奏稳定下来的那个人。',
+  rooster: '你不抢话，桌上冷下来的时候，你会把话接住。',
   hamster_praise: '你很会看见别人身上的亮点，关系会在你的真诚里自然升温。',
   fox: '你擅长把普通聊天拐到更有意思的方向，聊着聊着就有火花。',
   dolphin_calm: '你习惯先看气场再发力，一旦找到对的人，连接会很顺。',
@@ -41,7 +41,7 @@ const ARCHETYPE_SUMMARIES: Record<string, string> = {
   owl: '你不一定先开口，但你说出来的话通常最有记忆点。',
   elephant: '你带来的稳定感很强，很多人会因为你在而更安心。',
   turtle: '你会先判断再靠近，一旦投入就很靠谱。',
-  cat: '你看起来低调，但往往最知道什么人值得深聊。',
+  cat: '你话不多，但看人很准。谁值得深聊，你心里有数。',
 }
 
 function withAlpha(archetype: string | null | undefined, alpha: number): string {

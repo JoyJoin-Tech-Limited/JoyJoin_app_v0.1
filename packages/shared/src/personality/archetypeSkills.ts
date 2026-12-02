@@ -73,7 +73,7 @@ export const archetypeSkills = {
       type: "passive",
       energyCost: 0,
       energyType: "🔥",
-      shortEffect: "热闹会自然围着你转",
+      shortEffect: "你一坐下，旁边就聊开了。",
       fullEffect: "始终保持高能量状态，社交能量自然恢复速度提升至每分钟+1点，不易感到疲惫。",
       icon: "🔋"
     }
@@ -96,7 +96,7 @@ export const archetypeSkills = {
       type: "passive",
       energyCost: 0,
       energyType: "🗺️",
-      shortEffect: "总能在普通里找到新鲜",
+      shortEffect: "你走一条街，会记住没招牌的店。",
       fullEffect: "对新鲜事物保持高度敏感，在活动中有30%概率自动触发惊喜彩蛋或特殊事件。",
       icon: "📡"
     }
@@ -119,7 +119,7 @@ export const archetypeSkills = {
       type: "passive",
       energyCost: 0,
       energyType: "🧸",
-      shortEffect: "靠近你的人会自动放松",
+      shortEffect: "你听完别人的话，他会松一口气。",
       fullEffect: "营造温暖包容的氛围，使周围成员的社交压力和焦虑感自然降低，更容易敞开心扉。",
       icon: "🤗"
     }
@@ -142,7 +142,7 @@ export const archetypeSkills = {
       type: "passive",
       energyCost: 0,
       energyType: "💡",
-      shortEffect: "你开口，全场会静下来听",
+      shortEffect: "你开口前先停一下，大家会等。",
       fullEffect: "影响周围成员的思考深度，使团队讨论的质量和深度自然提升，减少肤浅闲聊。",
       icon: "🧠"
     }
@@ -161,11 +161,11 @@ export const archetypeSkills = {
       icon: "🔗"
     },
     passiveSkill: {
-      name: "关系自生长",
+      name: "关系雷达",
       type: "passive",
       energyCost: 0,
       energyType: "🕸️",
-      shortEffect: "好关系不用天天经营也会慢慢长",
+      shortEffect: "谁和谁熟，你坐一会儿就看出来。",
       fullEffect: "自然维护和强化与他人的弱连接关系，使人脉网络持续扩大和巩固，不需刻意经营。",
       icon: "🌐"
     }
@@ -179,7 +179,7 @@ export const archetypeSkills = {
       type: "active",
       energyCost: 1,
       energyType: "🌊",
-      shortEffect: "气氛一僵，你自然能圆回来",
+      shortEffect: "气氛一僵，你能圆回来。",
       fullEffect: "巧妙化解紧张气氛和小型冲突，将负面情绪转化为平和状态，恢复团队和谐。",
       icon: "🏄"
     },
@@ -188,7 +188,7 @@ export const archetypeSkills = {
       type: "passive",
       energyCost: 0,
       energyType: "🌊",
-      shortEffect: "有你在，场子不会炸",
+      shortEffect: "场面一急，你的语速还是那样。",
       fullEffect: "稳定周围的情绪波动，使团队氛围更加平和稳定，减少戏剧化的情绪起伏。",
       icon: "〰️"
     }
@@ -211,7 +211,7 @@ export const archetypeSkills = {
       type: "passive",
       energyCost: 0,
       energyType: "✨",
-      shortEffect: "你的认可让人想再试一次",
+      shortEffect: "你夸人会说清，他到底好在哪。",
       fullEffect: "为他人的努力和成就自动提供正向反馈，营造充满鼓励和认可的氛围。",
       icon: "👏"
     }
@@ -221,20 +221,20 @@ export const archetypeSkills = {
     attribute: "☀️ 暖意",
     cardTitle: "小太阳发光体",
     activeSkill: {
-      name: "小太阳辐射",
+      name: "第一句话",
       type: "active",
       energyCost: 2,
       energyType: "☀️",
-      shortEffect: "你的在场就是好心情开关",
+      shortEffect: "有人沉下脸，你会先开口。",
       fullEffect: "散发强大的正能量光环，持续提升周围所有人的心情和幸福感，效果可持续15分钟。",
       icon: "☀️"
     },
     passiveSkill: {
-      name: "恒定发光体",
+      name: "桌上暖光",
       type: "passive",
       energyCost: 0,
       energyType: "☀️",
-      shortEffect: "坏情绪到你这儿自动过滤",
+      shortEffect: "你在，桌上的人会松下来。",
       fullEffect: "保持稳定的阳光心态，不易受周围负面情绪影响，同时为他人提供情绪避难所。",
       icon: "🌞"
     }
@@ -257,7 +257,7 @@ export const archetypeSkills = {
       type: "passive",
       energyCost: 0,
       energyType: "🐘",
-      shortEffect: "你的靠谱让人敢冒险",
+      shortEffect: "场面一乱，大家会先看向你。",
       fullEffect: "凭借稳重可靠的存在感，持续提升团队的整体安全感和信任度。",
       icon: "🛡️"
     }
@@ -271,16 +271,16 @@ export const archetypeSkills = {
       type: "active",
       energyCost: 3,
       energyType: "💎",
-      shortEffect: "慢一拍，但每一拍都准",
+      shortEffect: "别人急，你慢一拍再答。",
       fullEffect: "经过深思熟虑后给出的见解往往一针见血，需要较长蓄力时间，但命中时能引发团队顿悟。",
       icon: "💎"
     },
     passiveSkill: {
-      name: "深度观察",
+      name: "慢热雷达",
       type: "passive",
       energyCost: 0,
       energyType: "💎",
-      shortEffect: "你注意到的，别人常忽略",
+      shortEffect: "新场合里，你会先看一圈再坐下。",
       fullEffect: "保持细致入微的观察力，能察觉到他人容易忽略的重要细节和模式。",
       icon: "👀"
     }
@@ -299,11 +299,11 @@ export const archetypeSkills = {
       icon: "💡"
     },
     passiveSkill: {
-      name: "多线程联想",
+      name: "联想天线",
       type: "passive",
       energyCost: 0,
       energyType: "🎨",
-      shortEffect: "你的脑洞会传染给全场",
+      shortEffect: "你接话会跳到别处，又绕回来。",
       fullEffect: "保持多个思维线程并行运作，使脑暴会议的创意产出量提升50%。",
       icon: "🧵"
     }
@@ -313,20 +313,20 @@ export const archetypeSkills = {
     attribute: "🌙 陪伴",
     cardTitle: "静默守护者",
     activeSkill: {
-      name: "静默结界",
+      name: "轻声接话",
       type: "active",
       energyCost: 1,
       energyType: "🌙",
-      shortEffect: "不说话也能让人安心",
+      shortEffect: "别人卡住，你会接一句。",
       fullEffect: "营造一个没有表现压力的舒适空间，让内向者也能自在参与，不必强迫自己。",
       icon: "🔮"
     },
     passiveSkill: {
-      name: "存在即安慰",
+      name: "静默结界",
       type: "passive",
       energyCost: 0,
       energyType: "🌙",
-      shortEffect: "你的存在就是避风港",
+      shortEffect: "你在，桌上的人会放低声音。",
       fullEffect: "通过安静而温和的存在，让他人感到被接纳和理解，减轻社交表现焦虑。",
       icon: "🌙"
     }

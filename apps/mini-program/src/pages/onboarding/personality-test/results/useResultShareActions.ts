@@ -518,7 +518,7 @@ export function useResultShareActions(deps: ResultShareActionsDeps) {
       )
       if (!isEpochCurrent(epoch)) return null
       preResolvedImageRef.current = resolvedArchetypeImage
-      setGenerationPhase('正在渲染全息卡面…')
+      setGenerationPhase('正在生成卡面…')
       qrCodeImagePath = await qrCodePromise
       qrAwaited = true
       if (!isEpochCurrent(epoch)) return null
@@ -773,7 +773,7 @@ export function useResultShareActions(deps: ResultShareActionsDeps) {
         primaryArchetype: displayArchetypeName,
       })
       if (canPresentUi(epoch)) {
-        void Taro.showToast({ title: '卡片生成遇到小状况，再试试~', icon: 'none', duration: 2500 })
+        void Taro.showToast({ title: '卡片没生成，再试一次。', icon: 'none', duration: 2500 })
       }
       setPosterError(true)
     } finally {
@@ -867,7 +867,7 @@ export function useResultShareActions(deps: ResultShareActionsDeps) {
         primaryArchetype: displayArchetypeName,
       })
       void Taro.showToast({
-        title: '动态短片暂时生成不了，先用静态卡面分享吧~',
+        title: '短片没生成，先用静态卡面分享。',
         icon: 'none',
         duration: 2500,
       })

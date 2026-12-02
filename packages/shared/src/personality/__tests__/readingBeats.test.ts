@@ -65,7 +65,7 @@ describe('buildReadingSpans', () => {
   });
 
   it('accents real speech on an affirming beat', () => {
-    const spans = buildReadingSpans('想动一下的话，留一句“有事也可以找我”。', { polarity: 'affirming' });
+    const spans = buildReadingSpans('把两个人接上之后，你通常就退到后面了。这次留一句“有事也可以找我”。', { polarity: 'affirming' });
     const conclusions = spans.filter((span) => span.tone === 'conclusion');
     expect(conclusions).toHaveLength(1);
     expect(conclusions[0].text).toBe('“有事也可以找我”');
@@ -164,6 +164,21 @@ describe('lintReadingCopy', () => {
     const clean =
       '「人脉蛛」不是认识的人多。你先看谁和谁能接上，再把话说出去。中间那一下，你才开口。';
     expect(lintReadingCopy(clean)).toEqual({ ok: true, issues: [] });
+  });
+
+  it('requires the reader as the subject', () => {
+    expect(lintReadingCopy('接话经常先跳到不相干的地方。').issues).toContain('subject:missing-you');
+  });
+
+  it('rejects semicolons, dash runs, and parentheticals', () => {
+    expect(lintReadingCopy('你先听；话留在后面。').issues).toContain('punct:semicolon');
+    expect(lintReadingCopy('别人以为你不耐烦——其实你看完了。').issues).toContain('punct:dash-run');
+    expect(lintReadingCopy('你先看一圈（再决定说不说）。').issues).toContain('punct:parenthetical');
+  });
+
+  it('requires a terminal stop after closing quotes', () => {
+    expect(lintReadingCopy('你先听，话留在后面').issues).toContain('punct:no-terminal-stop');
+    expect(lintReadingCopy('你说“我先听”。').ok).toBe(true);
   });
 });
 

@@ -103,7 +103,7 @@ function toastTitles() {
 
 function expectNoGenerationFailure(deps: ResultShareActionsDeps) {
   expect(deps.analytics.errorOccurred).not.toHaveBeenCalled()
-  expect(toastTitles()).not.toContain('卡片生成遇到小状况，再试试~')
+  expect(toastTitles()).not.toContain('卡片没生成，再试一次。')
   expect(toastTitles()).not.toContain('正在重试...')
 }
 
@@ -327,7 +327,7 @@ describe('useResultShareActions poster sharing', () => {
     expect(generatePersonalitySharePoster).not.toHaveBeenCalled()
     expect(taro.showActionSheet).not.toHaveBeenCalled()
     expect(result.current.posterError).toBe(true)
-    expect(toastTitles()).toContain('卡片生成遇到小状况，再试试~')
+    expect(toastTitles()).toContain('卡片没生成，再试一次。')
   })
 
   it('does not let an older generation replace a newer result and cleans its late file', async () => {

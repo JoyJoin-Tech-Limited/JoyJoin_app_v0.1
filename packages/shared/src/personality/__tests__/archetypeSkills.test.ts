@@ -101,6 +101,27 @@ describe('archetypeSkills', () => {
     });
   });
 
+  describe('passive short effects', () => {
+    const gameNumberPattern = /[0-9０-９%％]|分钟|概率|提升|恢复|点/
+
+    it('gives every passive skill a picturable second-person line', () => {
+      const effects = ARCHETYPE_CANONICAL_ORDER.map((archetype) => {
+        const skillSet = getArchetypeSkills(archetype)
+        expect(skillSet).toBeDefined()
+        return skillSet!.passiveSkill.shortEffect
+      })
+
+      for (const effect of effects) {
+        expect(effect.length).toBeLessThanOrEqual(15)
+        expect(effect).toContain('你')
+        expect(effect.endsWith('。')).toBe(true)
+        expect(effect).not.toMatch(gameNumberPattern)
+      }
+
+      expect(new Set(effects).size).toBe(ARCHETYPE_CANONICAL_ORDER.length)
+    })
+  })
+
   describe('getArchetypeSkills', () => {
     it('should return skill set for valid archetype', () => {
       const corgiSkills = getArchetypeSkills('corgi');

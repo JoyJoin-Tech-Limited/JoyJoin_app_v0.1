@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { archetypeRegistry } from '@shared/personality/archetypeRegistry';
 import { ARCHETYPE_BY_ID } from '@shared/personality/archetypeNames';
+import { lintReadingCopy } from '@shared/personality/readingBeats';
 import { validateCraft } from '../lib/writingCraftValidator';
 import { deriveSocialSnapshot, parseAnalysisResponse, type ArchetypeAnalysisInput, READING_BANNED_SCAFFOLDS } from '../xiaoyueAnalysisService';
 
@@ -23,9 +24,10 @@ const ARCHETYPES = Object.keys(archetypeRegistry);
 
 const SCAFFOLDS = /你是那种|这套方式|按场合调度|同一个走向|在人群里，你趋向于先|情绪价值|你判断.{0,24}看的是/;
 const TACTIC_TOKENS = /下次|进局|第一轮|开场|破冰|活动|社交|局/;
+const TEMPLATE_FRAMES = /「[^」]{1,12}」不是[^。]{1,24}。是|让你[^。]{1,24}的，是|想动一下的话|^(?:「[^」]{1,12}」)?(?:这名字|这个称呼|这三个字|四个字)|重点不在[^。]{1,24}，?在/m;
 // Phrases readers named as "not something a person says". They must not come
 // back through either the curated tables or a model that learned them from us.
-const RETIRED_PHRASES = /想试的话|我刚才是|热起来之后/;
+const RETIRED_PHRASES = /想试的话|想动一下的话|我刚才是|热起来之后/;
 
 function inputFor(archetype: string): ArchetypeAnalysisInput {
   const { traitProfile } = archetypeRegistry[archetype].profile;
@@ -59,6 +61,8 @@ describe('气场精读 voice contract', () => {
       expect(beat).toMatch(/。[”"]?$/);
       expect(beat).not.toMatch(SCAFFOLDS);
       expect(beat).not.toMatch(TACTIC_TOKENS);
+      expect(beat).not.toMatch(TEMPLATE_FRAMES);
+      expect(lintReadingCopy(beat).ok, beat).toBe(true);
     }
   });
 
@@ -106,6 +110,9 @@ describe('气场精读 voice contract', () => {
       expect(analysis, state).not.toMatch(SCAFFOLDS);
       expect(analysis, state).not.toMatch(TACTIC_TOKENS);
       expect(analysis, state).not.toMatch(RETIRED_PHRASES);
+      expect(analysis, state).not.toMatch(TEMPLATE_FRAMES);
+      const lint = lintReadingCopy(analysis);
+      expect(lint.ok, `${state}: ${lint.issues.join(', ')}`).toBe(true);
       expect(diag.passes, `${state}: ${diag.fixableIssues.join(' / ')}`).toBe(true);
     }
   });
@@ -117,13 +124,33 @@ describe('气场精读 voice contract', () => {
     }
   });
 
-  it('penalises every scaffold the prompt forbids', () => {
+  it('penalises every phrase scaffold the prompt forbids', () => {
     // The prompt and the gate read the same list. If one gains an entry the
     // other cannot catch, this fails — that drift is what produced the
-    // template-shaped copy in the first place.
+    // template-shaped copy in the first place. Structural frames are covered by
+    // the reading linter test below.
     for (const scaffold of READING_BANNED_SCAFFOLDS) {
       const diag = validateCraft(`他那天说话很稳。${scaffold}。`, 'reading');
       expect(diag.bannedWordsFound, scaffold).not.toEqual([]);
+    }
+  });
+
+  it('lints out the shared template frames, including name-correction openers', () => {
+    // These frames passed the old gate because they were not phrases: they were
+    // sentence shapes. The reading linter now treats the shape itself as residue.
+    const samples = [
+      '「社牛柯基」不是不怕生。是怕生的时候先把自己递出去。',
+      '能让你松下来的，是有人接住你。',
+      '想动一下的话，先问一句“你想听我说吗”。',
+      '「社牛柯基」这名字，重点不在社牛，在柯基。',
+      '「好奇猫头鹰」这个称呼，先别急着往猫头鹰想。',
+      '重点不在社牛，在柯基。',
+    ];
+
+    for (const sample of samples) {
+      const lint = lintReadingCopy(sample);
+      expect(lint.ok, sample).toBe(false);
+      expect(lint.issues.some((issue) => issue.startsWith('template-pattern:')), sample).toBe(true);
     }
   });
 

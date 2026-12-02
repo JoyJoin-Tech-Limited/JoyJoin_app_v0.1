@@ -122,7 +122,12 @@ function extractCopy(blockText, offset, source) {
   for (const match of withoutComments.matchAll(/'((?:[^'\\\n]|\\.)*)'/g)) {
     const value = match[1];
     if (!/[\u4e00-\u9fff]/.test(value)) continue;
-    results.push({ text: value, line: lineAt(source, offset + match.index) });
+    const after = withoutComments.slice(match.index + match[0].length);
+    results.push({
+      text: value,
+      line: lineAt(source, offset + match.index),
+      isKey: /^\s*:/.test(after),
+    });
   }
   return results;
 }
@@ -130,18 +135,30 @@ function extractCopy(blockText, offset, source) {
 const shared = read(SHARED_MODULE);
 const DEFICIT_WORDS = readStringArray(shared, 'READING_DEFICIT_WORDS');
 const TEMPLATE_SMELLS = readStringArray(shared, 'READING_TEMPLATE_SMELLS');
+const TEMPLATE_PATTERNS = readPatternArray(shared, 'READING_TEMPLATE_PATTERNS');
 const JUDGE_PATTERNS = readPatternArray(shared, 'READING_JUDGE_PATTERNS');
 
 /** Mirrors `lintReadingCopy` in the shared module; the words themselves come from it. */
-function lintCopy(text) {
+function lintCopy(text, { strict = false } = {}) {
   const issues = [];
   for (const word of DEFICIT_WORDS) if (text.includes(word)) issues.push(`deficit:${word}`);
   for (const smell of TEMPLATE_SMELLS) if (text.includes(smell)) issues.push(`template:${smell}`);
+  for (const pattern of TEMPLATE_PATTERNS) {
+    const match = text.match(pattern);
+    if (match) issues.push(`template-pattern:${match[0]}`);
+  }
   for (const pattern of JUDGE_PATTERNS) {
     const match = text.match(pattern);
     if (match) issues.push(`judge:${match[0]}`);
   }
   if (/[!！]/.test(text)) issues.push('tone:exclamation');
+  if (!strict) return issues;
+  const terminal = text.replace(/[”」』）)]+$/g, '');
+  if (!text.includes('你')) issues.push('subject:missing-you');
+  if (/[；;]/.test(text)) issues.push('punct:semicolon');
+  if (/——|--/.test(text)) issues.push('punct:dash-run');
+  if (/[（(]/.test(text)) issues.push('punct:parenthetical');
+  if (!/[。？?！!…]$/.test(terminal)) issues.push('punct:no-terminal-stop');
   return issues;
 }
 
@@ -156,10 +173,15 @@ const BLOCKS = [
 for (const declaration of BLOCKS) {
   const block = readObjectBlock(copySource, declaration);
   if (!block) continue;
+  // TRAIT_BEHAVIOUR stores sentence fragments that the builder embeds before a
+  // period; they are not standalone beats, so the sentence-level rules do not
+  // apply. Object keys are labels: they keep the lexical checks, but not the
+  // subject/punctuation rules.
+  const strict = !declaration.includes('TRAIT_BEHAVIOUR');
   checked.blocks += 1;
   for (const entry of extractCopy(block.text, block.offset, copySource)) {
     checked.strings += 1;
-    const issues = lintCopy(entry.text);
+    const issues = lintCopy(entry.text, { strict: strict && !entry.isKey });
     if (issues.length > 0) {
       fail(`${COPY_SOURCE}:${entry.line} ${issues.join(', ')}\n      ${entry.text.slice(0, 80)}`);
     }
@@ -212,6 +234,9 @@ if (readings) {
  */
 const REQUIRED_FIELDS = ['verdict', 'definition', 'signal', 'mechanism', 'misread', 'condition', 'practice'];
 const BEAT_CEILING = 60;
+const OPENER_FIELDS = ['definition', 'condition', 'practice'];
+const OPENER_LIMIT = 3;
+const openerCounts = new Map();
 const report = [];
 const allSentences = new Map();
 
@@ -224,6 +249,17 @@ for (const { id, body } of readingEntries) {
       continue;
     }
     fields[field] = match[1];
+  }
+
+  for (const field of OPENER_FIELDS) {
+    const text = fields[field];
+    if (!text) continue;
+    const stripped = field === 'definition' ? text.replace(/^「[^」]{1,12}」/, '') : text;
+    const opener = [...stripped.replace(/^[“”"']/, '').trim()].slice(0, 4).join('');
+    if (opener.length < 4) continue;
+    const key = `${field}:${opener}`;
+    if (!openerCounts.has(key)) openerCounts.set(key, []);
+    openerCounts.get(key).push(id);
   }
 
   const lengths = Object.values(fields).map((text) => text.length);
@@ -246,6 +282,14 @@ for (const { id, body } of readingEntries) {
     longest: Math.max(...lengths),
     over,
   });
+}
+
+for (const [key, ids] of openerCounts) {
+  if (ids.length <= OPENER_LIMIT) continue;
+  const [field, opener] = key.split(':');
+  fail(
+    `${COPY_SOURCE}: ${ids.length} archetypes open "${field}" with "${opener}" (${ids.join(', ')}) — vary the opening`,
+  );
 }
 
 /** Readability summary (G6): length distribution + duplicated sentences across archetypes. */
@@ -288,7 +332,8 @@ if (problems.length > 0) {
 console.log(
   `✅ reading copy clean — ${checked.strings} curated strings across ${checked.blocks} tables ` +
     `(${DEFICIT_WORDS.length} deficit words, ${TEMPLATE_SMELLS.length} template smells, ` +
-    `${JUDGE_PATTERNS.length} judge patterns, ${canonical.size} canonical names)`,
+    `${TEMPLATE_PATTERNS.length} template frames, ${JUDGE_PATTERNS.length} judge patterns, ` +
+    `${canonical.size} canonical names)`,
 );
 printReadabilityReport(VERBOSE);
 if (VERBOSE) {

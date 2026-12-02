@@ -1114,8 +1114,8 @@ $color-skill-cool: #7c3aed;
     display: block;
     font-size: $font-size-xs;
     font-weight: $font-weight-bold;
-    color: rgba($color-primary-dark, 0.84);
-    letter-spacing: 4rpx;
+    color: $color-primary-dark;
+    letter-spacing: 2rpx;
     margin-bottom: $spacing-sm;
   }
 
@@ -1276,19 +1276,6 @@ $color-skill-cool: #7c3aed;
     flex-shrink: 0;
     border: 2rpx solid rgba($color-primary, 0.12);
     background: $color-surface;
-  }
-
-  &__hero-quote-label {
-    font-size: $font-size-xs;
-    font-weight: $font-weight-bold;
-    letter-spacing: 2rpx;
-    color: rgba($color-primary-dark, 0.78);
-  }
-
-  &__hero-quote-rule {
-    flex: 1;
-    height: 1rpx;
-    background: rgba($color-text-primary, 0.1);
   }
 
   &__hero-quote-aigc,
@@ -1470,15 +1457,17 @@ $color-skill-cool: #7c3aed;
     padding: 0 $spacing-lg;
     margin-top: $spacing-md;
     border-radius: 24rpx;
-    background: $color-primary;
-    box-shadow: 0 8rpx 24rpx rgba($color-primary, 0.22);
+    // The reading is this screen's one job: it owns the only solid CTA.
+    // The collectible card's share action is secondary (outline).
+    background: $color-primary-dark;
+    box-shadow: 0 8rpx 32rpx rgba($color-primary, 0.35);
     -webkit-tap-highlight-color: transparent;
-    transition: transform 0.15s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.15s ease;
+    transition: transform 0.15s cubic-bezier(0.22, 1, 0.36, 1), background 0.15s ease;
 
     &:active,
     &--active {
       transform: scale(0.98);
-      box-shadow: 0 4rpx 16rpx rgba($color-primary, 0.16);
+      opacity: 0.92;
     }
   }
 
@@ -1492,18 +1481,11 @@ $color-skill-cool: #7c3aed;
   &__hero-cta-chevron {
     width: 14rpx;
     height: 14rpx;
-    border-top: 3rpx solid rgba($color-text-white, 0.92);
-    border-right: 3rpx solid rgba($color-text-white, 0.92);
+    border-top: 3rpx solid $color-text-white;
+    border-right: 3rpx solid $color-text-white;
     transform: rotate(45deg);
     margin-right: 4rpx;
     flex: 0 0 auto;
-  }
-
-  &__bridge {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    margin: $spacing-sm $container-padding;
   }
 
   &__bridge-text {
@@ -1540,7 +1522,7 @@ $color-skill-cool: #7c3aed;
     display: block;
     font-size: $font-size-xs;
     font-weight: $font-weight-bold;
-    color: rgba($color-primary-dark, 0.78);
+    color: $color-primary-dark;
     letter-spacing: 2rpx;
     margin-bottom: $spacing-sm;
   }
@@ -1618,6 +1600,9 @@ $color-skill-cool: #7c3aed;
     color: $color-text-primary;
     line-height: 1.6;
     margin-bottom: 10rpx;
+    // formatCardTagline inserts a balanced break for 12-13 character taglines
+    // so the copy column never leaves a one-character widow.
+    white-space: pre-line;
   }
 
   &__pokemon-identity-rail {
@@ -1672,17 +1657,18 @@ $color-skill-cool: #7c3aed;
     }
   }
 
+  // A6: this is a category eyebrow, not a chip. No fill, radius or padding
+  // that could read as a tappable control next to the real card actions.
   &__pokemon-skill-label {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    padding: 8rpx 16rpx;
-    border-radius: 999rpx;
-    background: rgba(255, 255, 255, 0.92);
-    font-size: $font-size-xs;
-    font-weight: $font-weight-bold;
-    color: $color-text-secondary;
-    margin-bottom: 10rpx;
+    display: block;
+    padding: 0;
+    border-radius: 0;
+    background: none;
+    font-size: 20rpx;
+    font-weight: $font-weight-semibold;
+    letter-spacing: 2rpx;
+    color: $color-text-secondary-on-light;
+    margin-bottom: 8rpx;
   }
 
   &__pokemon-skill-name {
@@ -1695,9 +1681,13 @@ $color-skill-cool: #7c3aed;
 
   &__pokemon-skill-copy {
     display: block;
+    // Reserve two lines so the active (usually one-line) and passive
+    // (comma-broken two-line) cards keep the same content baseline.
+    min-height: 3.2em;
     font-size: $font-size-xs;
     line-height: 1.6;
     color: $color-text-secondary;
+    white-space: pre-line;
   }
 
   &__pokemon-actions {
@@ -1847,47 +1837,9 @@ $color-skill-cool: #7c3aed;
     }
   }
 
-  &__pokemon-holo-stamp {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    margin: $spacing-sm 0;
-    padding: 10rpx 0;
-    border-radius: 999rpx;
-    background: linear-gradient(90deg, $color-holo-gold 0%, $color-holo-cream 25%, $color-holo-dark 50%, $color-holo-pale 75%, $color-holo-brown 100%);
-    box-shadow: 0 2rpx 8rpx rgba(180, 140, 40, 0.25);
-    animation: personality-results-stamp-pop 0.5s cubic-bezier(0.22, 1, 0.36, 1) 0.6s both;
-  }
-
-  @keyframes personality-results-stamp-pop {
-    0% {
-      opacity: 0;
-      transform: scale(0.85);
-    }
-    60% {
-      opacity: 1;
-      transform: scale(1.04);
-    }
-    100% {
-      opacity: 1;
-      transform: scale(1);
-    }
-  }
-
-  &__pokemon-energy-hint {
-    display: block;
-    font-size: 20rpx;
-    color: $color-text-muted;
-    margin-top: 6rpx;
-    text-align: right;
-  }
-
-  &__pokemon-holo-stamp-text {
-    font-size: $font-size-xs;
-    font-weight: $font-weight-black;
-    color: $color-holo-text;
-    letter-spacing: 2rpx;
-  }
+  // A6: `全息卡面` is a poster print mark, not an in-app card label. It was
+  // removed from the card body because it sat directly above the CTAs as a
+  // full-width gold pill with a shadow and a pop animation.
 
   @keyframes personality-results-holo-shimmer {
     0%, 100% {
@@ -2174,6 +2126,16 @@ $color-skill-cool: #7c3aed;
     border-radius: inherit;
   }
 
+  // The numbers already sit in the bars; this caption is the only place the
+  // sheet claims a highest/lowest, so the signature sentence stays a person.
+  &__detail-cover-caption {
+    display: block;
+    margin-top: 12rpx;
+    font-size: $font-size-xs;
+    line-height: 1.5;
+    color: $color-text-secondary-on-light;
+  }
+
   &__detail-eyebrow {
     display: block;
     font-size: $font-size-xs;
@@ -2191,6 +2153,33 @@ $color-skill-cool: #7c3aed;
     color: $color-text-primary;
     line-height: 1.15;
     font-family: $font-cn-display, PingFang SC, -apple-system, sans-serif;
+  }
+
+  // Deterministic summary: names the reader and gives one picturable moment
+  // before the prose, so "我到底是什么属性" survives a failed model call.
+  // Quiet tint + left rule, never a pill/CTA.
+  &__detail-summary {
+    margin-bottom: $spacing-lg;
+    padding: $spacing-md $spacing-lg;
+    border-left: 4rpx solid rgba($color-primary, 0.5);
+    border-radius: 0 $radius-md $radius-md 0;
+    background: rgba($color-primary, 0.05);
+  }
+
+  &__detail-summary-title {
+    display: block;
+    font-size: $font-size-md;
+    font-weight: $font-weight-bold;
+    color: $color-text-primary;
+    line-height: 1.4;
+  }
+
+  &__detail-summary-detail {
+    display: block;
+    margin-top: 8rpx;
+    font-size: $font-size-sm;
+    line-height: 1.6;
+    color: $color-text-secondary;
   }
 
   // ── The reading page (悦仔的完整解读) ──
@@ -2733,7 +2722,7 @@ $color-skill-cool: #7c3aed;
   &__collect-number {
     font-size: 20rpx;
     font-weight: $font-weight-bold;
-    color: $color-text-muted;
+    color: $color-text-tertiary-on-light;
     margin-bottom: 8rpx;
   }
 
@@ -2755,7 +2744,7 @@ $color-skill-cool: #7c3aed;
     display: block;
     text-align: center;
     font-size: $font-size-xs;
-    color: $color-text-muted;
+    color: $color-text-tertiary-on-light;
     margin-top: $spacing-sm;
   }
 
@@ -2767,7 +2756,7 @@ $color-skill-cool: #7c3aed;
     text-align: center;
     font-size: $font-size-xs;
     line-height: 1.5;
-    color: $color-text-muted;
+    color: $color-text-tertiary-on-light;
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -2834,12 +2823,6 @@ $color-skill-cool: #7c3aed;
       transform: none;
     }
 
-    &__pokemon-holo-stamp {
-      animation: none !important;
-      opacity: 1;
-      transform: none;
-    }
-
     /* C5: stage-fade enter suppressed for parity with the --reduce-motion
        JS-class path below. */
     &__stage-fade {
@@ -2902,12 +2885,6 @@ $color-skill-cool: #7c3aed;
 
     .personality-results__hero-blend {
       transition: none !important;
-      opacity: 1;
-      transform: none;
-    }
-
-    .personality-results__pokemon-holo-stamp {
-      animation: none !important;
       opacity: 1;
       transform: none;
     }

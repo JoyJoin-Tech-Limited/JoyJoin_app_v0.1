@@ -14,7 +14,7 @@ describe('FinalStage Xiaoyue fallback notice', () => {
       shouldShowXiaoyueUnavailableNotice({
         xiaoyueAnalysis: null,
         summary: '你带来的稳定感很强，很多人会因为你在而更安心。',
-        hiddenStrength: '你的存在本身就给人安全感，这是领导力的核心要素。',
+        hiddenStrength: '大家慌的时候，你会先把下一步说清楚。',
       }),
     ).toBe(false)
   })

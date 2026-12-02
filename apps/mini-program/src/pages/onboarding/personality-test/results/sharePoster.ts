@@ -1605,7 +1605,7 @@ export async function generatePersonalitySharePoster(input: PersonalitySharePost
     {
       title: (input.passiveSkillTitle ?? '').trim(),
       effect: (input.passiveSkillEffect ?? '').trim(),
-      typeLabel: '被动天赋',
+      typeLabel: '自带效果',
       attribute: attribute || '灵感',
       cost: input.passiveSkillCost,
       passive: true,

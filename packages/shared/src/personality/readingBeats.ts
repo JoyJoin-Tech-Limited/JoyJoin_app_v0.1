@@ -30,9 +30,12 @@
  *   R8  advice points back to a concrete behaviour
  *   R9  never tell the reader what to value
  *   R10 one beat, one job
+ *   R11 every beat addresses the reader as "你" (no subjectless fragments)
+ *   R12 plain punctuation only: no semicolons, dash runs, or parentheticals;
+ *       every beat ends on a terminal stop
  */
 
-export const READING_VERSION = 'reading-v3' as const;
+export const READING_VERSION = 'reading-v4' as const;
 
 export type ReadingBeatKey =
   | 'name'
@@ -300,6 +303,15 @@ export const READING_TEMPLATE_SMELLS = [
   '这套机制',
 ] as const;
 
+/** Structural frames that make twelve different people read like one filled-in form. */
+export const READING_TEMPLATE_PATTERNS: RegExp[] = [
+  /「[^」]{1,12}」不是[^。]{1,24}。是/,
+  /让你[^。]{1,24}的，是/,
+  /想动一下的话/,
+  /^(?:「[^」]{1,12}」)?(?:这名字|这个称呼|这三个字|四个字)/m,
+  /重点不在[^。]{1,24}，?在/,
+];
+
 /** Second-person accusations. The reading never grades the reader.
  *  `你太会… / 你太能…` is praise (你太会接话了), not a verdict, so the pattern
  *  excludes the ability verbs rather than banning the whole 你太 stem. */
@@ -333,11 +345,22 @@ export function lintReadingCopy(text: string): ReadingLintResult {
   for (const smell of READING_TEMPLATE_SMELLS) {
     if (text.includes(smell)) issues.push(`template:${smell}`);
   }
+  for (const pattern of READING_TEMPLATE_PATTERNS) {
+    const match = text.match(pattern);
+    if (match) issues.push(`template-pattern:${match[0]}`);
+  }
   for (const pattern of READING_JUDGE_PATTERNS) {
     const match = text.match(pattern);
     if (match) issues.push(`judge:${match[0]}`);
   }
   if (/[!！]/.test(text)) issues.push('tone:exclamation');
+
+  const terminal = text.replace(/[”」』）)]+$/g, '');
+  if (!text.includes('你')) issues.push('subject:missing-you');
+  if (/[；;]/.test(text)) issues.push('punct:semicolon');
+  if (/——|--/.test(text)) issues.push('punct:dash-run');
+  if (/[（(]/.test(text)) issues.push('punct:parenthetical');
+  if (!/[。？?！!…]$/.test(terminal)) issues.push('punct:no-terminal-stop');
 
   return { ok: issues.length === 0, issues };
 }

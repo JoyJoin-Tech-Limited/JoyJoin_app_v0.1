@@ -169,7 +169,7 @@ export default function PersonalityTestIntro({
           <View className='personality-test__intro-tease personality-test__stage personality-test__stage--4'>
             <Text className='personality-test__intro-tease-title'>完成后，你会拿到自己的入场卡</Text>
             <Text className='personality-test__intro-tease-subtitle'>
-              不是贴标签，而是帮你找到最对味的人。
+              不贴标签。帮你看清自己，再去找合得来的人。
             </Text>
             <View className='personality-test__intro-tease-icons' aria-hidden='true'>
               {TEASE_ARCHETYPE_IDS.map((id) => (
