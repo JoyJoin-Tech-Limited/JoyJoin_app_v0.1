@@ -2213,8 +2213,8 @@ const RESULTS_SESSION_SNAPSHOT = {
       { archetype: 'dolphin_calm', score: 92, confidence: 0.9 },
       { archetype: 'corgi', score: 78, confidence: 0.7 },
       { archetype: 'fox', score: 61, confidence: 0.5 },
-      // P2: 4th match so the 默契搭档 strip overflows and the peek affordance
-      // (~44rpx of the 4th card at the trailing edge) is visible in capture.
+      // 4th match (3 partners after the self-filter) so the strip's full
+      // three-card layout is exercised in capture.
       { archetype: 'koala', score: 36, confidence: 0.3 },
     ],
     totalQuestionsAnswered: 12,
@@ -2244,13 +2244,21 @@ const RESULTS_SESSION_SNAPSHOT_LOW_SIGNAL = {
 
 const RESULTS_XIAOYUE_ANALYSIS = {
   headline: '你把气氛调到了刚刚好的温度',
-  analysis: '你身上有一种很稳的松弛感——不是冷，也不是热，而是让一桌人都慢慢放松下来的那种温度。你不太抢话，但你接得住别人的话头，也懂得在冷场前递一个台阶。跟你待在一起，人会不自觉地多说一点真心话。',
+  analysis: [
+    '你走进一个还没热起来的房间，会先找那个最安静的人聊两句。',
+    '你不急着接住每个话题，但别人卡住时，你会把话递回去。',
+    '一桌人节奏乱掉的时候，你会放慢语速，等大家跟上来。',
+    '你不太抢着讲自己的事，可别人问起，你会说得很具体。',
+    '有人情绪上来，你很少劝，只是留在旁边把话听完。',
+    '你开玩笑有分寸，笑完之后，对方不会觉得自己被调侃。',
+    '散场时你不一定最热闹，但常有人回头跟你说再见。',
+  ].join('\n'),
   socialRole: '氛围稳定器',
   bestScene: '五六个人的深聊小局',
   microAction: '下次聚会，试着先问一个轻一点的问题',
   shareLine: '我是机灵海豚，氛围里的定海神针',
   stateLabel: '松弛在线',
-  whyThisFits: '你的稳定感和亲和力都偏高，外向度适中——你不是点燃场子的人，你是让场子一直暖着的人。',
+  whyThisFits: '你的稳定感和亲和力都偏高，外向度适中，所以一桌人容易在你旁边放松下来。',
   blendLine: '隐约还有一点社牛柯基的影子，关键时刻你也会主动破冰。',
   expressionTags: ['松弛感', '接得住话', '稳定输出'],
   shareVariants: {
@@ -2261,7 +2269,7 @@ const RESULTS_XIAOYUE_ANALYSIS = {
   cached: true,
 }
 
-async function openPersonalityResultsDetailSheet(page) {
+async function openPersonalityResultsMain(page) {
   await page.route('**/api/xiaoyue/analysis', (route) =>
     route.fulfill({
       status: 200,
@@ -2299,14 +2307,18 @@ async function openPersonalityResultsDetailSheet(page) {
   }, RESULTS_SESSION_SNAPSHOT)
   await page.reload({ waitUntil: 'domcontentloaded', timeout: 60000 })
 
-  // Replay fast-path lands on the result stage; the hero CTA (查看悦仔完整
-  // 解读) renders once the intercepted analysis resolves.
-  await page.waitForSelector('.personality-results__hero-xiaoyue-cta', {
+  // Replay fast-path lands on the result stage; the hero CTA (打开气场精读)
+  // renders once the intercepted analysis resolves.
+  await page.waitForSelector('.personality-results__hero-cta', {
     state: 'visible',
     timeout: 20000,
   })
   await page.waitForTimeout(1000)
-  await page.click('.personality-results__hero-xiaoyue-cta')
+}
+
+async function openPersonalityResultsDetailSheet(page) {
+  await openPersonalityResultsMain(page)
+  await page.click('.personality-results__hero-cta')
 
   await page.waitForSelector('.personality-results__detail-sheet', {
     state: 'visible',
@@ -2315,9 +2327,9 @@ async function openPersonalityResultsDetailSheet(page) {
   // 350ms slide-up + deferred bubble sentence stagger — let it fully settle.
   await page.waitForFunction(() => {
     const sheet = document.querySelector('.personality-results__detail-sheet')
-    const traits = document.querySelectorAll('.personality-results__trait-row').length
+    const traits = document.querySelectorAll('.personality-results__detail-cover-trait').length
     const partners = document.querySelectorAll('.personality-results__detail-partner').length
-    return Boolean(sheet) && traits === 6 && partners === 4
+    return Boolean(sheet) && traits === 6 && partners === 3
   }, undefined, { timeout: 10000 })
   await page.waitForTimeout(2000)
 }
@@ -2330,8 +2342,34 @@ async function capturePersonalityResultsDetail() {
 }
 register('personality-results-detail', capturePersonalityResultsDetail)
 
-// P2 默契搭档 strip capture: same sheet, scrolled so the partner cards
-// (archetype head art + 4th-card peek at the trailing edge) sit in frame.
+// Finalized results stage (2026-12-02): first screen after the analysis
+// resolves — hero card with the Xiaoyue headline and the 打开气场精读 CTA.
+async function capturePersonalityResultsFinal() {
+  return withBrowserPage(V17_VIEWPORT, async (page) => {
+    await openPersonalityResultsMain(page)
+    return screenshotViewport(page)
+  })
+}
+register('personality-results-final', capturePersonalityResultsFinal)
+
+// Born-digital 气场卡 capture: scrolls the collectible card (主动技能 /
+// 自带效果 + 图鉴编号) into frame so the skill copy widows can be judged.
+async function capturePersonalityResultsHolo() {
+  return withBrowserPage(V17_VIEWPORT, async (page) => {
+    await openPersonalityResultsMain(page)
+    await page.evaluate(() => {
+      document
+        .querySelector('.personality-results__pokemon-card')
+        ?.scrollIntoView({ block: 'center', behavior: 'instant' })
+    })
+    await page.waitForTimeout(700)
+    return screenshotViewport(page)
+  })
+}
+register('personality-results-holo', capturePersonalityResultsHolo)
+
+// 默契搭档 strip capture: same sheet, scrolled so the three partner cards
+// (archetype head art, self filtered out) sit in frame.
 async function capturePersonalityResultsDetailPartners() {
   return withBrowserPage(V17_VIEWPORT, async (page) => {
     await openPersonalityResultsDetailSheet(page)

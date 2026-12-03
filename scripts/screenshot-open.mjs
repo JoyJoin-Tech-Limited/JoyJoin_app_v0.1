@@ -92,6 +92,8 @@ const PAGES = {
   'profile-v17': { url: 'http://localhost:9000/profile-v17.png', altPort: 9003 },
   'profile-guidance-tip': { url: 'http://localhost:9000/profile-guidance-tip.png', altPort: 9003 },
   'personality-test-return-interstitial': { url: 'http://localhost:9000/personality-test-return-interstitial.png', altPort: 9003 },
+  'personality-results-final': { url: 'http://localhost:9000/personality-results-final.png', altPort: 9003 },
+  'personality-results-holo': { url: 'http://localhost:9000/personality-results-holo.png', altPort: 9003 },
   'personality-results-detail': { url: 'http://localhost:9000/personality-results-detail.png', altPort: 9003 },
   'personality-results-detail-partners': { url: 'http://localhost:9000/personality-results-detail-partners.png', altPort: 9003 },
   'personality-results-signal-retest': { url: 'http://localhost:9000/personality-results-signal-retest.png', altPort: 9003 },
@@ -220,6 +222,20 @@ async function main() {
       fs.mkdirSync(path.dirname(dest), { recursive: true })
       fs.copyFileSync(src, dest)
       console.log('[screenshot-open] copied coupon image to H5 dist')
+    }
+  }
+
+  // Personality-results captures need the onboarding subpackage attribute
+  // icons in the H5 dist; Taro's H5 build does not copy page-scoped assets, so
+  // the collectible card's identity rail would render a broken image.
+  if (page.startsWith('personality-results')) {
+    const fs = await import('node:fs')
+    const path = await import('node:path')
+    const src = path.join(ROOT, 'apps/mini-program/src/pages/onboarding/assets')
+    const dest = path.join(ROOT, 'apps/mini-program/dist/pages/onboarding/assets')
+    if (fs.existsSync(src)) {
+      fs.cpSync(src, dest, { recursive: true })
+      console.log('[screenshot-open] copied onboarding subpackage assets to H5 dist')
     }
   }
 
