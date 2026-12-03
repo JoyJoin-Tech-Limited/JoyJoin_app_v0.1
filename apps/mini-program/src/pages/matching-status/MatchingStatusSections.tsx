@@ -16,7 +16,6 @@ import {
 import ArchetypeHead from '../../components/mascot/ArchetypeHead'
 import TablemateCard from '../../components/TablemateCard'
 import VacatedSeatCard from '../../components/TablemateCard/VacatedSeatCard'
-import TablemateDetailSheet from '../../components/TablemateDetailSheet'
 import Button from '../../components/ui/Button'
 import Card from '../../components/ui/Card'
 import JoyJoinIcon from '../../components/ui/JoyJoinIcon'
@@ -340,12 +339,6 @@ export function MatchingStatusLiveOverlay({
 }: MatchingStatusLiveOverlayProps) {
   const aigcLabelsEnabled = useAIGCLabelsEnabled()
   const [isPuzzleComplete, setIsPuzzleComplete] = useState(shouldReduceMotion || puzzlePreludeEnabled === false)
-  // Members-stage card tap → detail sheet (full connection copy + interests)
-  // instead of navigating away mid-reveal; the journey CTAs stay in control.
-  const [sheetMemberId, setSheetMemberId] = useState<string | null>(null)
-  const sheetMember = sheetMemberId
-    ? effectiveGroupDetails?.members.find((member) => member.userId === sheetMemberId) ?? null
-    : null
   const showPuzzlePrelude = puzzlePreludeEnabled && !hasRevealed && effectiveGroupDetails != null
   const memberCount = effectiveGroupDetails?.members.length ?? 0
 
@@ -503,41 +496,20 @@ export function MatchingStatusLiveOverlay({
             </>
           ) : (
             <>
-              <Text className='matching-status__overlay-eyebrow'>先看桌友</Text>
+              {/* Q3 2026-12-03: 揭晓前不铺桌友轮播。成员卡只属于组局揭晓页，
+                  otherwise the ceremony is spoiled one tap early. */}
+              <Text className='matching-status__overlay-eyebrow'>先揭晓</Text>
               <Text className='matching-status__overlay-title'>这一桌已经为你留好位置</Text>
               <Text className='matching-status__overlay-copy'>
                 {unifiedReveal?.spotlight
                   ? `第 ${resolvedGroupNumber} 组已锁定。${unifiedReveal.body}`
                   : unifiedReveal?.headline
                     ? `第 ${resolvedGroupNumber} 组已锁定。${unifiedReveal.headline}`
-                    : `第 ${resolvedGroupNumber} 组已锁定，先认识一下今晚会同桌的人。`}
+                    : `第 ${resolvedGroupNumber} 组已锁定，去揭晓页认识今晚同桌的人。`}
               </Text>
 
-              <ScrollView
-                className='matching-status__overlay-member-carousel'
-                scrollX
-                enhanced
-                showScrollbar={false}
-              >
-                <View className='matching-status__overlay-member-track'>
-                  {effectiveGroupDetails.members.map((member, index) => (
-                    <TablemateCard
-                      key={member.userId}
-                      member={member}
-                      viewerPair={viewerPairSummaryByMemberId.get(member.userId) ?? null}
-                      isCurrentUser={member.userId === currentUserId}
-                      dealt
-                      dealKey={`ms-${effectiveGroupDetails.group.id}-${member.userId}`}
-                      entranceDelayMs={(shouldReduceMotion || hasRevealed) ? 0 : index * 120}
-                      reduceMotion={shouldReduceMotion || hasRevealed}
-                      onTap={() => setSheetMemberId(member.userId)}
-                    />
-                  ))}
-                </View>
-              </ScrollView>
-
               <Button className='matching-status__overlay-button' onClick={onContinueFromMembers}>
-                {persistedThemeSummary ? '看看今晚主题' : hasRevealed ? '查看活动详情' : '继续揭晓'}
+                {persistedThemeSummary ? '看看今晚主题' : hasRevealed ? '查看活动详情' : '去揭晓小队'}
               </Button>
             </>
           )}
@@ -584,16 +556,6 @@ export function MatchingStatusLiveOverlay({
         </View>
       ) : null}
 
-      {/* Member detail sheet — sits above the reveal overlay (z-modal > 40)
-          so a card tap peeks at full copy without leaving the journey. */}
-      <TablemateDetailSheet
-        visible={sheetMember != null}
-        member={sheetMember}
-        viewerPair={sheetMember ? viewerPairSummaryByMemberId.get(sheetMember.userId) ?? null : null}
-        isCurrentUser={sheetMember?.userId === currentUserId}
-        reduceMotion={shouldReduceMotion}
-        onClose={() => setSheetMemberId(null)}
-      />
     </View>
   )
 }

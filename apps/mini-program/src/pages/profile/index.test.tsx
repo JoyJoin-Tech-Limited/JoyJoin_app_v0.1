@@ -249,36 +249,17 @@ describe('Profile — 4-block reduction (sprint profile-page-reduction)', () => 
     expect(follows(entries, duo)).toBe(true)
   })
 
-  it('AC-2: the hero keeps exactly one action and it opens the full entry card', async () => {
-    const { getByTestId, queryByTestId, container } = render(<ProfilePage />)
+  it('Q1: the hero is read-only and no longer opens profile-review as a viewer', () => {
+    const { queryByTestId, container } = render(<ProfilePage />)
 
-    // Read-only identity: no card tap, no report affordance, no avatar tap.
+    // Read-only identity: no card tap, no report affordance, no avatar tap,
+    // and no profile-review CTA (Q1 2026-12-03: the onboarding confirm page is
+    // not a card viewer).
     expect(queryByTestId('profile-identity-copy-card')).toBeNull()
     expect(queryByTestId('profile-identity-affordance')).toBeNull()
     expect(queryByTestId('profile-partner-touch')).toBeNull()
+    expect(queryByTestId('profile-entry-card-cta')).toBeNull()
     expect(container.querySelector('[role="button"] .profile-page__identity-copy')).toBeNull()
-
-    fireEvent.click(getByTestId('profile-entry-card-cta'))
-
-    await waitFor(() => expect(state.navigateTo).toHaveBeenCalledWith({
-      url: MINI_PROGRAM_ROUTES.profileReview,
-    }))
-    expect(profileAnalytics.track).toHaveBeenCalledWith('profile_menu_tap', { menu: 'entry-card' })
-  })
-
-  it('AC-2: a failed entry-card navigation surfaces a recovery toast', async () => {
-    state.navigateTo.mockRejectedValueOnce(new Error('subpackage unavailable'))
-    const { getByTestId } = render(<ProfilePage />)
-
-    fireEvent.click(getByTestId('profile-entry-card-cta'))
-
-    await waitFor(() => expect(state.showToast).toHaveBeenCalledWith({
-      title: '入场卡没有打开，请稍后再试',
-      icon: 'none',
-    }))
-    expect(logError).toHaveBeenCalledWith('profile:open_entry_card_fail', {
-      error: 'Error: subpackage unavailable',
-    })
   })
 
   it('AC-7: the hero summary is buildEntryCardFace output, verbatim', () => {

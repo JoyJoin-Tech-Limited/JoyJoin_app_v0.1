@@ -450,19 +450,6 @@ export default function ProfilePage() {
     }
   }
 
-  // The hero's single action (AC-2):头像/名字/双徽章 are read-only, this is the
-  // only tap in the entry-card region. It opens the complete entry card.
-  const handleOpenEntryCard = async () => {
-    haptics('light')
-    profileAnalytics.track('profile_menu_tap', { menu: 'entry-card' })
-    try {
-      await Taro.navigateTo({ url: MINI_PROGRAM_ROUTES.profileReview })
-    } catch (error) {
-      logError('profile:open_entry_card_fail', { error: String(error) })
-      void Taro.showToast({ title: '入场卡没有打开，请稍后再试', icon: 'none' })
-    }
-  }
-
   const handleOpenSettings = async () => {
     try {
       haptics('light')
@@ -629,18 +616,6 @@ export default function ProfilePage() {
                   </Text>
                 )}
 
-                {/* The hero's only action (AC-2). */}
-                <View
-                  className='profile-page__identity-cta'
-                  hoverClass='profile-page__identity-cta--pressed'
-                  onClick={() => { void handleOpenEntryCard() }}
-                  role='button'
-                  aria-label='查看完整入场卡'
-                  data-testid='profile-entry-card-cta'
-                >
-                  <Text className='profile-page__identity-cta-text'>查看完整入场卡</Text>
-                  <View className='profile-page__identity-cta-chevron' aria-hidden='true' />
-                </View>
               </View>
               </View>
 

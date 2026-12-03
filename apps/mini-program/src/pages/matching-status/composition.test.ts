@@ -18,9 +18,11 @@ describe('matching-status page composition', () => {
     expect(pageSource).not.toContain("className='matching-status__overlay-member-carousel'")
 
     expect(sectionsSource).toContain("className='matching-status__waiting-seat-core'")
-    // 桌友 card-deck reskin (2026-08-15): the overlay members view is a
-    // TablemateCard carousel, fed by the viewer pair map.
-    expect(sectionsSource).toContain("className='matching-status__overlay-member-carousel'")
+    // Q3 2026-12-03: the pre-reveal carousel was removed; squad-unboxing is the
+    // only surface that deals member cards. The waiting preview still uses
+    // TablemateCard, so the component import remains valid.
+    expect(sectionsSource).not.toContain("className='matching-status__overlay-member-carousel'")
+    expect(sectionsSource).toContain("去揭晓小队")
     expect(sectionsSource).toContain('<TablemateCard')
   })
 
