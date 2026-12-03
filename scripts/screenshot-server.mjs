@@ -459,6 +459,39 @@ async function captureSquadUnboxingStoryPocketed({ groupId = 'group-screenshot-0
   )
 }
 
+/**
+ * Fully-pocketed, fully-flipped column (2026-12-02). This is the only state
+ * that renders the long 团魂 paragraph above the complete 今晚这桌 panel — the
+ * exact composition the retired 桌卡 strip used to squeeze (bubble ellipsized
+ * mid-sentence, panel tail under the CTA dock). Without this capture the
+ * "did removing the strip actually give the column its room back" question has
+ * no pixel answer. The 375×667 variant is the short-phone gate: the same column
+ * with ~177 CSS px less height, where the freed ~72 px cannot cover the deficit
+ * on its own and the bubble must give lines back.
+ */
+async function captureSquadUnboxingStorySoul({
+  groupId = 'group-screenshot-001',
+  viewport = { width: 390, height: 844 },
+} = {}) {
+  return withBrowserPage(
+    { viewport, deviceScaleFactor: 2 },
+    async (page) => {
+      await page.goto(
+        `${H5_BASE_URL}/#/pages/squad-unboxing/index?groupId=${groupId}&__story=revealed-soul&motion=reduce`,
+        { waitUntil: 'domcontentloaded', timeout: 60000 }
+      )
+      await clearAndSeedStorage(page)
+      await page.reload({ waitUntil: 'domcontentloaded', timeout: 60000 })
+
+      await page.waitForSelector('.squad-unboxing__deck-pill', { timeout: 10000 })
+      await page.waitForSelector('.squad-unboxing__analysis-bubble-text', { timeout: 10000 })
+      await page.waitForTimeout(2500)
+
+      return page.screenshot({ fullPage: false })
+    }
+  )
+}
+
 async function captureSquadUnboxingRevealed(groupId = 'group-screenshot-001') {
   return withBrowserPage(
     { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 },
@@ -916,6 +949,10 @@ register('squad-unboxing-revealed-partial', () => captureSquadUnboxingStoryRevea
 register('squad-unboxing-revealed-allup', () => captureSquadUnboxingStoryRevealed('revealed-allup'))
 register('squad-unboxing-revealed-overflow', () => captureSquadUnboxingStoryRevealed('revealed-partial', { groupId: 'group-screenshot-009', waitChip: true }))
 register('squad-unboxing-revealed-pocketed', () => captureSquadUnboxingStoryPocketed())
+register('squad-unboxing-revealed-soul', () => captureSquadUnboxingStorySoul())
+register('squad-unboxing-revealed-soul-375x667', () =>
+  captureSquadUnboxingStorySoul({ viewport: { width: 375, height: 667 } })
+)
 register('profile-review-welcome-coupon', captureProfileReview)
 
 // Inline completion (2026-10-30): capture the unified entry card during its

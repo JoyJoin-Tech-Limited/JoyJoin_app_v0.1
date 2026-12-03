@@ -825,7 +825,7 @@ app.get('/api/pre-join-vibe-brief/:type/:area', (req, res) => {
   res.json({
     insight: '这是一场轻松有料的饭局，适合想认真聊聊的人。',
     matchingPromise: '悦仔会优先匹配和你预算、期待接近的桌友。',
-    reasons: ['氛围松弛', '话题有料', '匹配精准'],
+    reasons: ['氛围松弛', '话题有料', '节奏刚好'],
   })
 })
 
@@ -834,7 +834,7 @@ app.get('/api/ai/pre-join-vibe-brief', (req, res) => {
   res.json({
     insight: '这是一场轻松有料的饭局，适合想认真聊聊的人。',
     matchingPromise: '悦仔会优先匹配和你预算、期待接近的桌友。',
-    reasons: ['氛围松弛', '话题有料', '匹配精准'],
+    reasons: ['氛围松弛', '话题有料', '节奏刚好'],
   })
 })
 
@@ -1112,7 +1112,7 @@ const MOCK_SQUAD_GROUP = {
   subtitle: '适合想认真聊聊，也想笑出声的人',
   vibe: 'balanced',
   themeEmoji: '🍲',
-  highlights: ['话题有料', '氛围松弛', '匹配精准'],
+  highlights: ['话题有料', '氛围松弛', '点单默契'],
   venueName: '悦聚小馆',
   venueAddress: '深圳市南山区粤海街道科苑路 15 号',
   venueAssignmentStatus: 'assigned',
