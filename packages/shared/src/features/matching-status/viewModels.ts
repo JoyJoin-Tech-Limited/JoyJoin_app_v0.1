@@ -87,7 +87,6 @@ export interface PoolFillStats {
 }
 
 export interface WaitingStateCopy {
-  badge: string | null
   headline: string
 }
 
@@ -406,24 +405,19 @@ export function getWaitingStateCopy(stats?: PoolFillStats | null): WaitingStateC
   const maxGroupSize = stats?.maxGroupSize ?? DEFAULT_MAX_GROUP_SIZE
   const seatsNeeded = Math.max(minGroupSize - currentFill, 0)
 
+  // Wave 1 (2026-12-03 copy-layer decision): the waiting card used to render a
+  // badge (即将揭晓 / 开始成桌) directly above a headline that stated the same
+  // state. One line now carries it; the badge field was deleted rather than
+  // left unused so the duplicate cannot be reintroduced by a caller.
   if (currentFill >= maxGroupSize) {
-    return {
-      badge: '即将揭晓',
-      headline: '这一桌已经齐了',
-    }
+    return { headline: '这一桌已经齐了' }
   }
 
   if (currentFill >= minGroupSize) {
-    return {
-      badge: '开始成桌',
-      headline: '已经到成桌门槛了',
-    }
+    return { headline: '已经到成桌门槛了' }
   }
 
-  return {
-    badge: null,
-    headline: `再来 ${seatsNeeded} 位，这一桌就开了`,
-  }
+  return { headline: `再来 ${seatsNeeded} 位，这一桌就开了` }
 }
 
 export function composeUnifiedReveal(params: {

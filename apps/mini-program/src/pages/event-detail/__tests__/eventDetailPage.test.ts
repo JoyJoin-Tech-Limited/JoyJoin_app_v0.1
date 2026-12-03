@@ -22,10 +22,10 @@ describe('event-detail data hygiene (2026-07-28)', () => {
   it('localizes pool status via getEventPoolStatusLabel (no raw `active`)', () => {
     expect(tsx).toContain('getEventPoolStatusLabel(event.status)')
     expect(tsx).not.toContain('{event.status}</Text>')
-    // Icon chips were removed 2026-12-02 (D1): label/value rows are plain text.
-    const statusRow = tsx.split('getEventPoolStatusLabel(event.status)')[0] ?? ''
-    expect(statusRow).toContain('event-detail__info-label')
-    expect(statusRow).not.toContain('event-detail__icon-slot')
+    // Wave 1 (2026-12-03): status moved from a fourth fact row into the hero
+    // meta line. It is still localized; icon chips stay deleted (D1).
+    expect(tsx).toContain('event-detail__hero-meta')
+    expect(tsx).not.toContain('event-detail__icon-slot')
   })
 })
 
@@ -140,19 +140,35 @@ describe('event-detail done CTA survives the platform disabled styling', () => {
 // 2026-10-21 对标平台 audit CONCERN C2 source-lock (merge gate), amended
 // 2026-12-02 (M3): the flow strip, Quiet Concierge activity guide and FAQ
 // accordion are pool-event-only trust layers inside ONE 怎么玩 card, with a
-// frozen insertion order — info card → 怎么玩 (flow strip → activity guide →
-// divider → FAQ accordion) → 活动介绍 → support card. A blind-box/legacy
-// detail must render none of them (fail-closed = hide).
+// frozen insertion order — identity → facts → 怎么玩 (flow strip → activity
+// guide → divider → FAQ accordion) → closing (description → support footer).
+// A blind-box/legacy detail must render none of the pool trust layers
+// (fail-closed = hide).
 describe('event-detail trust layer insertion order (2026-10-21 lock)', () => {
-  it('renders the activity guide after EventFlowStrip and before FAQ/活动介绍', () => {
+  it('renders the activity guide after EventFlowStrip and before FAQ/description', () => {
     const flowIdx = tsx.indexOf('<EventFlowStrip terminal={isTerminalEvent} />')
     const guideIdx = tsx.indexOf('<EventActivityGuide />')
     const faqIdx = tsx.indexOf('<EventFaqAccordion ')
-    const descIdx = tsx.indexOf('event-detail__description-title')
+    const descIdx = tsx.indexOf("className='event-detail__description'")
     expect(flowIdx).toBeGreaterThan(-1)
     expect(guideIdx).toBeGreaterThan(flowIdx)
     expect(faqIdx).toBeGreaterThan(guideIdx)
     expect(descIdx).toBeGreaterThan(faqIdx)
+  })
+
+  it('renders exactly four content blocks (Wave 1, 2026-12-03)', () => {
+    // identity (hero) + facts + 怎么玩 + closing; the action bar is counted
+    // separately and the support entry lives inside the closing card.
+    expect(tsx.match(/className='event-detail__card/g)?.length).toBe(3)
+    expect(tsx).toContain("className='event-detail__hero event-detail__hero--animated'")
+    expect(tsx).not.toContain('event-detail__description-title')
+    expect(tsx).not.toContain('>活动介绍<')
+    expect(tsx).not.toContain('event-detail__support-card')
+    expect(tsx).not.toContain('event-detail__support-title')
+    const descIdx = tsx.indexOf("className='event-detail__description'")
+    const supportIdx = tsx.indexOf("className='event-detail__support-row'")
+    expect(descIdx).toBeGreaterThan(-1)
+    expect(supportIdx).toBeGreaterThan(descIdx)
   })
 
   it('mounts the guide and FAQ as siblings inside one 怎么玩 card (M3)', () => {
@@ -225,8 +241,19 @@ describe('event-detail information subtraction (2026-12-02)', () => {
     expect(scss).not.toContain('&__tip')
   })
 
-  it('keeps the support card to one scope line', () => {
+  it('keeps support to one scope line inside the closing card', () => {
     expect(tsx).toContain('活动安排、签到、现场问题都能问')
     expect(tsx).not.toContain('点这里直接和悦聚客服聊')
+    expect(tsx).toContain("event-detail__support-row")
+    expect(tsx).not.toContain('event-detail__support-copy')
+  })
+
+  it('states headcount and status once, in the hero meta (Wave 1)', () => {
+    expect(tsx.match(/\{event\.attendeeCount\} 人/g)?.length).toBe(1)
+    expect(tsx.match(/\{getEventPoolStatusLabel\(event\.status\)\}/g)?.length).toBe(1)
+    expect(tsx).not.toContain("event-detail__info-label'>人数")
+    expect(tsx).not.toContain("event-detail__info-label'>状态")
+    // The facts card is time + location only.
+    expect(tsx.match(/className='event-detail__info-row'/g)?.length).toBe(2)
   })
 })
