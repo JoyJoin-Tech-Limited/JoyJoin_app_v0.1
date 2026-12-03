@@ -33,6 +33,32 @@ export function buildRegistrationDecisionNote(input: {
   }
 }
 
+/**
+ * Wave 2 (2026-12-03): steps 1/2 already ask for budget and intent, but the
+ * decision facts (price / time / area) and the refund promise only appear on
+ * the confirm modal two interactions later. The footer carries them from the
+ * first decision onward — no new content layer, just one fact line.
+ * `priceYuan` is yuan (schema `price` is an integer yuan amount; null = unknown).
+ */
+export function buildStepDecisionFacts(input: {
+  priceYuan?: number | null
+  dateTimeLabel?: string | null
+  area?: string | null
+}): string[] {
+  const priceYuan = input.priceYuan
+  const price = typeof priceYuan === 'number' && Number.isFinite(priceYuan) && priceYuan > 0
+    ? `¥${priceYuan}`
+    : ''
+  return [
+    price,
+    cleanAvailableFact(input.dateTimeLabel),
+    cleanAvailableFact(input.area),
+  ].filter(Boolean)
+}
+
+/** Same sentence the confirm modal uses, so the promise never drifts. */
+export const REGISTRATION_REFUND_SHORT_COPY = '排桌完成前可免费取消 · 全额退款'
+
 export function buildBudgetSelectionEcho(label: string): string {
   const cleanLabel = cleanFact(label)
   return cleanLabel ? `已记下你的预算：${cleanLabel}。` : ''

@@ -3,6 +3,8 @@ import {
   buildBudgetSelectionEcho,
   buildIntentSelectionEcho,
   buildRegistrationDecisionNote,
+  buildStepDecisionFacts,
+  REGISTRATION_REFUND_SHORT_COPY,
   shouldShowFirstSelectionEcho,
 } from './registrationGuidance'
 import { BUDGET_TIERS } from '@shared/budgetTiers'
@@ -40,8 +42,36 @@ describe('registration Step-0 decision guidance', () => {
   })
 })
 
-describe('first-selection echoes', () => {
-  it('echoes the explicit budget label', () => {
+// Wave 2 (2026-12-03): steps 1/2 footer carries the same decision facts the
+// confirm modal shows later — price first, then time, then area.
+describe('step decision facts (Wave 2 footer strip)', () => {
+  it('leads with the yuan price and keeps time then area', () => {
+    expect(
+      buildStepDecisionFacts({
+        priceYuan: 88,
+        dateTimeLabel: '12月6日 周六 19:00',
+        area: '南山区',
+      }),
+    ).toEqual(['¥88', '12月6日 周六 19:00', '南山区'])
+  })
+
+  it('omits unknown price and 待定 facts instead of fabricating them', () => {
+    expect(
+      buildStepDecisionFacts({ priceYuan: null, dateTimeLabel: '时间待定', area: '南山区' }),
+    ).toEqual(['南山区'])
+    expect(buildStepDecisionFacts({ priceYuan: 0, dateTimeLabel: '', area: '  ' })).toEqual([])
+    expect(
+      buildStepDecisionFacts({ priceYuan: -1, dateTimeLabel: undefined, area: undefined }),
+    ).toEqual([])
+    expect(buildStepDecisionFacts({})).toEqual([])
+  })
+
+  it('freezes the refund sentence to the confirm-modal phrasing', () => {
+    expect(REGISTRATION_REFUND_SHORT_COPY).toBe('排桌完成前可免费取消 · 全额退款')
+  })
+})
+
+describe('first-selection echoes', () => {  it('echoes the explicit budget label', () => {
     const budgetLabel = `${DINING_MID_TIER.label}/人`
     expect(buildBudgetSelectionEcho(budgetLabel)).toBe(`已记下你的预算：${budgetLabel}。`)
     expect(buildBudgetSelectionEcho('  ')).toBe('')
