@@ -122,15 +122,15 @@ interface ErrorTemplate {
 const ERROR_TEMPLATES: Record<ErrorCode, ErrorTemplate> = {
   network: {
     surface: 'toast-error',
-    default: '网络不太稳，再试试吧',
+    default: '网络不稳，再试一次',
   },
   timeout: {
     surface: 'toast-error',
-    default: '请求超时，再点一次就好',
+    default: '请求超时，再试一次',
   },
   server: {
     surface: 'toast-error',
-    default: '服务器有点忙，稍后再试',
+    default: '服务器忙，稍后再试',
   },
   'submit-failed': {
     surface: 'toast-error',
@@ -140,21 +140,21 @@ const ERROR_TEMPLATES: Record<ErrorCode, ErrorTemplate> = {
   'load-failed': {
     surface: 'full-page-error',
     default: '加载没成功',
-    mascot: '{{mascotName}}遇到点小麻烦，再试试看~',
+    mascot: '{{mascotName}}遇到点小麻烦~',
   },
   'generate-failed': {
     surface: 'full-page-error',
     default: '生成没成功',
-    mascot: '{{mascotName}}没编出来，重新试试吧~',
+    mascot: '{{mascotName}}没编出来~',
   },
   'payment-failed': {
     surface: 'toast-error',
-    default: '支付未成功，再试一次即可',
+    default: '支付未成功，再试一次',
   },
   'payment-declined': {
     surface: 'full-page-error',
     default: '支付被拒绝了',
-    mascot: '{{mascotName}}确认过了，这次支付没通过，换种方式再试试？',
+    mascot: '{{mascotName}}确认过了，这次支付没通过',
   },
   'session-expired': {
     surface: 'toast-error',
@@ -171,7 +171,7 @@ const ERROR_TEMPLATES: Record<ErrorCode, ErrorTemplate> = {
   },
   'rate-limited': {
     surface: 'toast-error',
-    default: '操作太频繁，稍等一会儿',
+    default: '操作太频繁，稍后再试',
   },
   'save-failed': {
     surface: 'toast-error',
@@ -206,7 +206,7 @@ const ERROR_TEMPLATES: Record<ErrorCode, ErrorTemplate> = {
   'sync-failed': {
     surface: 'full-page-error',
     default: '同步没成功',
-    mascot: '{{mascotName}}帮你同步结果时遇到了点小状况，再试一次~',
+    mascot: '{{mascotName}}同步时遇到点小状况~',
   },
   // PR-8 onboarding failure surfaces — mascot variants feed the compact
   // inline error row (XiaoyueInlineError) via getErrorForSurface(code,
@@ -218,7 +218,7 @@ const ERROR_TEMPLATES: Record<ErrorCode, ErrorTemplate> = {
   },
   'auth-timeout': {
     surface: 'toast-error',
-    default: '网络请求超时，请稍后再试',
+    default: '网络超时，请稍后再试',
     mascot: '{{mascotName}}等了一会儿还没连上，再试一次？',
   },
   'offline-preflight': {
@@ -233,7 +233,7 @@ const ERROR_TEMPLATES: Record<ErrorCode, ErrorTemplate> = {
   },
   'login-failed': {
     surface: 'toast-error',
-    default: '登录没成功，检查下网络再试试',
+    default: '登录失败，检查网络再试',
     mascot: '{{mascotName}}没登录成功，再试一次就好~',
   },
   'restart-failed': {
@@ -279,7 +279,7 @@ const ERROR_TEMPLATES: Record<ErrorCode, ErrorTemplate> = {
   PAYMENTS_DISABLED: {
     surface: 'full-page-error',
     default: '支付功能维护中',
-    mascot: '{{mascotName}}正在升级支付系统，稍后回来试试~',
+    mascot: '{{mascotName}}正在升级支付系统~',
   },
   // Registration/payment-path codes emitted by the server. Without a template
   // every one of these collapsed to ERROR_CODE_GENERIC_FALLBACK in the client
@@ -328,7 +328,7 @@ const ERROR_TEMPLATES: Record<ErrorCode, ErrorTemplate> = {
   },
   PAYMENT_CREATION_FAILED: {
     surface: 'toast-error',
-    default: '支付创建失败，请重试',
+    default: '支付创建失败',
   },
   WECHAT_BINDING_REQUIRED: {
     surface: 'toast-error',
@@ -439,11 +439,11 @@ const ERROR_TEMPLATES: Record<ErrorCode, ErrorTemplate> = {
   },
   CUSTOM_INTEREST_RATE_LIMITED: {
     surface: 'toast-error',
-    default: '自定义兴趣提交太频繁，稍后再试',
+    default: '提交太频繁，稍后再试',
   },
   CUSTOM_INTERESTS_SAVE_FAILED: {
     surface: 'toast-error',
-    default: '兴趣没保存成功，再试一次',
+    default: '兴趣没保存成功',
   },
 };
 

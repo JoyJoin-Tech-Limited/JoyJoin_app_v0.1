@@ -180,7 +180,7 @@ The venue is a promise with a deadline, not an open-ended state:
    users on a dead event.
 3. Result for the user: two outcomes only — 场地已定, or 已取消并退款. No
    "venue pending" limbo on the eve of the event, and no user-facing 地点待定 on
-   post-matching surfaces (`场地安排中` → `活动前一天会告诉你具体地点`).
+   post-matching surfaces (`场地安排中` → `活动开始前 24 小时确认场地`).
 
 The operational root cause is supply, not scheduling: keeping 1–2 partner venues
 per district with backup slots is what stops this path from firing.

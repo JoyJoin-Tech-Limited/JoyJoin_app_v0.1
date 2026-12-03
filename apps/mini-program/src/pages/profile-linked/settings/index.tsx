@@ -212,6 +212,8 @@ export default function ProfileSettingsPage() {
           </View>
         </View>
 
+        <Text className='profile-settings__engine-note'>排桌由自研 AURA 引擎完成</Text>
+
         <View className='profile-settings__logout'>
           <Button
             variant='secondary'

@@ -232,6 +232,29 @@
     @include text-truncate;
   }
 
+  // Section label, not a page title: it teaches the category and table size
+  // once, while the card still answers "which event".
+  &__section-label {
+    display: flex;
+    align-items: baseline;
+    gap: 8rpx;
+    padding: 0 $container-padding;
+    margin-bottom: $spacing-sm;
+  }
+
+  &__section-label-term {
+    font-size: $type-body;
+    font-weight: $font-weight-semibold;
+    color: $color-text-primary;
+    line-height: 1.4;
+  }
+
+  &__section-label-fact {
+    font-size: $type-caption;
+    color: $color-text-secondary-on-light;
+    line-height: 1.4;
+  }
+
   // ── Geo hint (subtle GPS-sorted indicator) ────────────────────
   &__geo-hint {
     display: flex;

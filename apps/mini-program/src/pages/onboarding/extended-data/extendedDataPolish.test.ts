@@ -111,7 +111,7 @@ describe('extended-data gesture feedback invariants', () => {
 
     expect(TSX_N).toContain('extended-data__title')
     expect(TSX_N).toContain('extended-data__coach')
-    expect(TSX_N).toContain('点一次感兴趣')
+    expect(TSX_N).toContain('点1次感兴趣')
     expect(TSX_N).toContain('extended-data__footer')
   })
 

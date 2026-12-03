@@ -31,9 +31,9 @@ describe('results copy sync with the 2026-12-02 charter', () => {
   })
 
   it('removes 同频/圈子 and the exclamation from the entry-card purpose copy', () => {
-    expect(profileReview).toContain('入场卡已生效。去挑一场合拍的局。')
-    expect(profileReview).toContain('兴趣、性格和想找，会用来排一桌合拍的人。')
-    expect(profileReview).toContain('职业和背景，会用来把不同行业的人排到一桌。')
+    expect(profileReview).toContain('入场卡已生效')
+    expect(profileReview).toContain('你填的兴趣、性格和想找，会组成你的气场画像')
+    expect(profileReview).toContain('职业和背景，会用来把不同行业的人排到一桌')
     expect(profileReview).not.toContain('找到同频的一桌')
     expect(profileReview).not.toContain('不同圈子')
     expect(profileReview).not.toContain('入场卡已生效！')

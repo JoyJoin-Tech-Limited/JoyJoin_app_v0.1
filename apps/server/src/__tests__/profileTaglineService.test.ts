@@ -508,7 +508,7 @@ describe('profileTaglineService v2', () => {
     });
 
     const observation = result.lines.find((l) => l.role === 'observation')!;
-    expect(observation.text).toContain('悦仔对你的第一印象');
+    expect(observation.text).toBe('你的问题常让人第一次认真想一件事');
     expect(observation.aigc).toBe(false);
     expect(result.evidence).toEqual([]);
   });

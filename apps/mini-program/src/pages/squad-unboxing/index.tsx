@@ -246,7 +246,7 @@ export default function SquadUnboxingPage() {
       screen: 'squad-unboxing',
     })
     return {
-      title: '我在 JoyJoin 开出了这周的同频桌友',
+      title: '我在 JoyJoin 开出了这周的合拍桌友',
       path: '/pages/index/index?source=squad-unboxing-share',
     }
   })

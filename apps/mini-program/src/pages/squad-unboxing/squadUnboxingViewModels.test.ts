@@ -534,7 +534,7 @@ describe('squadUnboxingViewModels', () => {
 
     it('leads with the jackpot verdict for the best partner', () => {
       const model = buildFocusedNarrativeModel(richPair, { isBestPartner: true })
-      expect(model!.verdict).toBe('这是今晚和你最同频的人')
+      expect(model!.verdict).toBe('这是今晚和你最合拍的人')
       expect(model!.isBestPartner).toBe(true)
     })
 

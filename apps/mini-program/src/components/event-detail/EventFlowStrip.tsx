@@ -60,7 +60,7 @@ export default function EventFlowStrip({ terminal = false }: EventFlowStripProps
 
   return (
     <View className={rootClass}>
-      <Text className='event-flow-strip__title'>怎么玩</Text>
+      <Text className='event-flow-strip__title'>小桌局怎么玩</Text>
       <View className='event-flow-strip__track' role='list' aria-label='参加流程'>
         {FLOW_STEPS.map((step, index) => {
           const glyphSrc = failedGlyphs.includes(step.label) ? null : localAsset(step.glyph)

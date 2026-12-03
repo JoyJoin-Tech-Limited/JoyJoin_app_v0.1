@@ -116,8 +116,7 @@ const HEAT_NUM_COLORS = {
 // The tap ladder is this page's only instruction. It replaces the old header
 // subtitle and the six category descriptions, so Xiaoyue carries the one
 // support line and the 48 item labels carry the choices (2026-12-02 B pass).
-const INTEREST_LADDER_COPY =
-  '点一次感兴趣，再点喜欢，第三次是热衷。最高那档，就是你最想聊的。'
+const INTEREST_LADDER_COPY = '点1次感兴趣·2次喜欢·3次热衷'
 
 const INTEREST_LEVEL_META: Array<{
   level: InterestSelectionLevel
@@ -595,15 +594,15 @@ export default function ExtendedDataPage() {
 
     if (!canSubmit) {
       return archetypeName
-        ? `已选 ${selectedCount} 个。再选 ${MIN_INTERESTS - selectedCount} 个，就能生成${archetypeName}画像。`
-        : `已选 ${selectedCount} 个。再选 ${MIN_INTERESTS - selectedCount} 个，就能生成画像。`
+        ? `还差${MIN_INTERESTS - selectedCount}个生成${archetypeName}画像`
+        : `还差${MIN_INTERESTS - selectedCount}个生成画像`
     }
 
     if (topPriorityCount > 0) {
-      return '标为热衷的，排桌时会优先看。'
+      return '标为热衷的，排桌时会优先看'
     }
 
-    return '画像好了。最想聊的标热衷，排桌优先看。'
+    return '画像好了，最想聊的标热衷，排桌优先看'
   }, [archetypeName, canSubmit, selectedCount, topPriorityCount])
 
   const ctaLabel = useMemo(() => {
@@ -917,7 +916,7 @@ export default function ExtendedDataPage() {
       <OnboardingLoadingShell
         stepLabel='装盒中'
         title={`${DEFAULT_MASCOT_DISPLAY_NAME}在点亮你的兴趣热度`}
-        subtitle='填完这步，就能预览入场卡。'
+        subtitle='填完就能预览入场卡'
         continuity
         exiting={shellFading}
       />

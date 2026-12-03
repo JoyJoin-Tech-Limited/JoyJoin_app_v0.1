@@ -428,7 +428,7 @@ function EventSummaryCard({
   const hasPromiseWindowPassed = hoursUntilStart != null && hoursUntilStart <= 0
   const pendingPlaceLabel = isInsideVenuePromiseWindow ? '场地最后确认中' : '场地安排中'
   const pendingPlaceHint =
-    isInsideVenuePromiseWindow || hasPromiseWindowPassed ? undefined : '最晚活动前一天告诉你具体地点'
+    isInsideVenuePromiseWindow || hasPromiseWindowPassed ? undefined : '活动开始前 24 小时确认场地'
   // An ended card keeps the venue + address *and* now keeps the affordance: the
   // address is the last useful thing a finished record can still do for you
   // (find the place again, forward it to whoever you met). The caller downgrades

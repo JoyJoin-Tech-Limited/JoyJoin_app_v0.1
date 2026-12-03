@@ -26,7 +26,7 @@ const NODES = [
   },
   {
     id: "interest" as const,
-    text: "兴趣同频",
+    text: "兴趣合拍",
     x: 50,
     y: 16,
     color: BRAND_COLORS.factorInterest,

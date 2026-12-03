@@ -24,7 +24,7 @@ export const MAX_VACATED_SEAT_PLACEHOLDERS = 3
 export interface GroupSeatVacancy {
   /** Number of neutral 「排桌中…」 placeholder seats to render. */
   vacatedSeatCount: number
-  /** Actual remaining headcount for shrink copy (「今晚是温馨的 N 人局」). */
+  /** Actual remaining headcount for shrink copy (「今晚 N 人」). */
   displayCount: number
 }
 

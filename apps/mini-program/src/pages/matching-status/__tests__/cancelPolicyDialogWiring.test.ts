@@ -94,9 +94,9 @@ describe('matching-status cancel policy dialog wiring (post-reveal Phase 0)', ()
   })
 
   it('renders the shrink notice with the actual remaining headcount', () => {
-    expect(page).toContain('有位伙伴临时有事来不了，今晚是温馨的')
+    expect(page).toContain('有位伙伴临时来不了，今晚这桌')
     expect(page).toContain('groupDisplayCount')
-    expect(groupDetail).toContain('有位伙伴临时有事来不了，今晚是温馨的')
+    expect(groupDetail).toContain('有位伙伴临时来不了，今晚这桌')
     expect(groupDetail).toContain('groupSeatVacancy.displayCount')
   })
 

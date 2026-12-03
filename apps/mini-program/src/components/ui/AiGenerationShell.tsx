@@ -67,7 +67,7 @@ export default function AiGenerationShell({
   successTitle = '生成完成',
   successSubtitle = '专属内容已准备好',
   errorTitle = '生成遇到一点状况',
-  errorDescription = '网络或服务器有点忙，稍后再试试？',
+  errorDescription = '网络或服务器忙，稍后再试',
   retryLabel = '重试',
   confirmLabel = '确认',
   cancelLabel = '取消',

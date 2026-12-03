@@ -461,7 +461,7 @@ export function registerSocialRoutes(app: Express): void {
       });
     } catch (error) {
       logger.error("Error resolving feedback state", { error: String(error), route: req.originalUrl });
-      return res.status(500).json({ code: "server", message: "服务器有点忙，稍后再试" });
+      return res.status(500).json({ code: "server", message: "服务器忙，稍后再试" });
     }
   });
 
@@ -946,7 +946,7 @@ export function registerSocialRoutes(app: Express): void {
         userId: req.session?.userId,
         error: String(error),
       });
-      return res.status(500).json({ code: "server", message: "服务器有点忙，稍后再试" });
+      return res.status(500).json({ code: "server", message: "服务器忙，稍后再试" });
     }
   });
 

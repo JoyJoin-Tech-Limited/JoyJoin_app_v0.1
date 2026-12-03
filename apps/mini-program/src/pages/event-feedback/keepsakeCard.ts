@@ -29,7 +29,7 @@ export const KEEPSAKE_CARD_WIDTH = 1080
 export const KEEPSAKE_CARD_HEIGHT = 1560
 
 /** QR band copy — same vocab-whitelisted, zero-inducement line as the insight poster. */
-export const KEEPSAKE_QR_COPY = '扫码，遇见对味的局'
+export const KEEPSAKE_QR_COPY = '遇见对味的局'
 
 const CHROME_LABEL = '互选纪念'
 const BRAND_WORDMARK = 'JoyJoin 悦聚'

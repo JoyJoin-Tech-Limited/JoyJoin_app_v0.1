@@ -230,3 +230,14 @@ describe('event-detail information subtraction (2026-12-02)', () => {
     expect(tsx).not.toContain('点这里直接和悦聚客服聊')
   })
 })
+
+// 2026-12-03 brand terms: 城市桌点 is a fact under the confirmed venue, not a
+// second sentence. It must never appear while the location is still 待定.
+describe('event-detail brand term placement (2026-12-03)', () => {
+  it('shows 城市桌点 only under a confirmed pool venue', () => {
+    expect(tsx).toContain("event-detail__info-note'>城市桌点")
+    expect(tsx).toContain("isPoolEvent && event.location && event.location !== '地点待定'")
+    expect(tsx).not.toContain('城市桌点，')
+    expect(tsx).not.toContain('能坐这桌')
+  })
+})

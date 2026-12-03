@@ -373,10 +373,14 @@ describe('W3 — profile_equipment_first_entitlement (equipment guidance V1, 202
     expect(text).not.toMatch(/倒计时|[0-9]+[天日小时分钟秒]内/)
   })
 
-  it('profile page wires pendingEntitlements + umbrella into the queue and renders the warm dot', () => {
+  it('profile page wires pendingEntitlements + umbrella into the queue (no claim-dot surface since the dock was removed)', () => {
     expect(profilePageSource).toContain('pendingEntitlements: pendingEntitlementCount')
-    expect(profilePageSource).toContain('profile-page__equipment-wait-dot')
-    expect(profileScssSource).toContain('&__equipment-wait-dot')
+    expect(profilePageSource).toContain('equipmentGuidanceEligible: equipmentGuidanceEligible')
+    // The equipment dock (and its warm claim dot with it) left 我的 in the
+    // 2026-12-02 wardrobe removal, so the page must not carry that anchor any
+    // more — the guidance dock is the only guidance surface left there.
+    expect(profilePageSource).not.toContain('profile-page__equipment-wait-dot')
+    expect(profilePageSource).toContain('profile-page__guidance-dock')
   })
 })
 
