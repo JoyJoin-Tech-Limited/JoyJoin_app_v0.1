@@ -36,8 +36,11 @@ describe('RegistrationConfirmModal', () => {
   it('renders the confirmation copy, ticket meta, and highlight chips', () => {
     render(<RegistrationConfirmModal {...baseProps} />)
 
-    expect(screen.getByText('预约确认')).toBeInTheDocument()
+    // Wave 2 (2026-12-03): the decorative eyebrow and progress bar were deleted.
     expect(screen.getByText('请确认订座信息')).toBeInTheDocument()
+    expect(screen.queryByText('预约确认')).not.toBeInTheDocument()
+    expect(document.querySelector('.reg-confirm__eyebrow')).toBeNull()
+    expect(document.querySelector('.reg-confirm__progress')).toBeNull()
     // Reservation facts render via the shared ReservationTicket meta cells.
     expect(screen.getByText('地点')).toBeInTheDocument()
     expect(screen.getByText('时间')).toBeInTheDocument()
@@ -47,6 +50,18 @@ describe('RegistrationConfirmModal', () => {
     expect(screen.getByText('150-200')).toBeInTheDocument()
     expect(screen.getByText('交朋友')).toBeInTheDocument()
     // Assurance rows (Phase 3 slim).
+    expect(screen.getByText('排桌完成后 24 小时内公布精确地点')).toBeInTheDocument()
+    expect(screen.getByText('排桌完成前可免费取消 · 全额退款')).toBeInTheDocument()
+    expect(screen.getByText('确认无误，锁定席位')).toBeInTheDocument()
+  })
+
+  // Wave 2 P0: every pay decision fact is visible on first render — price,
+  // both assurance rows and the CTA — with no interaction required.
+  it('shows price, assurances and CTA together without interaction', () => {
+    render(<RegistrationConfirmModal {...baseProps} price={88} />)
+
+    expect(screen.getByText('报名费')).toBeInTheDocument()
+    expect(screen.getByText('¥88')).toBeInTheDocument()
     expect(screen.getByText('排桌完成后 24 小时内公布精确地点')).toBeInTheDocument()
     expect(screen.getByText('排桌完成前可免费取消 · 全额退款')).toBeInTheDocument()
     expect(screen.getByText('确认无误，锁定席位')).toBeInTheDocument()
