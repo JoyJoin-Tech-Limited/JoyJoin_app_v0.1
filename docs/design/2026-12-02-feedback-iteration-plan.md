@@ -273,7 +273,7 @@
 | C5 | ✅ 审核台 `/admin/interests`：pending 列表、通过/合并/拉黑、audit-logged、幂等；用户兴趣卡仍显示持久化 label | backend-engineer + admin-client | admin RBAC 4 路由全过；`AdminInterestsPage` |
 | C6 | ✅ 语义画像：仅 approved 进 `profile_document`；`customTopicVersion` 进入版本向量；审核动作 bump `updated_at` 并 queue | ai-engineer | `userSemanticProfileService.test.ts` 含 approved-only + version 测试 |
 | C7 | ✅ UI：每类末尾「+ 其他」→ 行内 1–8 字输入 → chip；超长/重复/每类上限/断网/服务端错误；草稿带 `customLabelsById`/`customCategoriesById`；编辑资料可删改 | taro-engineer | typecheck/build PASS；真实设备截图待补 |
-| C8 | ✅ 验收与灰度：10 个 `is_test_pool` 池影子审计 PASS（0 分组变化）；flag 仍默认关，开启需 staging/生产迁移 + 真实设备验收 | qa-agent + product-manager | `eligiblePools: 10` / `poolsWithMembershipDelta: 0` / `status: PASS` |
+| C8 | ✅ 验收与灰度：10 个 `is_test_pool` 池影子审计 PASS（0 分组变化）；flag 仍默认关，开启需真实设备验收 | qa-agent + product-manager | `eligiblePools: 10` / `poolsWithMembershipDelta: 0` / `status: PASS` |
 
 **回滚**：`customInterestsMatchingEnabled` 即时关回；custom 字段只增不改；关回后自定义兴趣仍展示，只是不参与排桌；旧入口保留 7 天。
 
