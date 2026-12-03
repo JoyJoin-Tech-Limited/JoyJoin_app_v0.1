@@ -317,7 +317,10 @@ export function getTraitEntries(
 }
 
 /** Segments in the six-dimension track on the 气场精读 cover. */
-export const TRAIT_TRACK_SEGMENTS = 10
+// G12 (2026-12-02): ten segments read as instrumentation, not meaning. Five
+// steps still let the boundary segment stay fractional, so the numeral and the
+// track cannot disagree.
+export const TRAIT_TRACK_SEGMENTS = 5
 
 export interface TraitTrackFill {
   /** Whole segments that fill completely. */
@@ -327,24 +330,27 @@ export interface TraitTrackFill {
 }
 
 /**
- * Maps a 0–100 trait score onto the ten-step track.
+ * Maps a 0–100 trait score onto the five-step track.
  *
  * The boundary step fills fractionally so the bar never disagrees with the
- * numeral: 39 must not draw as three full segments (30). The honesty rule sits
+ * numeral: 39 must not draw as one full segment (20). The honesty rule sits
  * here, not in JSX, so it can be tested at the edges (2026-12-01).
  */
 export function computeTraitTrackFill(value: number): TraitTrackFill {
   if (!Number.isFinite(value)) return { filledSteps: 0, boundaryPercent: 0 }
 
   const clamped = Math.max(0, Math.min(100, value))
-  const filledSteps = Math.min(TRAIT_TRACK_SEGMENTS, Math.floor(clamped / TRAIT_TRACK_SEGMENTS))
-  const remainder = clamped % TRAIT_TRACK_SEGMENTS
+  const filledSteps = Math.min(TRAIT_TRACK_SEGMENTS, Math.floor(clamped / (100 / TRAIT_TRACK_SEGMENTS)))
+  const remainder = clamped % (100 / TRAIT_TRACK_SEGMENTS)
 
   return {
     filledSteps,
-    // At 10/10 there is no next step to fill; a leftover 0% segment would
+    // At 5/5 there is no next step to fill; a leftover 0% segment would
     // reserve a fully-empty track cell after a full bar.
-    boundaryPercent: filledSteps >= TRAIT_TRACK_SEGMENTS ? 0 : remainder * 10,
+    boundaryPercent:
+      filledSteps >= TRAIT_TRACK_SEGMENTS
+        ? 0
+        : Math.round(remainder * TRAIT_TRACK_SEGMENTS),
   }
 }
 

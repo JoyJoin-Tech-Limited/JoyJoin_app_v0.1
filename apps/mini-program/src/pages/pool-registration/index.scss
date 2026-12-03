@@ -398,6 +398,11 @@
     margin-bottom: $spacing-md;
   }
 
+  &__stepper-count {
+    @include type-caption;
+    color: $color-text-tertiary;
+  }
+
   &__resume-card {
     @include card;
     padding: $spacing-lg;

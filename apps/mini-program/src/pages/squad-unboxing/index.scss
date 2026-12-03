@@ -2058,18 +2058,8 @@ $fan-rotations: (
     height: 28rpx;
   }
 
-  // 收藏编号 (PRD B8): bottom-left is the corner every card covers over its
-  // left neighbour — always legible, and it never touches the covered band.
-  &__deck-card-back-serial {
-    position: absolute;
-    left: $spacing-sm;
-    bottom: 12rpx;
-    z-index: 3;
-    font-family: $font-mono;
-    font-size: 18rpx;
-    letter-spacing: 0.06em;
-    color: rgba($color-surface, 0.72);
-  }
+  // G4 (2026-12-02): the positional serial was removed with its JSX. The
+  // back keeps the chemistry tint but no number implying a collection rank.
 
   // Overflow "+N" chip mirrored on the back of the last visible card (AC-10):
   // the count is visible whether the card is face-up or face-down. --stacked

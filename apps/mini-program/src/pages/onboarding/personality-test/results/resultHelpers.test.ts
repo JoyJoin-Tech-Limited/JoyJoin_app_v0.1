@@ -169,14 +169,14 @@ describe('personality result data truthfulness', () => {
   // rather than trusted (2026-12-01).
   it.each([
     [0, 0, 0],
-    [7, 0, 70],
-    [9, 0, 90],
-    [10, 1, 0],
-    [39, 3, 90],
-    [52, 5, 20],
-    [63, 6, 30],
-    [99, 9, 90],
-    [100, 10, 0],
+    [7, 0, 35],
+    [9, 0, 45],
+    [10, 0, 50],
+    [39, 1, 95],
+    [52, 2, 60],
+    [63, 3, 15],
+    [99, 4, 95],
+    [100, 5, 0],
   ])('maps %i onto %i full steps + %i%% of the next', (value, filledSteps, boundaryPercent) => {
     expect(computeTraitTrackFill(value)).toEqual({ filledSteps, boundaryPercent })
   })
@@ -185,7 +185,7 @@ describe('personality result data truthfulness', () => {
     expect(computeTraitTrackFill(Number.NaN)).toEqual({ filledSteps: 0, boundaryPercent: 0 })
     expect(computeTraitTrackFill(Number.POSITIVE_INFINITY)).toEqual({ filledSteps: 0, boundaryPercent: 0 })
     expect(computeTraitTrackFill(-12)).toEqual({ filledSteps: 0, boundaryPercent: 0 })
-    expect(computeTraitTrackFill(148)).toEqual({ filledSteps: 10, boundaryPercent: 0 })
+    expect(computeTraitTrackFill(148)).toEqual({ filledSteps: TRAIT_TRACK_SEGMENTS, boundaryPercent: 0 })
   })
 
   it('never fills more segments than the track holds', () => {
@@ -195,7 +195,9 @@ describe('personality result data truthfulness', () => {
       expect(boundaryPercent).toBeGreaterThanOrEqual(0)
       expect(boundaryPercent).toBeLessThan(100)
       // A full step plus a boundary step may not exceed the score itself.
-      expect(filledSteps * 10 + boundaryPercent / 10).toBeCloseTo(value, 5)
+      expect(
+        filledSteps * (100 / TRAIT_TRACK_SEGMENTS) + boundaryPercent / TRAIT_TRACK_SEGMENTS,
+      ).toBeCloseTo(value, 5)
     }
   })
 

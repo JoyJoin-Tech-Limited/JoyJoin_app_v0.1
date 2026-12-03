@@ -1261,7 +1261,7 @@ export default function PoolRegistrationPage() {
 
       {step > 0 ? <PoolRegistrationStepper step={step} labels={stepLabels} /> : null}
 
-      {step >= STEP_BUDGET ? (
+      {step === STEP_BUDGET ? (
         <PoolRegistrationMascotSection
           step={step}
           spriteState={mascotBaseState}
@@ -1284,12 +1284,7 @@ export default function PoolRegistrationPage() {
             visible={staggerMounted}
             reduceMotion={reduceMotion}
             footer={
-              hasBudgetSelection ? (
-                <View className='pool-reg__completion-pill'>
-                  <View className='pool-reg__completion-check' aria-hidden='true' />
-                  <Text className='pool-reg__completion-text'>预算已收到，可以继续了</Text>
-                </View>
-              ) : (
+              hasBudgetSelection ? null : (
                 <Text className='pool-reg__helper'>至少选择 1 个预算区间后，悦仔才能继续帮你挑合拍的桌友。</Text>
               )
             }
@@ -1319,12 +1314,7 @@ export default function PoolRegistrationPage() {
             visible={staggerMounted}
             reduceMotion={reduceMotion}
             footer={
-              hasIntentSelection ? (
-                <View className='pool-reg__completion-pill'>
-                  <View className='pool-reg__completion-check' aria-hidden='true' />
-                  <Text className='pool-reg__completion-text'>期待已收到，可以确认加入了</Text>
-                </View>
-              ) : (
+              hasIntentSelection ? null : (
                 <Text className='pool-reg__helper'>至少选择 1 个期待方向后，悦仔才能帮你挑出同频的桌友。</Text>
               )
             }

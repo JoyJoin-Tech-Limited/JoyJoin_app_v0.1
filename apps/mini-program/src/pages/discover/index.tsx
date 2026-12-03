@@ -149,7 +149,7 @@ function NotificationBell() {
       role='button'
       aria-label={unread > 0 ? `通知，${unread} 条未读` : '通知'}
     >
-      <JoyJoinIcon emoji='🔔' tier='semantic' size={22} />
+      <JoyJoinIcon name='bell' tier='semantic' size={22} />
       {unread > 0 ? (
         <View className='discover-auth__bell-badge' aria-hidden='true'>
           <Text className='discover-auth__bell-badge-text'>{unread > 99 ? '99+' : unread}</Text>
@@ -165,7 +165,6 @@ function PoolCardSkeleton() {
     <View className='oracle-card oracle-card--skeleton'>
       <View className='oracle-card__skeleton-line oracle-card__skeleton-line--hero' />
       <View className='oracle-card__skeleton-line oracle-card__skeleton-line--meta' />
-      <View className='oracle-card__skeleton-line oracle-card__skeleton-line--teaser' />
       <View className='oracle-card__skeleton-line oracle-card__skeleton-line--cta' />
     </View>
   )
@@ -779,9 +778,9 @@ function AuthenticatedDiscover({
           />
         </View>
         <View className='discover-auth__hero-text'>
-          <View className='discover-auth__greeting-line' aria-label={`${timeGreeting}，今晚想怎么玩？`}>
-            <Text className='discover-auth__greeting'>{timeGreeting}！</Text><Text className='discover-auth__greeting-prompt'>今晚想怎么玩？</Text>
-          </View>
+          <Text className='discover-auth__greeting' aria-label={`${timeGreeting}，今晚想怎么玩？`}>
+            {`${timeGreeting}！今晚想怎么玩？`}
+          </Text>
           <Text className='discover-auth__subtitle'>{dynamicSubtitle}</Text>
         </View>
         <NotificationBell />
@@ -900,7 +899,7 @@ function AuthenticatedDiscover({
               <View className='discover-auth__relaxed-banner'>
                 <View className='jj-icon-text'>
                   <Text className='discover-auth__relaxed-banner-text'>这个区域暂时没活动，先看看附近的聚会吧</Text>
-                  <JoyJoinIcon emoji='✨' tier='reveal' size={24} />
+                  <JoyJoinIcon name='sparkles' tier='reveal' size={24} />
                 </View>
               </View>
             )}

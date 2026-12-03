@@ -1,11 +1,8 @@
-import { getUserCoupons } from '@shared/api'
 import { getErrorMessage } from '@shared/copy/errorBaselines'
-import { useQuery } from '@tanstack/react-query'
 import { ScrollView, Text, View } from '@tarojs/components'
 import Taro from '@tarojs/taro'
 import { useRef, useState } from 'react'
 import Button from '../../../components/ui/Button'
-import JoyJoinIcon from '../../../components/ui/JoyJoinIcon'
 import { useMiniPageGate } from '../../../hooks/navigation/useMiniPageGate'
 import { apiRequest } from '../../../lib/api/api'
 import {
@@ -21,18 +18,14 @@ import './index.scss'
 
 type SettingsAction =
   | 'edit-profile'
-  | 'rewards'
   | 'invite'
   | 'benefits'
-  | 'events'
   | 'terms'
 
 interface SettingsRow {
   action: SettingsAction
   label: string
   description: string
-  emoji: string
-  iconTier?: 'ui' | 'semantic'
 }
 
 const SETTINGS_ROWS: SettingsRow[] = [
@@ -40,39 +33,21 @@ const SETTINGS_ROWS: SettingsRow[] = [
     action: 'edit-profile',
     label: '编辑资料',
     description: '更新昵称、介绍与个人信息',
-    emoji: '✏️',
-  },
-  {
-    action: 'rewards',
-    label: '奖励福利',
-    description: '查看已获得和可使用的奖励',
-    emoji: '🏆',
   },
   {
     action: 'invite',
     label: '邀请好友',
     description: '把悦聚分享给想一起出发的人',
-    emoji: '🤝',
-    iconTier: 'semantic',
   },
   {
     action: 'benefits',
     label: '我的权益',
     description: '查看报名与账户权益',
-    emoji: '🎁',
-  },
-  {
-    action: 'events',
-    label: '我的足迹',
-    description: '回看参加过和正在进行的活动',
-    emoji: '👣',
-    iconTier: 'ui',
   },
   {
     action: 'terms',
     label: '服务条款',
     description: '了解服务规则与隐私约定',
-    emoji: '📄',
   },
 ]
 
@@ -81,13 +56,6 @@ export default function ProfileSettingsPage() {
   const logoutPromptLockRef = useRef(false)
   const [pendingAction, setPendingAction] = useState<SettingsAction | null>(null)
   const [isLoggingOut, setIsLoggingOut] = useState(false)
-
-  const couponsQuery = useQuery({
-    queryKey: ['mini-program', 'coupons'],
-    queryFn: () => getUserCoupons(apiRequest),
-    enabled: !authLoading && !!authUser,
-    staleTime: 30_000,
-  })
 
   const runSettingsAction = async (action: SettingsAction) => {
     if (pendingAction || isLoggingOut) return
@@ -104,17 +72,11 @@ export default function ProfileSettingsPage() {
         case 'edit-profile':
           await Taro.navigateTo({ url: MINI_PROGRAM_ROUTES.editProfile })
           break
-        case 'rewards':
-          await Taro.navigateTo({ url: MINI_PROGRAM_ROUTES.rewards })
-          break
         case 'invite':
           await Taro.navigateTo({ url: MINI_PROGRAM_ROUTES.invite })
           break
         case 'benefits':
           await openMiniProgramPaymentPage({ currentUserId: authUser?.id })
-          break
-        case 'events':
-          await Taro.switchTab({ url: MINI_PROGRAM_ROUTES.events })
           break
         case 'terms':
           await Taro.navigateTo({ url: MINI_PROGRAM_ROUTES.terms })
@@ -211,8 +173,6 @@ export default function ProfileSettingsPage() {
     }
   }
 
-  const couponCount = couponsQuery.data?.count ?? 0
-
   return renderGate(
     <View className='profile-settings'>
       <ScrollView
@@ -221,29 +181,11 @@ export default function ProfileSettingsPage() {
         enhanced
         showScrollbar={false}
       >
-        <View className='profile-settings__intro'>
-          <View className='profile-settings__intro-mark' aria-hidden='true'>
-            <JoyJoinIcon emoji='⚙️' tier='ui' size={42} />
-          </View>
-          <View className='profile-settings__intro-copy'>
-            <Text className='profile-settings__title'>设置与服务</Text>
-            <Text className='profile-settings__subtitle'>账号资料和常用服务，都收在这里。</Text>
-          </View>
-        </View>
-
         <View className='profile-settings__section'>
-          <Text className='profile-settings__section-label'>账号与服务</Text>
+          <Text className='profile-settings__section-label'>账号与权益</Text>
           <View className='profile-settings__card'>
             {SETTINGS_ROWS.map((row, index) => {
               const isPending = pendingAction === row.action
-              const isRewards = row.action === 'rewards'
-              const rewardsMeta = couponsQuery.isLoading
-                ? '正在读取'
-                : couponsQuery.isError
-                  ? '稍后查看'
-                  : couponCount > 0
-                    ? `${couponCount} 项`
-                    : null
 
               return (
                 <View
@@ -257,28 +199,12 @@ export default function ProfileSettingsPage() {
                   aria-disabled={!!pendingAction || isLoggingOut}
                   data-testid={`profile-settings-${row.action}`}
                 >
-                  <View className='profile-settings__icon-well' aria-hidden='true'>
-                    <JoyJoinIcon
-                      emoji={row.emoji}
-                      tier={row.iconTier}
-                      size={38}
-                      className='profile-settings__icon'
-                    />
-                  </View>
                   <View className='profile-settings__row-copy'>
                     <Text className='profile-settings__row-label'>{row.label}</Text>
                     <Text className='profile-settings__row-description'>
                       {isPending ? '正在打开…' : row.description}
                     </Text>
                   </View>
-                  {isRewards && rewardsMeta && (
-                    <Text
-                      className={`profile-settings__meta${couponCount > 0 && !couponsQuery.isLoading ? ' profile-settings__meta--active' : ''}`}
-                      aria-live='polite'
-                    >
-                      {rewardsMeta}
-                    </Text>
-                  )}
                   <View className='profile-settings__chevron' aria-hidden='true' />
                 </View>
               )

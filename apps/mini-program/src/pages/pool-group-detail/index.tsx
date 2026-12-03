@@ -1,5 +1,5 @@
 import { Canvas, Image, ScrollView, Text, View } from '@tarojs/components'
-import Taro, { useRouter } from '@tarojs/taro'
+import Taro, { useDidShow, useRouter } from '@tarojs/taro'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState, useCallback, useEffect, useMemo, useRef } from 'react'
 import {
@@ -31,6 +31,7 @@ import JoyJoinIcon from '../../components/ui/JoyJoinIcon'
 import { haptics } from '../../lib/utils/haptics'
 import { useMiniRevealMotion } from '../../hooks/useMiniRevealMotion'
 import { buildPairKeyMemberMap, getPairChemistryTier, getPairChemistryWord } from '../../lib/utils/pairChemistry'
+import { trackSurfaceAction, trackSurfaceView } from '../../lib/analytics/surfaceAnalytics'
 import { getXiaoyueExpressionAsset } from '../../lib/mascot/xiaoyueExpressions'
 import { GroupAnalysisSourceHint } from '../../components/GroupAnalysisSourceHint'
 import AIGCLabel from '../../components/ai-content/AIGCLabel'
@@ -188,6 +189,27 @@ export default function PoolGroupDetailPage() {
   // server-advertised memberCount. Active groups only — collapsed/completed/
   // cancelled groups render no placeholders.
   const groupStatus = poolGroup?.group.status ?? null
+  const surfaceSessionRef = useRef(0)
+  const surfaceTrackedRef = useRef(-1)
+  useDidShow(() => {
+    surfaceSessionRef.current += 1
+  })
+  useEffect(() => {
+    if (!poolGroup) return
+    const session = surfaceSessionRef.current
+    if (surfaceTrackedRef.current === session) return
+    surfaceTrackedRef.current = session
+    trackSurfaceView(
+      'pool_group_detail',
+      groupStatus === 'completed'
+        ? 'completed'
+        : groupStatus === 'cancelled'
+          ? 'cancelled'
+          : members.length > 1
+            ? 'assigned'
+            : 'pending',
+    )
+  }, [poolGroup, groupStatus, members.length])
   const isGroupActive =
     Boolean(poolGroup) && !isCollapsedGroup && groupStatus !== 'completed' && groupStatus !== 'cancelled'
   const advertisedCount =
@@ -357,6 +379,7 @@ export default function PoolGroupDetailPage() {
     Taro.setClipboardData({
       data: locationText,
       success: () => {
+        trackSurfaceAction('pool_group_detail', 'copy_address')
         Taro.showToast({ title: '地址已复制，去地图粘贴搜索', icon: 'none', duration: TOAST_MEDIUM_MS })
       },
       fail: () => {
@@ -525,6 +548,7 @@ export default function PoolGroupDetailPage() {
           onRetry={handleDealRetry}
           onPress={venueDealState === 'ticket' ? () => {
             if (venueDeal) trackVenueDealCardTap({ poolId: pool.id, groupId, deal: venueDeal })
+            trackSurfaceAction('pool_group_detail', 'open_credential')
             void Taro.navigateTo({
               url: `/pages/pool-group-detail/credential/index?groupId=${encodeURIComponent(groupId)}`,
             })

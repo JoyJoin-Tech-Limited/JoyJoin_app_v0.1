@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { View, Text, Image } from '@tarojs/components'
 import { DEFAULT_MASCOT_DISPLAY_NAME } from '@shared/mascotConfig'
-import { ICE_AIGC_REASON_OPENING_PACK, ICE_HOST_MENU_PILL_LABEL, ICE_PHASE_MAP_ARROW } from '@shared/copy/icebreakerSession'
+import { ICE_AIGC_REASON_OPENING_PACK, ICE_HOST_MENU_PILL_LABEL } from '@shared/copy/icebreakerSession'
 import type { SocialSessionState, SocialIcebreakerPhase, XiaoyueAdaptiveSuggestion } from '@shared/socialIcebreaker'
 import AIContentReportButton from '../../components/ai-content/AIContentReportButton'
 import { useAIGCLabelsEnabled } from '../../hooks/useAIGCLabelsEnabled'
@@ -275,21 +275,13 @@ export default function XiaoyueSessionShell({
             <Text className='xiaoyue-session-shell__mode-caption'>{modeCaption}</Text>
           ) : null}
           {phaseMapItems ? (
-            <View className='xiaoyue-session-shell__phase-map' aria-label='今晚的环节顺序'>
-              {phaseMapItems.map((item, index) => (
-                <Text
-                  key={item.key}
-                  className={`xiaoyue-session-shell__phase-map-item${item.current ? ' xiaoyue-session-shell__phase-map-item--current' : ''}`}
-                >
-                  {index > 0 ? (
-                    <Text className='xiaoyue-session-shell__phase-map-arrow' aria-hidden='true'>
-                      {` ${ICE_PHASE_MAP_ARROW} `}
-                    </Text>
-                  ) : null}
-                  {item.label}
-                </Text>
-              ))}
-            </View>
+            <Text className='xiaoyue-session-shell__phase-chip' aria-live='polite'>
+              {(() => {
+                const currentEntry = phaseMapItems.find((item) => item.current) ?? phaseMapItems[0]
+                const currentIndex = phaseMapItems.indexOf(currentEntry) + 1
+                return `第 ${currentIndex}/${phaseMapItems.length} 阶段 · ${currentEntry.label}`
+              })()}
+            </Text>
           ) : null}
           {phaseChipText ? (
             <Text className='xiaoyue-session-shell__phase-chip' aria-live='polite'>

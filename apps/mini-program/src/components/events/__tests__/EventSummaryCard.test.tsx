@@ -58,7 +58,10 @@ describe('EventSummaryCard area de-duplication', () => {
   it('still prints the district when the title carries no area suffix', () => {
     const { container } = renderCard({ title: '微醺夜话' })
 
-    expect(container.querySelector('.footprint-oracle-card__location')).toHaveTextContent('酒局 · 深圳 · 福田')
+    // M4 (2026-12-02): type + district only. The city is app-scoped, so
+    // repeating 深圳 before 福田 read as a second location.
+    expect(container.querySelector('.footprint-oracle-card__location')).toHaveTextContent('酒局 · 福田')
+    expect(container.querySelector('.footprint-oracle-card__location')).not.toHaveTextContent('深圳')
   })
 
   it('discloses the venue inside the place field in every layout', () => {
@@ -202,12 +205,12 @@ describe('EventSummaryCard place field', () => {
     expect(container.querySelector('.footprint-oracle-card__place--pending')).toBeNull()
     expect(container.querySelector('.footprint-oracle-card__place-primary')).toHaveTextContent('老街大排档')
     expect(container.querySelector('.footprint-oracle-card__place-secondary')).toHaveTextContent('某路 1 号')
-    expect(screen.getByText('复制地址')).toBeInTheDocument()
-    // The verb rides the venue name's line; the street gets the full plate.
-    // As a flex sibling of the body it centred itself against a two-line
-    // address and carved width out of both lines (rendered review, 2026-11-17).
+    // D6 (2026-12-02): a copy action is carried by the address plate itself,
+    // so no second verb competes with the card's one CTA.
+    expect(screen.queryByText('复制地址')).toBeNull()
+    expect(container.querySelector('[aria-label="复制地址"]')).not.toBeNull()
     const placeHead = container.querySelector('.footprint-oracle-card__place-head')
-    expect(placeHead?.querySelector('.footprint-oracle-card__place-action')).not.toBeNull()
+    expect(placeHead?.querySelector('.footprint-oracle-card__place-action')).toBeNull()
     expect(placeHead?.querySelector('.footprint-oracle-card__place-secondary')).toBeNull()
   })
 
@@ -225,7 +228,8 @@ describe('EventSummaryCard place field', () => {
     })
 
     expect(container.querySelector('.footprint-oracle-card__place-primary')).toHaveTextContent('老街大排档')
-    expect(screen.getByText('复制地址')).toBeInTheDocument()
+    expect(screen.queryByText('复制地址')).toBeNull()
+    expect(container.querySelector('[aria-label="复制地址"]')).not.toBeNull()
   })
 
   it('runs the action without bubbling the tap to the card', () => {
@@ -236,6 +240,7 @@ describe('EventSummaryCard place field', () => {
       displayStatus: 'confirmed',
       venueName: '老街大排档',
       venueActionLabel: '导航',
+      venueActionNavigates: true,
       onVenueAction,
       onClick: onCardClick,
       interactive: true,
@@ -255,6 +260,7 @@ describe('EventSummaryCard place field', () => {
       venueName: '老街大排档',
       venueAddress: '深圳市福田区某路 1 号',
       venueActionLabel: '导航',
+      venueActionNavigates: true,
       onVenueAction: vi.fn(),
     })
 
@@ -267,16 +273,15 @@ describe('EventSummaryCard place field', () => {
     expect(container.querySelector('.footprint-oracle-card__place-action')?.getAttribute('aria-hidden')).toBe('true')
   })
 
-  it('gives the pending plate a family tint instead of a neutral wash', () => {
+  it('marks the pending face by copy, not by a nested plate (G3)', () => {
     const { container } = renderCard()
 
-    // The first cut used a 0.55 white wash that vanished on the warm gradient,
-    // so "not arranged yet" still scanned as body text. The tint is the element
-    // that makes the pending face a field; if the inline colour ever fails to
-    // parse (8-digit hex), the plate silently goes back to being invisible.
+    // 2026-12-02: the tinted plate and its accent bar were removed. Pending is
+    // carried by its own label + hint, so the row must stay style-free and the
+    // card keeps exactly one container.
     const place = container.querySelector('.footprint-oracle-card__place--pending') as HTMLElement
-    expect(place.getAttribute('style')).toMatch(/background-color/)
-    expect(place.getAttribute('style')).toMatch(/border-color/)
+    expect(place.getAttribute('style')).toBeNull()
+    expect(container.querySelector('.footprint-oracle-card__place-bar')).toBeNull()
   })
 
   it('leaves the resolved face untinted and free of the reveal class', () => {

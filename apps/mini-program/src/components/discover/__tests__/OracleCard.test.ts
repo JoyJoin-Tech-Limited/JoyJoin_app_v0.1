@@ -23,8 +23,8 @@ describe('OracleCard area de-duplication', () => {
 
 describe('OracleCard phone legibility', () => {
   it('keeps the event name and location readable instead of fine print', () => {
-    expect(scssSource).toMatch(/&__title\s*\{[^}]*font-size:\s*30rpx/)
-    expect(scssSource).toMatch(/&__fact-location\s*\{[^}]*font-size:\s*28rpx/)
+    expect(scssSource).toMatch(/&__title\s*\{[^}]*font-size:\s*\$type-title/)
+    expect(scssSource).toMatch(/&__fact-location\s*\{[^}]*font-size:\s*\$type-body/)
   })
 
   it('uses the brand numeric face for the time run', () => {
@@ -33,11 +33,13 @@ describe('OracleCard phone legibility', () => {
 })
 
 describe('status rail composition', () => {
-  it('groups the participant count and the deadline inside one chip', () => {
+  it('keeps the participant count and the deadline in one line', () => {
     expect(source).toContain("className='oracle-card__status-rail'")
     expect(source).toContain("className='oracle-card__status-chip'")
-    expect(source).toContain("className='oracle-card__status-count'")
     expect(source).toContain('oracle-card__status-deadline')
+    // The momentum pill was a second urgency layer; it is gone.
+    expect(source).not.toContain('oracle-card__status-pill')
+    expect(source).not.toContain('momentumLabel')
   })
 
   it('no longer pins a floating corner badge to the vignette', () => {
@@ -46,21 +48,13 @@ describe('status rail composition', () => {
     expect(scssSource).not.toContain('&__corner-stat')
     expect(scssSource).not.toContain('$oracle-badge-clearance')
   })
-
-  it('gives both chips the same shell so the rail reads as one header', () => {
-    expect(scssSource).toMatch(/&__status-pill,\s*&__status-chip\s*\{/)
-  })
 })
 
 describe('people row composition', () => {
-  it('moves the chemistry badge beside the seat count, off the date line', () => {
-    const factRowAt = source.indexOf("className='oracle-card__fact-when-row'")
-    const peopleRowAt = source.indexOf("className='oracle-card__people-row'")
-    const badgeAt = source.indexOf("className='oracle-card__celebration-badge'")
-
-    expect(factRowAt).toBeGreaterThan(-1)
-    expect(peopleRowAt).toBeGreaterThan(factRowAt)
-    expect(badgeAt).toBeGreaterThan(peopleRowAt)
+  it('renders one chemistry number, not a bar plus a badge', () => {
+    expect(source).toContain('<CompatibilityIndicator')
+    expect(source).not.toContain('oracle-card__celebration-badge')
+    expect(source).not.toContain('showCelebration')
     expect(scssSource).toMatch(/&__people-row\s*\{/)
   })
 

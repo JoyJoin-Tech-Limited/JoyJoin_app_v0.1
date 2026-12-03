@@ -344,18 +344,12 @@ function EventSummaryCard({
       parts.push(eventType)
     }
 
-    const locationParts: string[] = []
-    if (city) locationParts.push(city)
-    // The area already appears — in the split side column, or inside the stacked
-    // title suffix — so repeating it here reads as two different locations.
-    if (district && !titleParts.district) locationParts.push(district)
-    // The venue name moved into the place field (2026-11-11). Gluing it onto the
-    // geography run here would print "where" twice, and the field is the copy
-    // that can carry the address and an action.
-    if (locationParts.length > 0) {
-      parts.push(locationParts.join(' · '))
-    } else if (location) {
-      parts.push(location)
+    // M4 (2026-12-02): one meta run, not three. The district is the useful
+    // geography inside a city-scoped app; repeating the city beside it read as
+    // a second location. Fall back to city/location only when no district.
+    const area = district && !titleParts.district ? district : city || location
+    if (area) {
+      parts.push(area)
     }
 
     return parts.length > 0 ? parts.join('  ·  ') : null
@@ -602,22 +596,12 @@ function EventSummaryCard({
                 className={[
                   'footprint-oracle-card__place',
                   isPlacePending ? 'footprint-oracle-card__place--pending' : '',
-                  // Tells the stylesheet the field carries a verb, so a card whose
-                  // field is otherwise demoted can keep the thin plate the verb
-                  // needs to read as an affordance instead of stray link text.
-                  showPlaceAction ? 'footprint-oracle-card__place--actionable' : '',
                   placeRevealed && !reduceMotion ? 'footprint-oracle-card__place--revealed' : '',
                 ].filter(Boolean).join(' ')}
-                // The family tint arrives inline: each status keeps its own hue,
-                // and the class above only owns geometry + the neutral fallback.
-                // Fill carries the state (0.12), not the hairline: at 0.08 the
-                // wash sat ~7/255 from the surface and a 1rpx 32%-alpha border
-                // was doing 100% of the signalling — on the exact primitive that
-                // dithers at some Android DPRs (designer A1).
-                style={isPlacePending ? {
-                  backgroundColor: withAlpha(familyColor, 0.12),
-                  borderColor: withAlpha(familyColor, 0.32),
-                } : undefined}
+                // G3 (2026-12-02): no plate, no accent bar. The venue is a fact
+                // row like date and table, so it sits flat on the card. Pending
+                // is carried by its own copy (场地安排中 + the hint), not by a
+                // nested tinted surface — the card already has one container.
                 // The whole field is the target, never the 24rpx verb alone:
                 // at the verb's own metrics the tap box was ~15pt, and a sub-44pt
                 // target inside a card that is itself tappable is a miss waiting
@@ -628,11 +612,6 @@ function EventSummaryCard({
                 role={showPlaceAction ? 'button' : undefined}
                 aria-label={showPlaceAction ? (venueActionAriaLabel ?? venueActionLabel) : undefined}
               >
-                <View
-                  className='footprint-oracle-card__place-bar'
-                  style={isPlacePending ? { backgroundColor: familyColor } : undefined}
-                  aria-hidden='true'
-                />
                 <View className='footprint-oracle-card__place-body'>
                   {/* The verb rides the venue name, not the block. As a flex
                       sibling of the body it centred itself against a two-line
@@ -644,14 +623,14 @@ function EventSummaryCard({
                     <Text className='footprint-oracle-card__place-primary'>
                       {isPlacePending ? pendingPlaceLabel : resolvedVenueName}
                     </Text>
-                    {showPlaceAction && (
+                    {showPlaceAction && venueActionNavigates && (
                       <View className='footprint-oracle-card__place-action' aria-hidden='true'>
                         <Text className='footprint-oracle-card__place-action-label'>{venueActionLabel}</Text>
-                        {/* Only a navigation earns the chevron. Beside 复制地址 it
-                            promised a screen the tap never reaches. */}
-                        {venueActionNavigates && (
-                          <Text className='footprint-oracle-card__place-action-chevron' aria-hidden='true'>›</Text>
-                        )}
+                        {/* Only a navigation earns the chevron. The copy mode has
+                            no visible verb at all (D6, 2026-12-02): the address
+                            plate itself is the target, so a second action label
+                            beside the one CTA read as a competing control. */}
+                        <Text className='footprint-oracle-card__place-action-chevron' aria-hidden='true'>›</Text>
                       </View>
                     )}
                   </View>

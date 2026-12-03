@@ -661,15 +661,11 @@ export function WarmupCardSlot({
               dealPhase === 'dealing' ? 'warmup-card-slot__content--deal-in' : ''
             }`}
           >
-            {/* AC-04 — card-top symbols ≤ 2: (1) this seal row (progress text
-                + user-language depth seal), (2) the ember rim on the border.
-                The bare mood icon is retired — the flip's front face now
-                carries the atmosphere reveal. */}
+            {/* AC-04 — card-top symbols ≤ 2: (1) this seal row (depth seal),
+                (2) the ember rim on the border. The bare mood icon is retired
+                — the flip's front face now carries the atmosphere reveal. */}
             <View className='warmup-card-slot__top-row'>
               <View className='warmup-card-slot__seal-row'>
-                <Text className='warmup-card-slot__progress'>
-                  {`${currentIndex + 1}/${totalTopics}`}
-                </Text>
                 {cornerText && sealColors && (
                   <Text
                     className='warmup-card-slot__corner warmup-card-slot__corner--seal'

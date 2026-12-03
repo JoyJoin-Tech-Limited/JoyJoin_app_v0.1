@@ -9,7 +9,6 @@ import {
 import ProfileSettingsPage from './index'
 
 const mocks = vi.hoisted(() => ({
-  getUserCoupons: vi.fn(),
   navigateTo: vi.fn(),
   switchTab: vi.fn(),
   showModal: vi.fn(),
@@ -21,10 +20,6 @@ const mocks = vi.hoisted(() => ({
   haptics: vi.fn(),
   logError: vi.fn(),
   logInfo: vi.fn(),
-}))
-
-vi.mock('@shared/api', () => ({
-  getUserCoupons: mocks.getUserCoupons,
 }))
 
 vi.mock('@tarojs/taro', () => ({
@@ -113,7 +108,6 @@ function renderPage() {
 describe('ProfileSettingsPage', () => {
   beforeEach(() => {
     vi.clearAllMocks()
-    mocks.getUserCoupons.mockResolvedValue({ count: 2, availableCount: 1, coupons: [] })
     mocks.navigateTo.mockResolvedValue(undefined)
     mocks.switchTab.mockResolvedValue(undefined)
     mocks.showModal.mockResolvedValue({ confirm: true, cancel: false })
@@ -128,14 +122,18 @@ describe('ProfileSettingsPage', () => {
     expect(MINI_PROGRAM_PROFILE_LINKED_SUBPACKAGE_PAGES).toContain('settings/index')
   })
 
-  it('collects every former Profile service action on the new page', async () => {
+  it('collects every remaining service action on the page', async () => {
     renderPage()
 
-    expect(screen.getByText('设置与服务')).toBeInTheDocument()
-    for (const label of ['编辑资料', '奖励福利', '邀请好友', '我的权益', '我的足迹', '服务条款', '退出登录']) {
+    // D9 (2026-12-02): the decorative intro hero was removed; the rows are the
+    // page. G11 (2026-12-02): 奖励福利 and 我的足迹 were duplicates of the
+    // Profile coupon row and the Footprint tab, so they no longer live here.
+    expect(screen.queryByText('设置与服务')).not.toBeInTheDocument()
+    expect(screen.queryByText('奖励福利')).not.toBeInTheDocument()
+    expect(screen.queryByText('我的足迹')).not.toBeInTheDocument()
+    for (const label of ['编辑资料', '邀请好友', '我的权益', '服务条款', '退出登录']) {
       expect(screen.getByText(label)).toBeInTheDocument()
     }
-    expect(await screen.findByText('2 项')).toBeInTheDocument()
   })
 
   it('reuses the existing Profile destinations', async () => {
@@ -144,27 +142,14 @@ describe('ProfileSettingsPage', () => {
     fireEvent.click(screen.getByRole('button', { name: '编辑资料' }))
     await waitFor(() => expect(mocks.navigateTo).toHaveBeenCalledWith({ url: MINI_PROGRAM_ROUTES.editProfile }))
 
-    fireEvent.click(screen.getByRole('button', { name: '奖励福利' }))
-    await waitFor(() => expect(mocks.navigateTo).toHaveBeenCalledWith({ url: MINI_PROGRAM_ROUTES.rewards }))
-
     fireEvent.click(screen.getByRole('button', { name: '邀请好友' }))
     await waitFor(() => expect(mocks.navigateTo).toHaveBeenCalledWith({ url: MINI_PROGRAM_ROUTES.invite }))
 
     fireEvent.click(screen.getByRole('button', { name: '我的权益' }))
     await waitFor(() => expect(mocks.openPayment).toHaveBeenCalledWith({ currentUserId: 'current-user' }))
 
-    fireEvent.click(screen.getByRole('button', { name: '我的足迹' }))
-    await waitFor(() => expect(mocks.switchTab).toHaveBeenCalledWith({ url: MINI_PROGRAM_ROUTES.events }))
-
     fireEvent.click(screen.getByRole('button', { name: '服务条款' }))
     await waitFor(() => expect(mocks.navigateTo).toHaveBeenCalledWith({ url: MINI_PROGRAM_ROUTES.terms }))
-  })
-
-  it('shows an explicit reward loading state', () => {
-    mocks.getUserCoupons.mockReturnValue(new Promise(() => {}))
-    renderPage()
-
-    expect(screen.getByText('正在读取')).toBeInTheDocument()
   })
 
   it('shows navigation progress and recovers in place when opening fails', async () => {

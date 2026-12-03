@@ -12,69 +12,31 @@
     box-sizing: border-box;
   }
 
-  &__intro {
-    display: flex;
-    align-items: center;
-    gap: $spacing-md;
-    padding: $spacing-xl $container-padding $spacing-lg;
-  }
-
-  &__intro-mark {
-    width: 84rpx;
-    height: 84rpx;
-    border-radius: 26rpx;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
-    background: $color-bg-tint-purple;
-    border: 1rpx solid rgba($color-primary, 0.12);
-  }
-
-  &__intro-copy,
   &__row-copy {
     min-width: 0;
     display: flex;
     flex-direction: column;
   }
 
-  &__intro-copy {
-    gap: 6rpx;
-  }
-
-  &__title {
-    font-family: $font-cn-display;
-    font-size: $font-size-xl;
-    font-weight: $font-weight-bold;
-    line-height: $line-height-tight;
-    color: $color-text-primary-warm;
-  }
-
-  &__subtitle {
-    font-family: $font-ui;
-    font-size: $font-size-sm;
-    line-height: $line-height-relaxed;
-    color: $color-text-secondary;
-  }
-
   &__section {
-    padding: 0 $container-padding;
+    padding: $spacing-lg $container-padding 0;
   }
 
   &__section-label {
     display: block;
     margin: 0 6rpx $spacing-sm;
-    font-size: $font-size-sm;
+    font-size: $type-caption;
     font-weight: $font-weight-semibold;
     color: $color-text-secondary;
   }
 
+  // S4/S5 (2026-12-03): card grammar uses the shared radius/elevation tokens.
   &__card {
     overflow: hidden;
-    border-radius: 30rpx;
+    border-radius: $radius-card;
     background: $color-surface;
     border: 1rpx solid rgba($color-primary, 0.06);
-    box-shadow: 0 12rpx 32rpx rgba(55, 44, 83, 0.07);
+    box-shadow: $shadow-card;
   }
 
   &__row {
@@ -92,7 +54,7 @@
       content: '';
       position: absolute;
       top: 0;
-      left: 76rpx;
+      left: 0;
       right: 0;
       height: 1rpx;
       background: $color-divider;
@@ -103,7 +65,7 @@
       margin-right: $spacing-sm;
       padding-left: 12rpx;
       padding-right: 12rpx;
-      border-radius: 22rpx;
+      border-radius: $radius-card-sm;
       background: $color-bg-tint-purple;
       transform: scale(0.99);
     }
@@ -114,58 +76,25 @@
     }
   }
 
-  &__icon-well {
-    width: 68rpx;
-    height: 68rpx;
-    border-radius: 22rpx;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
-    background: $color-bg-tint-purple;
-  }
-
-  &__icon {
-    display: block;
-  }
-
   &__row-copy {
     flex: 1;
     gap: 4rpx;
   }
 
   &__row-label {
-    font-size: $font-size-base;
+    font-size: $type-body;
     font-weight: $font-weight-semibold;
     line-height: $line-height-normal;
     color: $color-text-primary-warm;
   }
 
   &__row-description {
-    font-size: $font-size-xs;
+    font-size: $type-caption;
     line-height: $line-height-normal;
     color: $color-text-secondary;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
-  }
-
-  &__meta {
-    flex-shrink: 0;
-    max-width: 104rpx;
-    padding: 5rpx 12rpx;
-    border-radius: $radius-pill;
-    box-sizing: border-box;
-    font-size: 20rpx;
-    line-height: $line-height-normal;
-    color: $color-text-tertiary;
-    background: $color-bg-tint-warm;
-    white-space: nowrap;
-
-    &--active {
-      color: $color-primary-dark;
-      background: $color-primary-light;
-    }
   }
 
   &__chevron {
@@ -187,13 +116,14 @@
     width: 360rpx;
     max-width: 100%;
     margin: 0 auto;
-    border-color: rgba($color-error, 0.18) !important;
-    background: rgba($color-surface, 0.88) !important;
+    border: none !important;
+    background: transparent !important;
+    box-shadow: none !important;
   }
 
   &__logout-text {
     font-family: $font-ui;
-    font-size: $font-size-sm;
+    font-size: $type-caption;
     font-weight: $font-weight-semibold;
     color: $color-error;
   }
@@ -201,7 +131,7 @@
   &__logout-hint {
     display: block;
     margin-top: $spacing-sm;
-    font-size: $font-size-xs;
+    font-size: $type-caption;
     line-height: $line-height-relaxed;
     color: $color-text-muted;
   }

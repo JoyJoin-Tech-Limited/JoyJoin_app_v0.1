@@ -253,7 +253,8 @@ describe('NotificationsPage row navigation and read semantics', () => {
     expect(invalidateSpy).not.toHaveBeenCalledWith({ queryKey: NOTIFICATION_COUNTS_KEY })
   })
 
-  it('clears only the successful category, preserves other rows, and disables mark-all while pending', async () => {
+  it('marks every category from one action and disables the action while pending', async () => {
+    markNotificationsAsReadMock.mockResolvedValue({ success: true })
     const pendingRead = deferred<{ success: boolean }>()
     markNotificationsAsReadMock.mockImplementationOnce(() => pendingRead.promise)
     const activity = makeItem()
@@ -261,17 +262,13 @@ describe('NotificationsPage row navigation and read semantics', () => {
     const discover = makeItem({ id: 'notification-3', category: 'discover', title: '发现消息' })
     const { queryClient, invalidateSpy } = renderPage([activity, secondActivity, discover])
 
-    const button = screen.getByRole('button', { name: '活动全部已读' })
+    const button = screen.getByRole('button', { name: '全部标为已读' })
     fireEvent.click(button)
-    await waitFor(() => expect(markNotificationsAsReadMock).toHaveBeenCalledWith(expect.anything(), 'activities'))
+    await waitFor(() =>
+      expect(markNotificationsAsReadMock).toHaveBeenCalledWith(expect.anything(), 'activities'),
+    )
     expect(button).toHaveAttribute('aria-disabled', 'true')
     expect(cachedItems(queryClient).every((item) => !item.isRead)).toBe(true)
-    expect(queryClient.getQueryData(NOTIFICATION_COUNTS_KEY)).toEqual({
-      activities: 2,
-      discover: 1,
-      chat: 0,
-      total: 3,
-    })
 
     fireEvent.click(button)
     expect(markNotificationsAsReadMock).toHaveBeenCalledTimes(1)
@@ -281,28 +278,25 @@ describe('NotificationsPage row navigation and read semantics', () => {
       await Promise.resolve()
     })
     await waitFor(() => {
-      expect(
-        cachedItems(queryClient)
-          .filter((item) => item.category === 'activities')
-          .every((item) => item.isRead),
-      ).toBe(true)
+      expect(cachedItems(queryClient).every((item) => item.isRead)).toBe(true)
     })
-    expect(cachedItems(queryClient).find((item) => item.id === discover.id)?.isRead).toBe(false)
+    expect(markNotificationsAsReadMock).toHaveBeenCalledWith(expect.anything(), 'discover')
+    expect(markNotificationsAsReadMock).toHaveBeenCalledWith(expect.anything(), 'chat')
     expect(queryClient.getQueryData(NOTIFICATION_COUNTS_KEY)).toEqual({
       activities: 0,
-      discover: 1,
+      discover: 0,
       chat: 0,
-      total: 1,
+      total: 0,
     })
     expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: NOTIFICATIONS_LIST_QUERY_KEY })
     expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: NOTIFICATION_COUNTS_KEY })
   })
 
-  it('keeps list and badge state unchanged when category mark-all fails', async () => {
+  it('keeps list and badge state unchanged when the bulk action fails', async () => {
     markNotificationsAsReadMock.mockRejectedValueOnce(new Error('category read failed'))
     const { queryClient, invalidateSpy } = renderPage([makeItem()])
 
-    fireEvent.click(screen.getByRole('button', { name: '活动全部已读' }))
+    fireEvent.click(screen.getByRole('button', { name: '全部标为已读' }))
     await waitFor(() => {
       expect(Taro.showToast).toHaveBeenCalledWith(
         expect.objectContaining({ title: '暂时无法标记，请重试', icon: 'none' }),

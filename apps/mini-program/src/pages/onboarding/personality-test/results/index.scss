@@ -2103,10 +2103,10 @@ $color-skill-cool: #7c3aed;
   }
 
   &__detail-cover-trait-track {
-    // Ten steps of ten points — the scale is legible even on an empty track,
-    // and the segmented rhythm reads as a measured signal instead of a
-    // generic dashboard progress bar (2026-12-01 craft pass, restoring the
-    // dotted-track language the earlier scorecard used).
+    // Five steps of twenty points — the scale is legible even on an empty
+    // track, and the segmented rhythm reads as a measured signal instead of a
+    // generic dashboard progress bar (G12 2026-12-02: ten read as
+    // instrumentation, not meaning).
     width: 100%;
     height: 12rpx;
     display: flex;
@@ -2740,16 +2740,8 @@ $color-skill-cool: #7c3aed;
     overflow-wrap: break-word;
   }
 
-  &__collect-hint {
-    display: block;
-    text-align: center;
-    font-size: $font-size-xs;
-    color: $color-text-tertiary-on-light;
-    margin-top: $spacing-sm;
-  }
-
   // D5 (2026-10-11): referral reward caption under the share CTA — quiet
-  // caption register, same token stack as &__collect-hint. The parent
+  // caption register ($font-size-xs, tertiary-on-light). The parent
   // &__pokemon-actions flex-column gap supplies the top separation.
   &__share-reward-hint {
     display: block;

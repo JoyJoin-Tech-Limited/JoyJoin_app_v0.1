@@ -292,15 +292,6 @@ $color-warm-rose: #B83A5E;
     gap: 16rpx;
   }
 
-  &__progress {
-    font-size: $font-size-xs;
-    line-height: 1.2;
-    color: $color-text-secondary-warm;
-    font-family: $font-mono;
-    font-variant-numeric: tabular-nums;
-    white-space: nowrap;
-  }
-
   &__corner {
     font-size: $font-size-2xs;
     line-height: 1;

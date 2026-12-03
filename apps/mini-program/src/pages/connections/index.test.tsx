@@ -21,6 +21,7 @@ vi.mock('@tarojs/taro', () => ({
     showActionSheet: mocks.showActionSheet,
     setClipboardData: mocks.setClipboardData,
   },
+  useDidShow: () => {},
 }))
 
 vi.mock('@tarojs/components', () => ({
@@ -84,14 +85,16 @@ describe('ConnectionsPage editorial empty state', () => {
     setQueryState([])
   })
 
-  it('renders the no-card editorial state, preserves the flow card, and navigates to Discover', () => {
+  it('renders the no-card editorial state and navigates to Discover', () => {
     const { container } = render(<ConnectionsPage />)
 
     expect(screen.getByText('新的连接，从一场活动开始')).toBeInTheDocument()
     expect(screen.getByTestId('connections-state')).toHaveAttribute('data-variant', 'editorial')
     expect(screen.getByTestId('connections-state')).toHaveAttribute('data-emotion', 'curious')
     expect(container.querySelector('.connections-page__empty-hero')).toBeNull()
-    expect(container.querySelector('.connections-page__flow-card')).toHaveTextContent('连接建立流程')
+    // G13 (2026-12-02): the three-step explainer duplicated the empty-state
+    // subtitle and onboarding; the empty state now carries the whole message.
+    expect(container.querySelector('.connections-page__flow-card')).toBeNull()
 
     fireEvent.click(screen.getByRole('button', { name: '去探索活动' }))
     expect(mocks.switchTab).toHaveBeenCalledTimes(1)

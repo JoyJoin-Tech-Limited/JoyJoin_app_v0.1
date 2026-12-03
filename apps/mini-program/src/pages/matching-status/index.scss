@@ -67,6 +67,69 @@
   margin-bottom: $spacing-md;
 }
 
+// G10 2026-12-02: one banner owns the preference story; the full compass
+// mounts only after the tap. Previously the shell sat open below the waiting
+// card and competed with the status it was meant to refine.
+.matching-status__compass-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: $spacing-md;
+  min-height: 88rpx;
+  margin-bottom: $spacing-md;
+  padding: $spacing-md $spacing-lg;
+  background: $color-bg-clean;
+  border: 1rpx solid rgba($color-border, 0.9);
+  border-radius: $card-radius-sm;
+
+  &--pressed {
+    background: $color-bg-warm-mid;
+  }
+}
+
+.matching-status__compass-banner-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 4rpx;
+  min-width: 0;
+}
+
+.matching-status__compass-banner-title {
+  font-size: $font-size-sm;
+  font-weight: $font-weight-semibold;
+  color: $color-text-primary-warm;
+  line-height: 1.4;
+}
+
+.matching-status__compass-banner-text {
+  font-size: $font-size-xs;
+  color: $color-text-secondary-warm;
+  line-height: 1.4;
+}
+
+.matching-status__compass-banner-arrow {
+  flex-shrink: 0;
+  font-size: $font-size-lg;
+  color: $color-text-tertiary-on-light;
+  line-height: 1;
+}
+
+.matching-status__compass-open {
+  margin-bottom: $spacing-md;
+}
+
+.matching-status__compass-collapse {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 88rpx;
+}
+
+.matching-status__compass-collapse-text {
+  font-size: $font-size-xs;
+  color: $color-text-secondary-warm;
+}
+
 .matching-status__loading-shake {
   animation: blind-box-shake 0.3s ease-in-out infinite;
 }

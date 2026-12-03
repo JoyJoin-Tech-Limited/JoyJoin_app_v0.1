@@ -29,11 +29,51 @@
     transform: none;
   }
 
+  &__summary {
+    display: flex;
+    align-items: center;
+    gap: $spacing-xs;
+    min-height: 88rpx;
+    padding: 0 $spacing-xs;
+    transition: background 0.12s ease;
+
+    &--active {
+      background: rgba($color-primary, 0.06);
+      border-radius: $radius-pill;
+    }
+  }
+
+  &__summary-label {
+    font-size: $font-size-sm;
+    line-height: 1.4;
+    font-weight: $font-weight-semibold;
+    color: $color-text-primary;
+  }
+
+  &__summary-meta {
+    flex: 1;
+    font-size: $font-size-2xs;
+    line-height: 1.4;
+    color: $color-text-tertiary-on-light;
+  }
+
+  &__summary-chevron {
+    font-size: $font-size-md;
+    line-height: 1;
+    color: $color-text-tertiary;
+    transition: transform 0.18s ease;
+
+    &--open {
+      transform: rotate(90deg);
+    }
+  }
+
   &__grid {
     display: flex;
     flex-direction: row;
     gap: $spacing-xs;
     width: 100%;
+    margin-top: $spacing-xs;
   }
 
   &--with-deal &__grid {

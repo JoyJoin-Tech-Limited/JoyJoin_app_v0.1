@@ -1245,11 +1245,7 @@ export default function EventTicketPaymentPage() {
   const showCouponStamp = Boolean(bestCoupon && discountAmount > 0 && couponAppliedAt > 0)
   const couponStampAnimated = showCouponStamp && !shouldReduceMotion && !deviceTier.isDegradation
 
-  // Quiet factual seat signal (Wave 1, 2026-08-05) — mirrors the OracleCard
-  // corner badge data source; deliberately unstyled/urgency-free.
-  const seatCount = pool.registrationCount ?? pool.currentParticipants ?? 0
-
-  // Coupon stub + tail vignette/barcode render inside the ticket chrome via
+  // Coupon stub + tail vignette render inside the ticket chrome via
   // the ReservationTicket footer slot (Phase 3 「订座」, 2026-08-17).
   // NOTE (2026-10-21): plain const, NOT useMemo — a hook below the early
   // returns crashes cold renders (React #310: loading render has M hooks,
@@ -1311,21 +1307,8 @@ export default function EventTicketPaymentPage() {
           </View>
         )}
 
-        {/* Event-type full-bleed footer vignette or barcode fallback */}
-        {deviceTier.isDegradation || tailImageError || tailLoadTimedOut ? (
-          <View className='ticket-card__barcode' aria-hidden='true'>
-            <View className='ticket-card__barcode-cluster'>
-              {Array.from({ length: 28 }).map((_, i) => (
-                <View
-                  key={i}
-                  className='ticket-card__barcode-line'
-                  style={{ width: `${2 + (i % 3) * 2}rpx` }}
-                />
-              ))}
-            </View>
-            <Text className='ticket-card__barcode-serial'>NO.{String(poolId).slice(-6).padStart(6, '0').toUpperCase()}</Text>
-          </View>
-        ) : (
+        {/* Event-type full-bleed footer vignette */}
+        {!(deviceTier.isDegradation || tailImageError || tailLoadTimedOut) && (
           <View className='ticket-card__tail-wrap' aria-hidden='true'>
             <Image
               className={`ticket-card__tail-image ${tailImageLoaded ? 'ticket-card__tail-image--loaded' : ''}`}
@@ -1397,19 +1380,11 @@ export default function EventTicketPaymentPage() {
           footer={ticketFooter}
         >
 
-            {/* Quiet factual seat signal — no urgency styling (Wave 1) */}
-            {seatCount > 0 ? (
-              <Text className='ticket-card__seat-line'>已有 {seatCount} 人入座</Text>
-            ) : null}
-
-            {/* Choices */}
+            {/* Choices — one compact echo of this booking (M7, 2026-12-02).
+                No section title: the chips are the booking's own vocabulary,
+                and a heading here repeated the ticket header. */}
             {choiceChips.length > 0 && (
               <View className='ticket-card__section ticket-card__section--choices'>
-                <View className='ticket-card__section-header'>
-                  <View className='ticket-card__section-accent' />
-                  <Text className='ticket-card__section-label'>这次想怎么聚</Text>
-                </View>
-                <Text className='ticket-card__section-sub'>悦仔把你的预算、期待和细节都备好了</Text>
                 <View className='ticket-card__chips'>
                   {choiceChips.map((chip, idx) => (
                     <View
@@ -1472,14 +1447,7 @@ export default function EventTicketPaymentPage() {
 
         {/* ── Trust & Policy ── */}
         <View className='ticket-trust-row'>
-          <Image
-            className='ticket-trust-row__mascot'
-            src={getXiaoyueExpressionAsset('paymentTrust')}
-            mode='aspectFit'
-            aria-hidden='true'
-          />
           <View className='ticket-trust-row__copy'>
-            <Text className='ticket-trust-row__line'>有悦仔在，这场局会好好办</Text>
             <Text className='ticket-trust-row__text'>微信支付 · 安全加密</Text>
           </View>
         </View>

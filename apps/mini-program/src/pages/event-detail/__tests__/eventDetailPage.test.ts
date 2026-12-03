@@ -22,9 +22,10 @@ describe('event-detail data hygiene (2026-07-28)', () => {
   it('localizes pool status via getEventPoolStatusLabel (no raw `active`)', () => {
     expect(tsx).toContain('getEventPoolStatusLabel(event.status)')
     expect(tsx).not.toContain('{event.status}</Text>')
-    // The status row now carries the same icon slot as its sibling rows.
+    // Icon chips were removed 2026-12-02 (D1): label/value rows are plain text.
     const statusRow = tsx.split('getEventPoolStatusLabel(event.status)')[0] ?? ''
-    expect(statusRow).toContain('event-detail__icon-slot')
+    expect(statusRow).toContain('event-detail__info-label')
+    expect(statusRow).not.toContain('event-detail__icon-slot')
   })
 })
 
@@ -136,11 +137,12 @@ describe('event-detail done CTA survives the platform disabled styling', () => {
   })
 })
 
-// 2026-10-21 对标平台 audit CONCERN C2 source-lock (merge gate): the P0c flow strip,
-// Quiet Concierge activity guide and P0e FAQ accordion are pool-event-only trust
-// layers with a frozen insertion order — info card → flow strip → activity guide
-// → FAQ accordion → 活动介绍 → support card. A blind-box/legacy detail must render
-// none of them (fail-closed = hide), and the guide stays inside the flow card.
+// 2026-10-21 对标平台 audit CONCERN C2 source-lock (merge gate), amended
+// 2026-12-02 (M3): the flow strip, Quiet Concierge activity guide and FAQ
+// accordion are pool-event-only trust layers inside ONE 怎么玩 card, with a
+// frozen insertion order — info card → 怎么玩 (flow strip → activity guide →
+// divider → FAQ accordion) → 活动介绍 → support card. A blind-box/legacy
+// detail must render none of them (fail-closed = hide).
 describe('event-detail trust layer insertion order (2026-10-21 lock)', () => {
   it('renders the activity guide after EventFlowStrip and before FAQ/活动介绍', () => {
     const flowIdx = tsx.indexOf('<EventFlowStrip terminal={isTerminalEvent} />')
@@ -153,16 +155,16 @@ describe('event-detail trust layer insertion order (2026-10-21 lock)', () => {
     expect(descIdx).toBeGreaterThan(faqIdx)
   })
 
-  it('mounts the guide as a sibling of EventFlowStrip inside the same flow card', () => {
+  it('mounts the guide and FAQ as siblings inside one 怎么玩 card (M3)', () => {
     const flowCardIdx = tsx.indexOf("<View className='event-detail__card event-detail__flow-card'>")
-    const flowIdx = tsx.indexOf('<EventFlowStrip terminal={isTerminalEvent} />')
-    const guideIdx = tsx.indexOf('<EventActivityGuide />')
-    const flowCardCloseIdx = tsx.indexOf('</View>', guideIdx)
+    const faqIdx = tsx.indexOf('<EventFaqAccordion ')
+    const flowCardCloseIdx = tsx.indexOf('</View>', faqIdx)
     const flowCard = tsx.slice(flowCardIdx, flowCardCloseIdx)
     expect(flowCardIdx).toBeGreaterThan(-1)
     expect(flowCard).toContain('<EventFlowStrip terminal={isTerminalEvent} />')
     expect(flowCard).toContain('<EventActivityGuide />')
-    expect(flowCardCloseIdx).toBeLessThan(tsx.indexOf('<EventFaqAccordion '))
+    expect(flowCard).toContain('<EventFaqAccordion preRevealRefundEnabled={preRevealRefundEnabled} />')
+    expect(flowCard).toContain('event-detail__flow-divider')
   })
 
   it('gates all three trust layers behind isPoolEvent (blind-box detail renders none)', () => {

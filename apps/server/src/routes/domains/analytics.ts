@@ -14,6 +14,13 @@ import {
   isFlashStoryUnitId,
   type FlashStoryAnalyticsEvent,
 } from "@shared/alang/flashStorySeason";
+import {
+  SURFACE_EVENT_TYPES,
+  isSurfaceAction,
+  isSurfaceId,
+  isSurfaceState,
+  type SurfaceEventType,
+} from "@shared/analytics/surfaceAnalyticsContract";
 
 const participationAnalyticsLimiter = createRateLimiter({
   windowMs: 60_000,
@@ -787,6 +794,75 @@ export function registerAnalyticsRoutes(app: Express): void {
    *
    * Fire-and-forget. Always returns 200. Silent fail.
    */
+  /**
+   * POST /api/analytics/surface
+   *
+   * Wave 0.5 (2026-12-02): view/action denominator for the five surfaces the
+   * reduction work touches. Enum-only by contract: an unknown surface, action
+   * or state is rejected outright rather than stored, so the client and server
+   * cannot drift into free-text metadata.
+   */
+  app.post("/api/analytics/surface", discoverAnalyticsLimiter, async (req: Request, res) => {
+    try {
+      const { eventType, metadata, timestamp } = req.body as {
+        eventType?: unknown;
+        metadata?: unknown;
+        timestamp?: unknown;
+      };
+
+      if (
+        typeof eventType !== "string" ||
+        !(SURFACE_EVENT_TYPES as readonly string[]).includes(eventType)
+      ) {
+        return res.status(200).json({ success: false, error: "invalid eventType" });
+      }
+
+      const raw = metadata && typeof metadata === "object" && !Array.isArray(metadata)
+        ? (metadata as Record<string, unknown>)
+        : null;
+      const surface = raw?.surface;
+      if (!isSurfaceId(surface)) {
+        return res.status(200).json({ success: false, error: "invalid surface" });
+      }
+
+      const state = raw?.state;
+      if (state !== undefined && !isSurfaceState(surface, state)) {
+        return res.status(200).json({ success: false, error: "invalid state" });
+      }
+
+      const action = raw?.action;
+      if (eventType === "surface_action") {
+        if (!isSurfaceAction(surface, action)) {
+          return res.status(200).json({ success: false, error: "invalid action" });
+        }
+      } else if (action !== undefined) {
+        return res.status(200).json({ success: false, error: "action not allowed on view" });
+      }
+
+      // Rebuild rather than pass through — anything the client adds is dropped.
+      const normalizedMetadata: Record<string, unknown> = { surface };
+      if (typeof state === "string") normalizedMetadata.state = state;
+      if (typeof action === "string") normalizedMetadata.action = action;
+
+      await insertAnalyticsEvent(discoverAnalyticsEvents, {
+        userId: req.session?.userId ?? null,
+        sessionId: req.sessionID ?? null,
+        eventType: eventType as SurfaceEventType,
+        poolId: null,
+        metadata: normalizedMetadata,
+        timestamp: parseTimestamp(timestamp),
+      });
+
+      return res.status(200).json({ success: true });
+    } catch (error) {
+      logger.warn("surface analytics write failed (non-fatal)", {
+        request_id: req.requestId,
+        error: String(error),
+      });
+      return res.status(200).json({ success: false, error: "analytics write failed" });
+    }
+  });
+
   app.post("/api/analytics/discover", discoverAnalyticsLimiter, async (req: Request, res) => {
     try {
       const { eventType, poolId, metadata, timestamp } = req.body as {

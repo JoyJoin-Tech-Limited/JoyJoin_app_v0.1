@@ -1,5 +1,5 @@
 import { CustomWrapper, Image, ScrollView, Text, View } from '@tarojs/components'
-import { useCallback, useEffect, useRef } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useRouter, useDidShow } from '@tarojs/taro'
 import { getStatusLabel } from '@shared/features/matching-status'
 import { getErrorMessage } from '@shared/copy/errorBaselines'
@@ -11,6 +11,7 @@ import StatusCard from '../../components/ui/StatusCard'
 import JoyJoinIcon from '../../components/ui/JoyJoinIcon'
 import EventSummaryCard from '../../components/events/EventSummaryCard'
 import { getXiaoyueExpressionAsset } from '../../lib/mascot/xiaoyueExpressions'
+import { trackSurfaceAction, trackSurfaceView } from '../../lib/analytics/surfaceAnalytics'
 import {
   MatchingHero,
   MatchingStatusDetailSections,
@@ -33,6 +34,9 @@ import './index.scss'
 export default function MatchingStatusPage() {
   const router = useRouter()
   const { user: authUser } = useAuth()
+  // G10 2026-12-02: the compass is a preference tool, not a second status
+  // story. It stays behind one banner until the user asks to tune.
+  const [compassOpen, setCompassOpen] = useState(false)
   const viewerArchetype = authUser?.primaryArchetype ?? authUser?.archetype ?? 'corgi'
   const registrationId = router.params.registrationId ?? ''
   const controller = useMatchingStatusController({
@@ -103,12 +107,23 @@ export default function MatchingStatusPage() {
   } = controller
 
   const handleBrowsePools = () => { haptics('light'); _handleBrowsePools() }
-  const handleCancel = () => { haptics('light'); _handleCancel() }
-  const handleOpenMatchedJourney = useCallback(() => { haptics('medium'); _handleOpenMatchedJourney() }, [_handleOpenMatchedJourney])
-  const handleRefreshWaitingState = () => { haptics('light'); _handleRefreshWaitingState() }
+  const handleCancel = () => { haptics('light'); trackSurfaceAction('matching_status', 'cancel'); _handleCancel() }
+  const handleOpenMatchedJourney = useCallback(() => {
+    haptics('medium')
+    trackSurfaceAction('matching_status', 'open_group')
+    _handleOpenMatchedJourney()
+  }, [_handleOpenMatchedJourney])
+  const handleRefreshWaitingState = () => {
+    haptics('light')
+    trackSurfaceAction('matching_status', 'retry')
+    _handleRefreshWaitingState()
+  }
 
   const hasDidShowRef = useRef(false)
+  const surfaceSessionRef = useRef(0)
+  const surfaceViewRef = useRef(-1)
   useDidShow(() => {
+    surfaceSessionRef.current += 1
     // Skip the first show (mount) to avoid duplicating the initial query fetch.
     if (!hasDidShowRef.current) {
       hasDidShowRef.current = true
@@ -122,6 +137,24 @@ export default function MatchingStatusPage() {
   const handleDismissLiveReveal = () => { haptics('light'); _handleDismissLiveReveal() }
   const switchToEventsTab = () => { haptics('light'); _switchToEventsTab() }
   const navigateBackOrEventsTab = () => { haptics('light'); _navigateBackOrEventsTab() }
+
+  useEffect(() => {
+    const kind = screenState.kind
+    if (kind === 'loading' || kind === 'error') return
+    const session = surfaceSessionRef.current
+    if (surfaceViewRef.current === session) return
+    surfaceViewRef.current = session
+    trackSurfaceView(
+      'matching_status',
+      kind === 'cancelled'
+        ? 'cancelled'
+        : hasRevealed
+          ? 'revealed'
+          : matchStatus === 'matched'
+            ? 'matched'
+            : 'waiting',
+    )
+  }, [screenState.kind, hasRevealed, matchStatus])
 
   const { isPrimary } = useDeviceTier()
   const enableAnimations = isPrimary && !shouldReduceMotion
@@ -385,13 +418,41 @@ export default function MatchingStatusPage() {
           below the waiting card so the first viewport answers "how full is
           the table", not "how do I tune my preferences". */}
       {matchStatus === 'pending' && matchCompassEnabled ? (
-        <MatchCompassShell
-          data={matchCompass}
-          onUpdate={handleUpdateMatchCompass}
-          shouldReduceMotion={shouldReduceMotion}
-          isUpdating={isMatchCompassFetching}
-          viewerArchetype={viewerArchetype}
-        />
+        compassOpen ? (
+          <View className='matching-status__compass-open'>
+            <MatchCompassShell
+              data={matchCompass}
+              onUpdate={handleUpdateMatchCompass}
+              shouldReduceMotion={shouldReduceMotion}
+              isUpdating={isMatchCompassFetching}
+              viewerArchetype={viewerArchetype}
+            />
+            <View
+              className='matching-status__compass-collapse'
+              role='button'
+              aria-label='收起排桌偏好'
+              onClick={() => setCompassOpen(false)}
+            >
+              <Text className='matching-status__compass-collapse-text'>收起</Text>
+            </View>
+          </View>
+        ) : (
+          <View
+            className='matching-status__compass-banner'
+            role='button'
+            aria-label='调整排桌偏好'
+            hoverClass='matching-status__compass-banner--pressed'
+            onClick={() => setCompassOpen(true)}
+          >
+            <View className='matching-status__compass-banner-copy'>
+              <Text className='matching-status__compass-banner-title'>排桌偏好</Text>
+              <Text className='matching-status__compass-banner-text'>
+                想更契合，还是想多些惊喜？
+              </Text>
+            </View>
+            <Text className='matching-status__compass-banner-arrow'>›</Text>
+          </View>
+        )
       ) : null}
 
       <View className='matching-status__event-card'>

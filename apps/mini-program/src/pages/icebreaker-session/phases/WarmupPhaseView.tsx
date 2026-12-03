@@ -183,7 +183,7 @@ export function WarmupPhaseView({
     )
   }, [socialSessionId, icebreakerSessionId, participants.length, isHost, vibe, currentTier])
 
-  // ── Ready capsule (#27 / AC-06): big count + 「还差 N 人」+ names ──
+  // ── Ready capsule (#27 / AC-06): big count + 「还差 N 人」; names host-only ──
   const missingCount = Math.max(participants.length - optimisticReadyCount, 0)
   const missingNamesText = useMemo(() => {
     if (missingCount === 0) return ''
@@ -436,8 +436,9 @@ export function WarmupPhaseView({
 
       {/* P1 — in topic_card the ember rim carries per-member presence, so the
           strip slims to the ready capsule (#27 / AC-06): big mirrored count,
-          「还差 N 人」 and the unready names — social pressure at a 6-seat
-          table is the feature. Other warmup states keep the full strip. */}
+          「还差 N 人」 for everyone, and the unready names for the host only
+          (G8: a player never sees who has not prepared). Other warmup states
+          keep the full strip. */}
       {advancePrompt}
 
       {cardState === 'topic_card' ? (
@@ -452,7 +453,9 @@ export function WarmupPhaseView({
               </Text>
               {missingCount > 0 && (
                 <Text className='warmup-presence__capsule-names'>
-                  {`还差 ${missingCount} 人${missingNamesText ? `：${missingNamesText}` : ''}`}
+                  {isHost && missingNamesText
+                    ? `还差 ${missingCount} 人：${missingNamesText}`
+                    : `还差 ${missingCount} 人`}
                 </Text>
               )}
             </View>

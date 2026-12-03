@@ -46,23 +46,22 @@
     gap: $spacing-sm;
   }
 
+  // P0-2 2026-12-03: bulk read is an action, not a filter. One quiet text
+  // action, right-aligned; the old pill group read as tabs.
   &__mark-all {
     display: flex;
-    flex-wrap: wrap;
-    gap: $spacing-sm;
-    padding: $spacing-md $spacing-md 0;
+    justify-content: flex-end;
+    padding: $spacing-sm $spacing-md 0;
   }
 
   &__mark-all-button {
     min-height: 88rpx;
-    padding: 0 $spacing-md;
-    border-radius: 999rpx;
-    background: $color-surface;
-    transition: background 0.12s ease, opacity 0.12s ease;
+    padding: 0 $spacing-sm;
+    transition: opacity 0.12s ease;
     @include flex-center;
 
     &--pressed {
-      background: rgba($color-primary, 0.08);
+      opacity: 0.6;
     }
 
     &--disabled {
@@ -71,8 +70,8 @@
   }
 
   &__mark-all-text {
-    font-size: $font-size-xs;
-    color: $color-primary;
+    font-size: $type-caption;
+    color: $color-text-tertiary-on-light;
   }
 
   &__row {
@@ -95,16 +94,6 @@
     &--pressed {
       background: rgba($color-primary, 0.08);
     }
-  }
-
-  &__row-icon {
-    width: 64rpx;
-    height: 64rpx;
-    border-radius: 50%;
-    background: rgba($color-primary, 0.08);
-    @include flex-center;
-    flex-shrink: 0;
-    margin-top: 4rpx;
   }
 
   &__row-body {

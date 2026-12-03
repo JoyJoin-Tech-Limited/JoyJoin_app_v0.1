@@ -144,32 +144,20 @@
     opacity: 0.9;
   }
 
-  &__greeting-line {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    column-gap: 8rpx;
-    row-gap: 8rpx;
-    font-family: $font-cn-display;
-    line-height: 1.5;
-    word-break: keep-all;
-    min-height: 64rpx;
-    animation: discover-greeting-enter 0.4s cubic-bezier(0.22, 1, 0.36, 1) both;
-  }
-
-  &__greeting-prompt {
-    font-size: $font-size-md;
-    font-weight: $font-weight-bold;
+  // G2 2026-12-02: greeting is one Text node; the old line/prompt spans were removed.
+  &__greeting {
+    font-size: $font-size-xl;
+    font-weight: $font-weight-black;
     color: $color-text-primary;
-    animation: discover-greeting-enter 0.4s 0.06s cubic-bezier(0.22, 1, 0.36, 1) both;
+    line-height: 1.6;
+    animation: discover-greeting-enter 0.4s 0.12s cubic-bezier(0.22, 1, 0.36, 1) both;
   }
 
   &__subtitle {
     display: block;
-    font-size: $font-size-sm;
+    font-size: $type-caption;
     color: $color-text-secondary;
-    line-height: 1.6;
-    animation: discover-greeting-enter 0.4s 0.12s cubic-bezier(0.22, 1, 0.36, 1) both;
+    line-height: 1.5;
   }
 
   // Notification bell (2026-09-17): entry to the notifications list page.
@@ -203,15 +191,9 @@
   }
 
   &__bell-badge-text {
-    font-size: 20rpx;
+    font-size: $type-legal;
     line-height: 1;
     color: $color-text-white;
-  }
-
-  &__greeting {
-    font-size: $font-size-xl;
-    font-weight: $font-weight-black;
-    color: $color-text-primary;
   }
 
   // ── Explore header ────────────────────────────────────────────
@@ -243,8 +225,8 @@
     flex: 1;
     min-width: 0;
     font-family: $font-cn-display;
-    font-size: $font-size-lg;
-    font-weight: $font-weight-black;
+    font-size: $type-title;
+    font-weight: $font-weight-bold;
     color: $color-text-primary;
     line-height: 1.4;
     @include text-truncate;
@@ -375,13 +357,11 @@
 //   L6 CTA sub          — 22rpx                          (value prop)
 
 // Decorative corner vignette size.
-$oracle-corner-vignette-size: 280rpx;
-
 .oracle-card {
   @include card;
   position: relative;
   box-sizing: border-box;
-  // Calibrated to fit the tallest OracleCard (title + teaser + CTA).
+  // Calibrated to fit the tallest OracleCard (title + meta + CTA).
   // VirtualList itemHeight must match this value. Re-measure in DevTools.
   min-height: 560rpx;
   padding: 24rpx $spacing-lg;
@@ -393,12 +373,6 @@ $oracle-corner-vignette-size: 280rpx;
   animation: oracle-card-enter 0.34s ease-out forwards;
   will-change: transform, opacity;
   contain: layout style;
-
-  // Ensure all content layers sit above the decorative corner vignette.
-  > *:not(.oracle-card__type-corner) {
-    position: relative;
-    z-index: 1;
-  }
 
   &--hover {
     transform: translateY(-2rpx) scale(0.985);
@@ -437,12 +411,6 @@ $oracle-corner-vignette-size: 280rpx;
       animation: shimmer-slide 1.5s ease-in-out infinite;
     }
 
-    &--status-pill {
-      width: 200rpx;
-      height: 48rpx;
-      border-radius: 999rpx;
-    }
-
     &--status-chip {
       width: 240rpx;
       height: 48rpx;
@@ -461,39 +429,15 @@ $oracle-corner-vignette-size: 280rpx;
       margin-bottom: $spacing-sm;
     }
 
-    &--teaser {
-      width: 80%;
-      height: 44rpx;
-      margin-bottom: $spacing-sm;
-    }
-
     &--cta {
       width: 100%;
       height: 88rpx;
     }
   }
 
-  // ── Event-type corner vignette ────────────────────────────────
-  // Bleed the illustration to the card’s content edge so it sits flush
-  // with the shell instead of floating inside the padding.
-  &__type-corner {
-    position: absolute;
-    top: 0;
-    right: 0;
-    width: $oracle-corner-vignette-size;
-    height: $oracle-corner-vignette-size;
-    opacity: 0.5;
-    z-index: 0;
-    pointer-events: none;
-    border-top-right-radius: $card-radius-sm;
-  }
-
   // ── Status rail ───────────────────────────────────────────────
-  // Momentum sits on the left; the two decision facts (how many people are
-  // already in, when sign-up closes) share one chip on the right. Both chips
-  // wear the same shell so the row reads as a single card header, instead of a
-  // corner badge pinned to the vignette plus a bare countdown floating beside
-  // it. The count stays factual — no urgency colours, no scarcity framing.
+  // One factual chip carries attendance + deadline; the event narration
+  // follows below. No second momentum badge, no decorative dot.
   &__status-rail {
     display: flex;
     align-items: center;
@@ -505,46 +449,18 @@ $oracle-corner-vignette-size: 280rpx;
     animation: oracle-status-enter 0.34s ease-out both;
   }
 
-  &__status-pill,
   &__status-chip {
     display: inline-flex;
     align-items: center;
     box-sizing: border-box;
     height: 48rpx;
     padding: 0 18rpx;
+    gap: 6rpx;
+    flex-shrink: 0;
     border-radius: 999rpx;
     background: rgba($color-surface, 0.72);
     border: 1rpx solid rgba($color-text-primary, 0.06);
     white-space: nowrap;
-  }
-
-  &__status-pill {
-    gap: $spacing-xs;
-    min-width: 0;
-    flex: 0 1 auto;
-  }
-
-  &__status-chip {
-    gap: 6rpx;
-    flex-shrink: 0;
-  }
-
-  &__status-dot {
-    width: 10rpx;
-    height: 10rpx;
-    border-radius: 50%;
-    flex-shrink: 0;
-    animation: pulse-dot 2s ease-in-out infinite;
-
-    &--urgent {
-      animation: pulse-dot-urgent 1.2s ease-in-out infinite;
-    }
-  }
-
-  &__status-label {
-    font-size: $font-size-sm;
-    font-weight: $font-weight-semibold;
-    @include text-truncate;
   }
 
   &__status-count {
@@ -666,14 +582,14 @@ $oracle-corner-vignette-size: 280rpx;
 
   &__fact-type {
     font-family: $font-cn-display;
-    font-size: 30rpx; // Intentional: between-step in the OracleCard fact hierarchy (40/32/30), not on the token scale
+    font-size: $type-body; // S3 2026-12-02: 30rpx was an off-scale between-step
     font-weight: $font-weight-bold;
     color: $color-text-primary;
     word-break: keep-all;
   }
 
   &__fact-location {
-    font-size: 28rpx; // Phone-legibility pass (2026-11-10): location is a deciding fact, not fine print
+    font-size: $type-body; // Phone-legibility pass (2026-11-10): location is a deciding fact, not fine print
     font-weight: $font-weight-medium;
     color: $color-text-muted;
   }
@@ -685,35 +601,9 @@ $oracle-corner-vignette-size: 280rpx;
 
   &__title {
     display: block;
-    font-size: 30rpx; // Phone-legibility pass (2026-11-10): the event name must not be the smallest text on the card
+    font-size: $type-title; // Phone-legibility pass (2026-11-10): the event name must not be the smallest text on the card
     font-weight: $font-weight-bold;
     color: $color-text-primary;
-    line-height: 1.4;
-    @include text-truncate;
-  }
-
-  // ── Type-density teaser ───────────────────────────────────────
-  &__teaser {
-    padding: 10rpx 18rpx;
-    border-radius: 18rpx;
-    border: 1rpx solid;
-    margin-bottom: $spacing-sm;
-  }
-
-  &__teaser-text {
-    display: block;
-    font-family: $font-cn-display;
-    font-size: $font-size-base;
-    font-weight: $font-weight-bold;
-    line-height: 1.4;
-    @include text-truncate;
-  }
-
-  &__teaser-subline {
-    display: block;
-    font-size: $font-size-sm;
-    color: $color-text-muted;
-    margin-top: $spacing-xs;
     line-height: 1.4;
     @include text-truncate;
   }
@@ -733,7 +623,7 @@ $oracle-corner-vignette-size: 280rpx;
     align-items: center;
     justify-content: center;
     min-height: 96rpx;
-    border-radius: 20rpx;
+    border-radius: $radius-card-sm;
     padding: 0 $spacing-md;
     transition: background 0.12s ease;
 
@@ -750,37 +640,21 @@ $oracle-corner-vignette-size: 280rpx;
     font-family: $font-cn-display;
     font-size: $font-size-md;
     font-weight: $font-weight-black;
-    color: $color-text-primary;
-    line-height: 1.4;
-  }
-
-  &__cta-subline {
-    font-size: $font-size-xs;
-    color: $color-text-secondary;
+    // S1 2026-12-02: white on the darker action purple clears 4.5:1.
+    color: $color-surface;
     line-height: 1.4;
   }
 
   // ── Full-pool / disabled state ────────────────────────────────
+  // The CTA is a state line, not an action: keep it legible (P2 2026-12-03)
+  // instead of dimming grey-on-grey to ~2.3:1.
   &--full &__cta {
-    background: $color-divider !important;
+    background: rgba($color-primary, 0.06) !important;
     pointer-events: none;
   }
 
   &--full &__cta-text {
-    color: $color-text-muted;
-  }
-
-  &--full &__cta-subline {
-    color: $color-text-muted;
-  }
-
-  &--full &__status-dot {
-    background: $color-text-muted !important;
-    animation: none;
-  }
-
-  &--full &__status-label {
-    color: $color-text-muted !important;
+    color: $color-primary-dark;
   }
 
   // ── People row: faces + seat count, then the chemistry fact ───
@@ -793,45 +667,10 @@ $oracle-corner-vignette-size: 280rpx;
     min-width: 0;
   }
 
-  // ── High-chemistry celebration badge ──────────────────────────
-  &__celebration-badge {
-    display: inline-flex;
-    align-items: center;
-    padding: 4rpx 14rpx;
-    border: 1rpx solid transparent; // colour comes from the inline family tint
-    border-radius: 999rpx;
-    font-family: $font-cn-display;
-    font-size: $font-size-sm;
-    font-weight: $font-weight-semibold;
-    white-space: nowrap;
-    flex-shrink: 0;
-    opacity: 0;
-    transform: translateY(4rpx);
-    animation: celebration-badge-enter 0.4s cubic-bezier(0.22, 1, 0.36, 1) 0.15s forwards;
-  }
-
-  @keyframes celebration-badge-enter {
-    to {
-      opacity: 1;
-      transform: translateY(0);
-    }
-  }
-
   // ── Low-end device gating ─────────────────────────────────────
   &--low-end {
     will-change: auto;
     contain: none;
-    animation: none;
-    opacity: 1;
-    transform: none;
-  }
-
-  &--low-end &__status-dot {
-    animation: none;
-    opacity: 1;
-  }
-
-  &--low-end &__celebration-badge {
     animation: none;
     opacity: 1;
     transform: none;
@@ -864,29 +703,10 @@ $oracle-corner-vignette-size: 280rpx;
   gap: $spacing-sm;
   margin-top: 8rpx;
 
-  &__bar {
-    flex: 1;
-  }
-
-  &__track {
-    height: 6rpx;
-    border-radius: 3rpx;
-    background: rgba($color-text-muted, 0.12);
-    overflow: hidden;
-  }
-
-  &__fill {
-    width: 100%;
-    height: 100%;
-    border-radius: 3rpx;
-    transform-origin: left center;
-    @media (prefers-reduced-motion: no-preference) {
-      transition: transform 0.4s ease-out;
-    }
-  }
-
+  // G1 2026-12-03: the bar was removed; one number is the proof. Do not
+  // restore a second visual encoding beside the score.
   &__score {
-    font-size: 19rpx; // Intentional: micro numeric readout below $font-size-2xs for pill-width safety
+    font-size: $type-legal; // S3 2026-12-02: legal-only floor, was 19rpx
     font-weight: $font-weight-semibold;
     white-space: nowrap;
     flex-shrink: 0;
@@ -970,21 +790,8 @@ $oracle-corner-vignette-size: 280rpx;
     background: $color-divider;
   }
 
-  .discover-auth__greeting-line,
-  .discover-auth__greeting-prompt,
+  .discover-auth__greeting,
   .discover-auth__subtitle {
-    animation: none;
-    opacity: 1;
-    transform: none;
-  }
-
-  .oracle-card__status-dot {
-    animation: none;
-    opacity: 1;
-    transform: none;
-  }
-
-  .oracle-card__status-dot--urgent {
     animation: none;
     opacity: 1;
     transform: none;
@@ -996,11 +803,5 @@ $oracle-corner-vignette-size: 280rpx;
     animation: none !important;
     opacity: 1 !important;
     transform: none !important;
-  }
-
-  .oracle-card__celebration-badge {
-    animation: none;
-    opacity: 1;
-    transform: none;
   }
 }

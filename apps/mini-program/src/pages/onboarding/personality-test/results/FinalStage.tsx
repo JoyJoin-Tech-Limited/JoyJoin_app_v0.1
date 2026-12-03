@@ -935,9 +935,6 @@ export default function FinalStage({
               )
             })}
           </View>
-          <Text className='personality-results__collect-hint'>
-            邀请朋友来测，一起解锁全部 12 种聚会气场
-          </Text>
         </Card>
 
         {/* P5a (2026-09-14): signal-quality retest prompt — quiet secondary

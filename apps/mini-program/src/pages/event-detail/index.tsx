@@ -194,12 +194,7 @@ export default function EventDetailPage() {
 
       <View className='event-detail__card'>
         <View className='event-detail__info-row'>
-          <View className='event-detail__info-label'>
-            <View className='event-detail__icon-slot'>
-              <JoyJoinIcon emoji='📅' size={24} />
-            </View>
-            <Text>时间</Text>
-          </View>
+          <Text className='event-detail__info-label'>时间</Text>
           <View className='event-detail__info-value-group'>
             <Text className='event-detail__info-value'>{formatEventFactDateTime(event.dateTime)}</Text>
             {!isTerminalEvent ? (
@@ -208,58 +203,34 @@ export default function EventDetailPage() {
           </View>
         </View>
         <View className='event-detail__info-row'>
-          <View className='event-detail__info-label'>
-            <View className='event-detail__icon-slot'>
-              <JoyJoinIcon emoji='📍' size={24} />
-            </View>
-            <Text>地点</Text>
-          </View>
+          <Text className='event-detail__info-label'>地点</Text>
           <Text className='event-detail__info-value'>{event.location || '地点待定'}</Text>
         </View>
         {event.attendeeCount ? (
           <View className='event-detail__info-row'>
-            <View className='event-detail__info-label'>
-              <View className='event-detail__icon-slot'>
-                <JoyJoinIcon emoji='👥' size={24} />
-              </View>
-              <Text>人数</Text>
-            </View>
+            <Text className='event-detail__info-label'>人数</Text>
             <Text className='event-detail__info-value'>{event.attendeeCount} 人</Text>
           </View>
         ) : null}
         {getEventPoolStatusLabel(event.status) ? (
           <View className='event-detail__info-row'>
-            <View className='event-detail__info-label'>
-              <View className='event-detail__icon-slot'>
-                <JoyJoinIcon emoji='📊' size={24} />
-              </View>
-              <Text>状态</Text>
-            </View>
+            <Text className='event-detail__info-label'>状态</Text>
             <Text className='event-detail__info-value'>{getEventPoolStatusLabel(event.status)}</Text>
           </View>
         ) : null}
       </View>
 
-      {/* P0c trust layer (2026-10-20): 怎么参加 4 拍流程条 — answers「然后呢?」
-          right after the info card. Pool events only: 订座/排桌/集结房间 are
-          pool mechanics; a blind-box detail has no such journey, and a trust
-          surface must never show steps that don't exist for the event being
-          read (fail-closed = hide). No flag — full launch. */}
+      {/* P0c/P0e trust layer, merged 2026-12-02 (M3): 怎么玩 is one card —
+          journey, on-site guide, then FAQ. Three sections answered the same
+          question ("then what?") in three cards. Pool events only: these are
+          pool mechanics, and a trust surface must never show steps that don't
+          exist for the event being read (fail-closed = hide). The support card
+          below is the single help link; no duplicate CTA here. */}
       {isPoolEvent ? (
         <View className='event-detail__card event-detail__flow-card'>
           <EventFlowStrip terminal={isTerminalEvent} />
           <EventActivityGuide />
-        </View>
-      ) : null}
-
-      {/* P0e trust layer (2026-10-20): 常见问题手风琴 — right after the flow
-          strip, before 活动介绍, same ScrollView flow. Same isPoolEvent gate:
-          the FAQ answers cover pool mechanics (排桌/集结/退款/同行), and a
-          blind-box detail must not claim a journey its event doesn't have
-          (fail-closed = hide). Full launch, no flag — the only gate is the
-          promise-locked refund item inside the component. */}
-      {isPoolEvent ? (
-        <View className='event-detail__card event-detail__faq-card'>
+          <View className='event-detail__flow-divider' aria-hidden='true' />
           <EventFaqAccordion preRevealRefundEnabled={preRevealRefundEnabled} />
         </View>
       ) : null}
@@ -304,9 +275,6 @@ export default function EventDetailPage() {
                 aria-label='进入破冰，活动进行中'
                 onClick={handleIcebreakerTap}
               >
-                <View className='event-detail__cta-icon-chip' aria-hidden='true'>
-                  <JoyJoinIcon emoji='👥' size={24} />
-                </View>
                 <Text>进入破冰</Text>
                 <View className='event-detail__cta-live-dot' aria-hidden='true' />
               </Button>
@@ -329,7 +297,7 @@ export default function EventDetailPage() {
                 aria-disabled='true'
                 disabled
               >
-                <JoyJoinIcon emoji='✓' size={24} />
+                <JoyJoinIcon name='check' size={24} />
                 <Text>已评价</Text>
               </Button>
             ) : null}

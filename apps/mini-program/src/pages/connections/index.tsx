@@ -1,14 +1,14 @@
-import { View, Text, ScrollView, Image } from '@tarojs/components'
-import Taro from '@tarojs/taro'
+import { View, Text, ScrollView } from '@tarojs/components'
+import Taro, { useDidShow } from '@tarojs/taro'
 import { useEffect, useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import type { ConnectionsShellResponse } from '@shared/api'
 import { ARCHETYPE_BY_ID } from '@shared/personality/archetypeNames'
-import { cdnAsset } from '../../lib/utils/cdnAssets'
 import { apiRequest, fetchConnectionsShell } from '../../lib/api/api'
 import { injectConnectionsShellIntoCache } from '../../lib/prefetchEngine'
 import { queryClient } from '../../lib/api/queryClient'
 import { trackFeedbackEvent } from '../../lib/analytics/feedbackAnalytics'
+import { trackSurfaceAction, trackSurfaceView } from '../../lib/analytics/surfaceAnalytics'
 import { useMiniPageGate } from '../../hooks/navigation/useMiniPageGate'
 import { useCustomTabBarSync } from '../../hooks/navigation/useCustomTabBarSync'
 import { useTabRetapScroll } from '../../hooks/navigation/useTabRetap'
@@ -16,7 +16,6 @@ import { consumeTabEntrance } from '../../lib/utils/tabEntranceState'
 import { preloadRouteAssets, preloadPredictiveAssets } from '../../lib/utils/routePreloadAssets'
 import ArchetypeHead from '../../components/mascot/ArchetypeHead'
 import XiaoyueEmptyState from '../../components/mascot/XiaoyueEmptyState'
-import JoyJoinIcon from '../../components/ui/JoyJoinIcon'
 import Card from '../../components/ui/Card'
 import TabPageNav from '../../components/ui/TabPageNav'
 import ConnectionPendingCard, { formatConnectionRevealLabel } from './components/ConnectionPendingCard'
@@ -95,6 +94,11 @@ export default function ConnectionsPage() {
   // server-confirmed card actually renders; never send identities or counts of
   // who selected the viewer.
   const pendingRevealTrackedRef = useRef(false)
+  const surfaceSessionRef = useRef(0)
+  const surfaceTrackedRef = useRef(-1)
+  useDidShow(() => {
+    surfaceSessionRef.current += 1
+  })
   useEffect(() => {
     if (pendingRevealTrackedRef.current) return
     if (!pendingReveal || pendingReveal.count <= 0) return
@@ -104,6 +108,14 @@ export default function ConnectionsPage() {
       hasRevealAt: Boolean(pendingReveal.revealAt),
     })
   }, [pendingReveal])
+
+  useEffect(() => {
+    if (isLoading) return
+    const session = surfaceSessionRef.current
+    if (surfaceTrackedRef.current === session) return
+    surfaceTrackedRef.current = session
+    trackSurfaceView('connections', connections.length > 0 ? 'list' : 'empty')
+  }, [isLoading, connections.length])
 
   const [tabEntranceClass] = useState(() => (consumeTabEntrance() ? 'tab-page-enter' : ''))
 
@@ -163,11 +175,13 @@ export default function ConnectionsPage() {
                 }
                 if (conn.wechatId) actions.push('复制微信号')
                 if (actions.length === 0) return
+                trackSurfaceAction('connections', 'open_connection')
                 Taro.showActionSheet({
                   itemList: actions,
                   success: (res) => {
                     if (actions[res.tapIndex] === '复制微信号' && conn.wechatId) {
                       Taro.setClipboardData({ data: conn.wechatId })
+                      trackSurfaceAction('connections', 'copy_wechat')
                       trackFeedbackEvent('connection_wechat_copied', { surface: 'connections' })
                     }
                   },
@@ -205,16 +219,10 @@ export default function ConnectionsPage() {
                     <Text className='connections-page__chemistry-text'>新连接</Text>
                   </View>
                 )}
-                {conn.sharedEventTitle ? (
-                  <View className='connections-page__shared-event'>
-                    <View className='jj-icon-text'>
-                      <JoyJoinIcon emoji='📅' size={20} />
-                      <Text className='connections-page__shared-event-text'>{conn.sharedEventTitle}</Text>
-                    </View>
-                  </View>
-                ) : null}
-                {conn.eventTitle ? (
-                  <Text className='connections-page__card-event'>来自：{conn.eventTitle}</Text>
+                {conn.sharedEventTitle || conn.eventTitle ? (
+                  <Text className='connections-page__card-event'>
+                    来自：{conn.sharedEventTitle ?? conn.eventTitle}
+                  </Text>
                 ) : null}
               </View>
             </Card>
@@ -233,46 +241,12 @@ export default function ConnectionsPage() {
               variant='editorial'
               emotion='curious'
               title='新的连接，从一场活动开始'
-              subtitle={'参加活动并完成互动后，\n双向选择的连接会出现在这里。'}
+              subtitle='参加活动、完成互动后，双向选择的连接会出现在这里。'
               actionLabel='去探索活动'
               onAction={() => Taro.switchTab({ url: '/pages/discover/index' })}
               size='lg'
             />
 
-            <View className='connections-page__flow-card'>
-              <Text className='connections-page__flow-title'>连接建立流程</Text>
-              <View className='connections-page__flow-steps'>
-                <View className='connections-page__flow-step'>
-                  <View className='connections-page__flow-step-icon connections-page__flow-step-icon--active'>
-                    <Image className='connections-page__flow-step-img' src={cdnAsset('/assets/icons/flow-icons/flow-5.webp')} mode='aspectFit' />
-                  </View>
-                  <View className='connections-page__flow-step-content'>
-                    <Text className='connections-page__flow-step-title'>参加活动</Text>
-                    <Text className='connections-page__flow-step-desc'>参与感兴趣的活动</Text>
-                  </View>
-                </View>
-                <View className='connections-page__flow-connector' aria-hidden='true' />
-                <View className='connections-page__flow-step'>
-                  <View className='connections-page__flow-step-icon'>
-                    <Image className='connections-page__flow-step-img' src={cdnAsset('/assets/icons/flow-icons/flow-6.webp')} mode='aspectFit' />
-                  </View>
-                  <View className='connections-page__flow-step-content'>
-                    <Text className='connections-page__flow-step-title'>完成互动</Text>
-                    <Text className='connections-page__flow-step-desc'>扫码互动或交流</Text>
-                  </View>
-                </View>
-                <View className='connections-page__flow-connector' aria-hidden='true' />
-                <View className='connections-page__flow-step'>
-                  <View className='connections-page__flow-step-icon'>
-                    <Image className='connections-page__flow-step-img' src={cdnAsset('/assets/icons/flow-icons/flow-7.webp')} mode='aspectFit' />
-                  </View>
-                  <View className='connections-page__flow-step-content'>
-                    <Text className='connections-page__flow-step-title'>建立连接</Text>
-                    <Text className='connections-page__flow-step-desc'>成为活动伙伴</Text>
-                  </View>
-                </View>
-              </View>
-            </View>
               </View>
             )}
           </>

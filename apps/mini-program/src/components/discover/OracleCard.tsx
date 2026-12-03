@@ -1,4 +1,4 @@
-import { View, Text, Image } from '@tarojs/components'
+import { View, Text } from '@tarojs/components'
 import Taro from '@tarojs/taro'
 import React from 'react'
 import {
@@ -13,15 +13,12 @@ import ParticipantPresenceStrip from './ParticipantPresenceStrip'
 import CompatibilityIndicator from './CompatibilityIndicator'
 import { formatDateTimeParts } from '../../lib/matching/groupDisplay'
 import {
-  getTypeDensityTeaser,
-  getTypeDensitySubline,
   getCtaLabel,
   getHeroMessage,
 } from '../../lib/utils/discoverNarrativeCopy'
 import { discoverAnalytics } from '../../lib/analytics/discoverAnalytics'
 import { useDeviceTier } from '../../hooks/useDeviceTier'
 import { getSystemReducedMotion } from '../../lib/utils/accessibility'
-import { getOracleCardCornerAsset } from './oracleCardAssets'
 
 // ─── Constants ─────────────────────────────────────────────────
 
@@ -30,9 +27,12 @@ const CARD_VARIANT = 'oracle_v1'
 
 const URGENT_HOURS = 24
 const CRITICAL_HOURS = 6
-const HIGH_CHEMISTRY_CELEBRATION_THRESHOLD = 3
 /** Cap the displayed participant count to keep the pill width predictable. */
 const CORNER_STAT_CAP = 999
+
+// S1 2026-12-02: one action colour. Mirrors `$color-action` ($color-primary-dark)
+// in `_variables.scss`; primary purple #8B5CF6 leaves white CTA text at 4.2:1.
+const CTA_FILL_HEX = '#7C3AED'
 
 const FALLBACK_COLOR = BRAND_PRIMARY_HEX
 
@@ -123,10 +123,7 @@ export default React.memo(function OracleCard({
     return ARCHETYPE_FAMILY_COLORS[accentFamily] ?? FALLBACK_COLOR
   }, [userArchetype, accentFamily])
 
-  const cornerAssetSrc = getOracleCardCornerAsset(pool.eventType)
-
   // ── Memoised chemistry share ─────────────────────────────────
-
   const highChemistryCount = pool.highChemistryCount ?? 0
 
   const highChemistryShare = React.useMemo(() => {
@@ -134,8 +131,6 @@ export default React.memo(function OracleCard({
     if (total === 0) return 0
     return Math.min(100, Math.round((highChemistryCount / total) * 100))
   }, [pool.registrationCount, highChemistryCount])
-
-  const showCelebration = highChemistryCount >= HIGH_CHEMISTRY_CELEBRATION_THRESHOLD
 
   // ── Handlers ─────────────────────────────────────────────────
 
@@ -145,7 +140,6 @@ export default React.memo(function OracleCard({
       cardVersion: CARD_VARIANT,
       accentFamily,
       highChemistryShare: highChemistryCount,
-      hasEventTypeVignette: Boolean(cornerAssetSrc),
       hasCornerCount: showCornerStat,
       cornerCount: currentParticipants,
     })
@@ -153,7 +147,7 @@ export default React.memo(function OracleCard({
       if (Taro.vibrateShort) Taro.vibrateShort({ type: 'light' })
     } catch { /* haptic is decorative */ }
     onTap(pool)
-  }, [pool, accentFamily, highChemistryCount, cornerAssetSrc, showCornerStat, currentParticipants, onTap, enabled, isPoolFull])
+  }, [pool, accentFamily, highChemistryCount, showCornerStat, currentParticipants, onTap, enabled, isPoolFull])
 
   // ── Corner-stat live-update tracking ─────────────────────────
 
@@ -195,16 +189,12 @@ export default React.memo(function OracleCard({
     if (!pool.id || pool.title == null) {
       return {
         heroMessage: '',
-        teaser: '',
-        subline: '',
         cta: { primary: '去看看' },
         dateTime: { date: '', time: '' },
       }
     }
     return {
       heroMessage: getHeroMessage(pool, userArchetype),
-      teaser: getTypeDensityTeaser(pool, userArchetype),
-      subline: getTypeDensitySubline(pool),
       cta: getCtaLabel(pool),
       dateTime: formatDateTimeParts(pool.dateTime),
     }
@@ -218,18 +208,16 @@ export default React.memo(function OracleCard({
     return (
       <Card className='oracle-card oracle-card--skeleton'>
         <View className='oracle-card__status-rail'>
-          <View className='oracle-card__skeleton-line oracle-card__skeleton-line--status-pill' />
           <View className='oracle-card__skeleton-line oracle-card__skeleton-line--status-chip' />
         </View>
         <View className='oracle-card__skeleton-line oracle-card__skeleton-line--hero' />
         <View className='oracle-card__skeleton-line oracle-card__skeleton-line--meta' />
-        <View className='oracle-card__skeleton-line oracle-card__skeleton-line--teaser' />
         <View className='oracle-card__skeleton-line oracle-card__skeleton-line--cta' />
       </Card>
     )
   }
 
-  const { heroMessage, teaser, subline, cta, dateTime: { date: dateLabel, time: timeLabel } } = copyRef
+  const { heroMessage, cta, dateTime: { date: dateLabel, time: timeLabel } } = copyRef
 
   // ── L2 Topline ───────────────────────────────────────────────
 
@@ -245,19 +233,9 @@ export default React.memo(function OracleCard({
         ? `${Math.floor(hoursLeft / 24)} 天后截止`
         : null
 
-  const momentumLabel = (() => {
-    if (isPoolFull) return '已满员'
-    const rc = pool.registrationCount ?? 0
-    if (rc === 0) return '刚开桌，趁热'
-    if (rc >= 8) return '差不多坐满了'
-    if (rc >= 3) return '越来越热闹了'
-    return '刚开桌，趁热'
-  })()
+  // ── Action ───────────────────────────────────────────────────
 
-  // ── L1 Hero: chemistry celebration ───────────────────────────
-
-  const ctaLabel = isPoolFull ? '已满员' : cta.primary
-  const ctaSubline = isPoolFull ? '下次早点来哦～' : '好奇的话，点开看看'
+  const ctaLabel = isPoolFull ? '下次早点来' : cta.primary
   const animDelay = index < 6 ? String(Math.min(index, 4) * 60) + 'ms' : undefined
 
   // ── Render ───────────────────────────────────────────────────
@@ -280,8 +258,6 @@ export default React.memo(function OracleCard({
   const shouldShowTitle = titleLabel !== eventTypeLabel
   const cardAriaLabel = `${dateLabel} ${timeLabel} ${eventTypeLabel}${pool.city ? ' ' + pool.city : ''}${isPoolFull ? '，已满员' : currentParticipants > 0 ? `，已有 ${cornerStatDisplayCount}${currentParticipants >= CORNER_STAT_CAP ? ' 多位' : ' 人'}报名` : ''}，${heroMessage}`
 
-  const showCornerAsset = cornerAssetSrc && !isDegradation
-
   return (
     <Card
       className={cardClass}
@@ -296,39 +272,12 @@ export default React.memo(function OracleCard({
       }}
       onClick={handleTap}
     >
-      {showCornerAsset && (
-        <Image
-          className='oracle-card__type-corner'
-          src={cornerAssetSrc}
-          mode='aspectFill'
-          aria-hidden='true'
-          lazyLoad
-        />
-      )}
-
-      {/* L2 Status rail: warmth on the left, the two decision facts (who is
-          already in, when it closes) share one chip on the right. Keeping them
-          in a single rail — instead of a floating corner badge plus a bare
-          countdown — makes them read as one card header rather than two
-          stickers that happen to sit nearby. */}
-      <View
-        className='oracle-card__status-rail'
-        style={{ animationDelay: isDegradation ? undefined : animDelay }}
-      >
-        <View className='oracle-card__status-pill'>
-          <View
-            className={`oracle-card__status-dot${isUrgent && !isPoolFull ? ' oracle-card__status-dot--urgent' : ''}`}
-            style={{ backgroundColor: familyColor }}
-            aria-hidden='true'
-          />
-          <Text
-            className='oracle-card__status-label'
-            style={{ color: familyColor }}
-          >
-            {momentumLabel}
-          </Text>
-        </View>
-        {(showCornerStat || (!isPoolFull && countdownLabel)) && (
+      {/* One status line: who is already in, and when it closes. */}
+      {(showCornerStat || isPoolFull || (!isPoolFull && countdownLabel)) && (
+        <View
+          className='oracle-card__status-rail'
+          style={{ animationDelay: isDegradation ? undefined : animDelay }}
+        >
           <View className='oracle-card__status-chip'>
             {showCornerStat && (
               <View className='oracle-card__status-count'>
@@ -347,16 +296,18 @@ export default React.memo(function OracleCard({
             {!isPoolFull && countdownLabel && (
               <Text
                 className={`oracle-card__status-deadline${isUrgent ? ' oracle-card__status-deadline--urgent' : ''}${isCritical ? ' oracle-card__status-deadline--critical' : ''}`}
-                style={isUrgent ? { color: familyColor } : undefined}
               >
                 {countdownLabel}
               </Text>
             )}
+            {isPoolFull && (
+              <Text className='oracle-card__status-deadline'>已满员</Text>
+            )}
           </View>
-        )}
-      </View>
+        </View>
+      )}
 
-      {/* L1 Hero: emotional hook with chemistry celebration */}
+      {/* Emotional hook + one chemistry number */}
       <View className='oracle-card__hero'>
         <View className='oracle-card__hero-text'>
           <Text className='oracle-card__hero-message'>{heroMessage}</Text>
@@ -391,27 +342,7 @@ export default React.memo(function OracleCard({
         </View>
       )}
 
-      {/* L5 Social proof teaser */}
-      {(teaser || subline) && (
-        <View
-          className='oracle-card__teaser'
-          style={{
-            borderColor: familyAlphaHex(familyColor, '20'),
-            backgroundColor: familyAlphaHex(familyColor, '0D'),
-          }}
-        >
-          {teaser && (
-            <Text className='oracle-card__teaser-text' style={{ color: familyColor }}>
-              {teaser}
-            </Text>
-          )}
-          {subline && (
-            <Text className='oracle-card__teaser-subline'>{subline}</Text>
-          )}
-        </View>
-      )}
-
-      {/* L6 Action: presence strip + chemistry + CTA */}
+      {/* Action: presence strip + one CTA */}
       <View className='oracle-card__footer'>
         <View className='oracle-card__people-row'>
           <ParticipantPresenceStrip
@@ -420,32 +351,18 @@ export default React.memo(function OracleCard({
             accentColor={familyColor}
             index={index}
             maxParticipants={maxParticipants}
+            showCount={false}
           />
-          {showCelebration && (
-            <View
-              className='oracle-card__celebration-badge'
-              style={{
-                backgroundColor: familyAlphaHex(familyColor, '14'),
-                borderColor: familyAlphaHex(familyColor, '33'),
-                color: familyColor,
-              }}
-              aria-label={`${highChemistryCount} 个和你合拍的人`}
-            >
-              <Text>{highChemistryCount} 人和你合拍</Text>
-            </View>
-          )}
         </View>
 
         <View
           className={`oracle-card__cta${shouldPulseCta ? ' oracle-card__cta--pulse' : ''}`}
-          style={{ backgroundColor: familyColor }}
+          style={{ backgroundColor: CTA_FILL_HEX }}
           hoverClass={isPoolFull ? '' : 'oracle-card__cta--hover'}
-          role='button'
-          aria-label={isPoolFull ? '已满员，下次早点来哦' : `${ctaLabel}，${ctaSubline}`}
-          aria-disabled={isPoolFull}
         >
+          {/* P2 2026-12-03: no nested role=button — the Card is the interactive
+              surface and carries the accessible label for this action. */}
           <Text className='oracle-card__cta-text'>{ctaLabel}</Text>
-          <Text className='oracle-card__cta-subline'>{ctaSubline}</Text>
         </View>
       </View>
     </Card>

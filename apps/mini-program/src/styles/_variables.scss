@@ -130,12 +130,16 @@ $color-divider:        #F3F4F6;
 
 $color-success:        #2ECC71;
 $color-success-text-on-light: #207A46; // accessible success text on white/warm surfaces
-$color-warning:        #F0A030;
+$color-warning:        #B45309; // S3 2026-12-02: warning no longer shares gold #F0A030; darker amber is legible on warm/white surfaces.
 $color-error:          #EF4444;
 $color-info:           #2563EB;
 
 $color-landed-gold:    #FBBF24;
 $color-brand-gold:     #F0A030;
+// S1 2026-12-02: one action colour. CTAs use $color-action (brand purple);
+// gold is reward/prestige only and must never fill a primary button.
+$color-action:         $color-primary-dark; // white text clears 4.5:1
+$color-reward:         $color-brand-gold;
 // 2026-10-29: renamed from $color-burst-pink — the value is Warm Coral
 // #FF9B85 (brand palette), not pink. Class modifier `--pink` in
 // IcebreakerInclusionSheet retains its name for BEM-baseline compatibility.
@@ -220,6 +224,18 @@ $font-size-3xl:   56rpx;
 $font-size-4xl:   64rpx;
 $font-size-brand: 64rpx;
 
+// ─── Type roles (S3, 2026-12-02) ─────────────────────────────────
+// Five functional roles replace the legacy ten-step ladder on audited
+// surfaces. The legacy aliases above stay for un-migrated screens until
+// Wave 4; new work must use these. 20rpx is legal-only, 64rpx numeral-only.
+$type-legal:    20rpx;
+$type-caption:  24rpx;
+$type-body:     28rpx;
+$type-title:    32rpx;
+$type-heading:  40rpx;
+$type-display:  56rpx;
+$type-numeral:  64rpx;
+
 $font-weight-normal:   400;
 $font-weight-medium:   500;
 $font-weight-semibold: 600;
@@ -232,7 +248,7 @@ $spacing-xs:   8rpx;
 $spacing-sm:   16rpx;
 $spacing-md:   24rpx;
 $spacing-lg:   40rpx;
-$spacing-xl:   60rpx;
+$spacing-xl:   64rpx; // S7 2026-12-02: was 60rpx (off the 8rpx grid).
 $spacing-2xl:  80rpx;
 
 $container-padding: 40rpx;
@@ -252,6 +268,12 @@ $radius-md:        16rpx;
 $radius-pill:      56rpx;
 $radius-full:      100rpx; // Fully rounded pill / floating action.
 $radius-circle:    50%;     // Perfect circles (mascot fallback, badges, spinners).
+// S5 2026-12-02: four-radius doctrine for audited surfaces —
+// 8 (controls) / 24 (compact cards) / 32 (cards) / pill (+ circles only).
+// $card-radius-lg stays for un-migrated screens until Wave 4.
+$radius-control:   8rpx;
+$radius-card:      32rpx;
+$radius-card-sm:   24rpx;
 $input-height:     88rpx;
 
 // ─── Speech-bubble (mascot coaching bubbles) ──────────────────────
@@ -287,6 +309,12 @@ $shadow-sheet: 0 -4rpx 24rpx rgba(0, 0, 0, 0.06);
 $shadow-card-soft: 0 16rpx 48rpx rgba($color-text-primary, 0.06);
 $shadow-actionbar: 0 -8rpx 32rpx rgba($color-text-primary, 0.05);
 $shadow-primary-soft: 0 8rpx 32rpx rgba($color-primary, 0.35);
+
+// S4 2026-12-02: three elevation tiers for audited surfaces — none / resting /
+// floating. If a surface needs a fourth shadow, the surface is wrong.
+$elevation-0: none;
+$elevation-1: 0 2rpx 8rpx rgba(0, 0, 0, 0.04);
+$elevation-2: 0 16rpx 48rpx rgba(0, 0, 0, 0.06);
 
 // ─── Z-index ──────────────────────────────────────────────────────
 $z-tab-bar: 100;

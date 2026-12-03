@@ -36,6 +36,13 @@ export interface ParticipantPresenceStripProps {
    * Falls back to `pool.maxParticipants` when not provided.
    */
   maxParticipants?: number
+  /**
+   * P0 2026-12-03: when the surrounding card already states the headcount in
+   * its status rail, hide the strip's own count + full badge so one fact is
+   * printed once. Avatars stay; only the duplicate text is suppressed.
+   * Defaults to true for every other consumer.
+   */
+  showCount?: boolean
 }
 
 type StripState = 'empty' | 'partial' | 'almost_full' | 'full'
@@ -79,6 +86,7 @@ export default React.memo(function ParticipantPresenceStrip({
   accentColor,
   index,
   maxParticipants: maxParticipantsProp,
+  showCount = true,
 }: ParticipantPresenceStripProps) {
   const { isDegradation } = useDeviceTier()
 
@@ -211,7 +219,7 @@ export default React.memo(function ParticipantPresenceStrip({
         )}
       </View>
 
-      {state === 'empty' ? (
+      {showCount && (state === 'empty' ? (
         <View
           className='participant-presence-strip__count-pill participant-presence-strip__count-pill--empty'
           style={{
@@ -232,9 +240,9 @@ export default React.memo(function ParticipantPresenceStrip({
         >
           {countLabel}
         </Text>
-      )}
+      ))}
 
-      {isFull && (
+      {showCount && isFull && (
         <View className='participant-presence-strip__full-badge'>
           <Text className='participant-presence-strip__full-badge-text'>已满员</Text>
         </View>

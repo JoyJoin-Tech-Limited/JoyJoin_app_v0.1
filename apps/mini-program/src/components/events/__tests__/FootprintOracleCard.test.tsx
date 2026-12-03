@@ -100,14 +100,15 @@ describe('FootprintOracleCard historical presentation integration', () => {
     vi.clearAllMocks()
   })
 
-  it('preserves active status, waiting copy, countdown, and live indicator by default', () => {
+  it('preserves active status, waiting copy, and live indicator by default', () => {
     const event = makeCardEvent({ dateTime: inDays(2) })
     const { container } = render(<FootprintOracleCard event={event} />)
 
     expect(screen.getByText('排桌完成')).toBeInTheDocument()
     expect(screen.getByText('场地安排中')).toBeInTheDocument()
     expect(screen.queryByText('排桌完成，场地安排中')).not.toBeInTheDocument()
-    expect(screen.getByTestId('countdown-clock')).toBeInTheDocument()
+    // D5 (2026-12-02): no countdown — the date already states the timing.
+    expect(screen.queryByTestId('countdown-clock')).not.toBeInTheDocument()
     expect(container.querySelector('.footprint-oracle-card__pulse-dot--live')).toBeInTheDocument()
     expect(container.querySelector('.footprint-oracle-card')).not.toHaveClass('footprint-oracle-card--terminal')
   })
@@ -160,9 +161,9 @@ describe('FootprintOracleCard historical presentation integration', () => {
     expect(container.querySelectorAll('.footprint-oracle-card__title-cue')).toHaveLength(1)
     const topline = container.querySelector('.footprint-oracle-card__topline')
     expect(topline?.querySelector('.footprint-oracle-card__pulse-pill')).toBeInTheDocument()
-    expect(
-      topline?.querySelector('.footprint-oracle-card__countdown-chip .segmented-countdown-clock'),
-    ).toBeInTheDocument()
+    // D5 (2026-12-02): the countdown duplicated the date already in the side
+    // column, so Footprint suppresses it entirely.
+    expect(container.querySelector('.footprint-oracle-card__countdown-chip')).toBeNull()
   })
 
   it('splits the region suffix into the right-hand when column', () => {
@@ -516,7 +517,7 @@ describe('FootprintOracleCard sealed table entry', () => {
     expect(container.querySelector('.footprint-oracle-card__footer-hint')).toHaveTextContent('看看这桌的合拍度')
     // A spent reveal must not keep pulsing "something new here".
     expect(container.querySelector('.footprint-oracle-card__pulse-dot--live')).toBeNull()
-    expect(screen.getByTestId('countdown-clock')).toBeInTheDocument()
+    expect(screen.queryByTestId('countdown-clock')).not.toBeInTheDocument()
     expect(screen.getByText(FUTURE_WEEKDAY_LABEL)).toBeInTheDocument()
   })
 
@@ -586,7 +587,10 @@ describe('FootprintOracleCard venue navigation', () => {
       })} />,
     )
     // A chevron next to a clipboard would promise a map the app cannot open.
-    expect(screen.getByText('复制地址')).toBeInTheDocument()
+    // D6 (2026-12-02): the copy path has no visible verb; the address plate is
+    // the target and the screen reader still hears what the tap does.
+    expect(screen.queryByText('复制地址')).toBeNull()
+    expect(withoutCoords.container.querySelector('[aria-label*="地址"]')).not.toBeNull()
     expect(screen.queryByText('导航')).toBeNull()
     expect(withoutCoords.container.querySelector('.footprint-oracle-card__place-action-chevron')).toBeNull()
   })
@@ -606,7 +610,8 @@ describe('FootprintOracleCard venue navigation', () => {
       })} />,
     )
 
-    expect(screen.getByText('复制地址')).toBeInTheDocument()
+    expect(screen.queryByText('复制地址')).toBeNull()
+    expect(document.querySelector('[aria-label*="地址"]')).not.toBeNull()
     expect(screen.queryByText('导航')).toBeNull()
     expect(document.querySelector('.footprint-oracle-card__place-action-chevron')).toBeNull()
   })

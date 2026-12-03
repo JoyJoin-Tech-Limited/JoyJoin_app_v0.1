@@ -13,7 +13,10 @@ import { logError, logWarn } from '../../lib/utils/logger'
 import { getSystemReducedMotionCompat, getWindowInfoCompat } from '../../lib/utils/systemInfo'
 
 interface JoyJoinIconProps {
-  emoji: string
+  /** Legacy glyph API. Prefer `name` for functional icons (S2, 2026-12-02). */
+  emoji?: string
+  /** Semantic API: one functional family, no platform emoji in new work. */
+  name?: SemanticIconName
   size?: number
   tier?: IconTier
   className?: string
@@ -23,6 +26,38 @@ interface JoyJoinIconProps {
    * local bundled icons load eagerly to avoid emoji fallback in subpackages.
    */
   lazyLoad?: boolean
+}
+
+/**
+ * S2 2026-12-02: semantic names map onto the existing proprietary asset
+ * registry. New functional icons must use `name`; `emoji` remains only as the
+ * legacy migration path. Celebration emoji are allowed as decorative copy.
+ */
+export type SemanticIconName =
+  | 'calendar'
+  | 'location'
+  | 'people'
+  | 'chart'
+  | 'check'
+  | 'bell'
+  | 'clipboard'
+  | 'search'
+  | 'compass'
+  | 'shield'
+  | 'sparkles'
+
+const SEMANTIC_ICON_GLYPHS: Record<SemanticIconName, string> = {
+  calendar: '📅',
+  location: '📍',
+  people: '👥',
+  chart: '📊',
+  check: '✓',
+  bell: '🔔',
+  clipboard: '📋',
+  search: '🔍',
+  compass: '🧭',
+  shield: '🛡️',
+  sparkles: '✨',
 }
 
 /**
@@ -50,13 +85,15 @@ function getReducedMotion(): boolean {
 const REDUCED_MOTION = getReducedMotion()
 
 export default function JoyJoinIcon({
-  emoji,
+  emoji: emojiProp,
+  name,
   size,
   tier,
   className = '',
   style = {},
   lazyLoad: lazyLoadProp,
 }: JoyJoinIconProps) {
+  const emoji = name ? SEMANTIC_ICON_GLYPHS[name] : emojiProp ?? ''
   const mapping: IconMapping | undefined = getIconMapping(emoji, tier)
   // Local bundled icons are small and should render immediately, especially in
   // subpackage pages where WeChat's lazy-load can fail and fall back to emoji.

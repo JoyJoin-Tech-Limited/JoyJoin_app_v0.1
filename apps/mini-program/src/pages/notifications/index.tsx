@@ -1,7 +1,7 @@
 import { View, Text, ScrollView } from '@tarojs/components'
-import { useReachBottom } from '@tarojs/taro'
+import { useDidShow, useReachBottom } from '@tarojs/taro'
 import { useInfiniteQuery, useQueryClient, type InfiniteData } from '@tanstack/react-query'
-import { memo, useCallback, useRef, useState } from 'react'
+import { memo, useCallback, useEffect, useRef, useState } from 'react'
 import {
   getNotifications,
   markNotificationRead,
@@ -17,9 +17,9 @@ import {
 } from '../../lib/navigation/notificationNavigation'
 import { showAppToast } from '../../lib/utils/toast'
 import XiaoyueEmptyState from '../../components/mascot/XiaoyueEmptyState'
-import JoyJoinIcon from '../../components/ui/JoyJoinIcon'
 import LoadingScreen from '../../components/loading/LoadingScreen'
 import { NOTIFICATION_COUNTS_KEY, useMarkNotificationsAsRead } from '../../hooks/useNotificationCounts'
+import { trackSurfaceAction, trackSurfaceView } from '../../lib/analytics/surfaceAnalytics'
 import './index.scss'
 
 const PAGE_SIZE = 30
@@ -31,10 +31,10 @@ export const NOTIFICATIONS_LIST_QUERY_KEY = ['mini-program', 'notifications', 'l
 
 const CATEGORY_ORDER: NotificationCategory[] = ['activities', 'discover', 'chat']
 
-const CATEGORY_META: Record<string, { emoji: string; label: string }> = {
-  activities: { emoji: '🎉', label: '活动' },
-  discover: { emoji: '✨', label: '发现' },
-  chat: { emoji: '💬', label: '消息' },
+const CATEGORY_META: Record<string, { label: string }> = {
+  activities: { label: '活动' },
+  discover: { label: '发现' },
+  chat: { label: '消息' },
 }
 
 function formatRelativeTime(iso: string): string {
@@ -78,7 +78,6 @@ interface NotificationRowProps {
 }
 
 const NotificationRow = memo(function NotificationRow({ item, opening, onOpen }: NotificationRowProps) {
-  const meta = CATEGORY_META[item.category] ?? { emoji: '🔔', label: '通知' }
   const isMapped = canNavigateNotification(item)
   return (
     <View
@@ -89,9 +88,6 @@ const NotificationRow = memo(function NotificationRow({ item, opening, onOpen }:
       aria-label={isMapped ? `${item.title}，查看详情` : undefined}
       aria-disabled={isMapped ? opening : undefined}
     >
-      <View className='notifications-page__row-icon' aria-hidden='true'>
-        <JoyJoinIcon emoji={meta.emoji} tier='category' size={20} />
-      </View>
       <View className='notifications-page__row-body'>
         <View className='notifications-page__row-head'>
           <Text className='notifications-page__row-title'>{item.title}</Text>
@@ -114,10 +110,12 @@ const NotificationRow = memo(function NotificationRow({ item, opening, onOpen }:
 export default function NotificationsPage() {
   const queryClient = useQueryClient()
   const { mutateAsync: markCategoryRead } = useMarkNotificationsAsRead()
-  const [pendingCategory, setPendingCategory] = useState<NotificationCategory | null>(null)
+  const [markingAll, setMarkingAll] = useState(false)
   const categoryPendingRef = useRef(false)
   const [openingId, setOpeningId] = useState<string | null>(null)
   const openingRef = useRef(false)
+  const surfaceSessionRef = useRef(0)
+  const surfaceTrackedRef = useRef(-1)
 
   const handleOpenNotification = useCallback(async (item: NotificationListItem) => {
     if (openingRef.current || !canNavigateNotification(item)) return
@@ -133,6 +131,7 @@ export default function NotificationsPage() {
         showAppToast({ title: '跳转失败，请重试', icon: 'none' })
       }
       if (!accepted) return
+      trackSurfaceAction('notifications', 'open_item')
 
       try {
         const result = await markNotificationRead(apiRequest, item.id)
@@ -152,30 +151,37 @@ export default function NotificationsPage() {
     }
   }, [queryClient])
 
-  const handleMarkCategory = useCallback(async (category: NotificationCategory) => {
+  const handleMarkAll = useCallback(async () => {
     if (categoryPendingRef.current) return
     categoryPendingRef.current = true
-    setPendingCategory(category)
+    setMarkingAll(true)
     haptics('light')
 
     try {
-      const result = await markCategoryRead(category)
-      if (!result.success) throw new Error('Category read was not confirmed')
+      // P0-2 2026-12-03: one honest bulk action. The old per-category pills
+      // looked like filters but performed an irreversible write.
+      for (const category of CATEGORY_ORDER) {
+        const result = await markCategoryRead(category)
+        if (!result.success) throw new Error('Category read was not confirmed')
+      }
+      trackSurfaceAction('notifications', 'mark_all_read')
       queryClient.setQueryData<NotificationListData>(NOTIFICATIONS_LIST_QUERY_KEY, (current) =>
-        updateNotificationReadState(current, (item) => item.category === category),
+        updateNotificationReadState(current, () => true),
       )
-      queryClient.setQueryData<NotificationCountsResponse>(NOTIFICATION_COUNTS_KEY, (current) => {
-        if (!current) return current
-        const next = { ...current, [category]: 0 }
-        return { ...next, total: next.activities + next.discover + next.chat }
+      queryClient.setQueryData<NotificationCountsResponse>(NOTIFICATION_COUNTS_KEY, {
+        activities: 0,
+        discover: 0,
+        chat: 0,
+        total: 0,
       })
       void queryClient.invalidateQueries({ queryKey: NOTIFICATIONS_LIST_QUERY_KEY })
       void queryClient.invalidateQueries({ queryKey: NOTIFICATION_COUNTS_KEY })
+      showAppToast({ title: '已全部标为已读', icon: 'none' })
     } catch {
       showAppToast({ title: '暂时无法标记，请重试', icon: 'none' })
     } finally {
       categoryPendingRef.current = false
-      setPendingCategory(null)
+      setMarkingAll(false)
     }
   }, [markCategoryRead, queryClient])
 
@@ -187,6 +193,10 @@ export default function NotificationsPage() {
     getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined,
   })
 
+  useDidShow(() => {
+    surfaceSessionRef.current += 1
+  })
+
   useReachBottom(() => {
     if (query.hasNextPage && !query.isFetchingNextPage) {
       void query.fetchNextPage()
@@ -194,9 +204,14 @@ export default function NotificationsPage() {
   })
 
   const items: NotificationListItem[] = query.data?.pages.flatMap((p) => p.items) ?? []
-  const categoryActions = CATEGORY_ORDER.filter((category) =>
-    items.some((item) => item.category === category),
-  )
+
+  useEffect(() => {
+    if (!query.isSuccess) return
+    const session = surfaceSessionRef.current
+    if (surfaceTrackedRef.current === session) return
+    surfaceTrackedRef.current = session
+    trackSurfaceView('notifications', items.length > 0 ? 'list' : 'empty')
+  }, [query.isSuccess, items.length])
   const loading = query.isLoading
   const error = query.isError
 
@@ -232,30 +247,23 @@ export default function NotificationsPage() {
         </View>
       ) : (
         <ScrollView className='notifications-page__scroll' scrollY enhanced showScrollbar={false}>
-          {categoryActions.length > 0 ? (
-            <View className='notifications-page__mark-all' aria-label='按类型全部标为已读'>
-              {categoryActions.map((category) => {
-                const disabled = pendingCategory !== null
-                const pending = pendingCategory === category
-                return (
-                  <View
-                    key={category}
-                    className={`notifications-page__mark-all-button${disabled ? ' notifications-page__mark-all-button--disabled' : ''}`}
-                    hoverClass={disabled ? undefined : 'notifications-page__mark-all-button--pressed'}
-                    onClick={() => {
-                      if (!disabled) void handleMarkCategory(category)
-                    }}
-                    role='button'
-                    aria-label={`${CATEGORY_META[category].label}全部已读`}
-                    aria-disabled={disabled}
-                    aria-busy={pending}
-                  >
-                    <Text className='notifications-page__mark-all-text'>
-                      {pending ? '标记中…' : `${CATEGORY_META[category].label}全部已读`}
-                    </Text>
-                  </View>
-                )
-              })}
+          {items.length > 0 ? (
+            <View className='notifications-page__mark-all'>
+              <View
+                className={`notifications-page__mark-all-button${markingAll ? ' notifications-page__mark-all-button--disabled' : ''}`}
+                hoverClass={markingAll ? undefined : 'notifications-page__mark-all-button--pressed'}
+                onClick={() => {
+                  if (!markingAll) void handleMarkAll()
+                }}
+                role='button'
+                aria-label='全部标为已读'
+                aria-disabled={markingAll}
+                aria-busy={markingAll}
+              >
+                <Text className='notifications-page__mark-all-text'>
+                  {markingAll ? '标记中…' : '全部标为已读'}
+                </Text>
+              </View>
             </View>
           ) : null}
           <View className='notifications-page__list'>

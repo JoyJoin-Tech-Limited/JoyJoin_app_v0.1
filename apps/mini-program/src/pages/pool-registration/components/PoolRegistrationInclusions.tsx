@@ -90,10 +90,10 @@ export function InclusionTileIcon({ tile, compact = false }: { tile: PoolInclusi
 /**
  * PoolRegistrationInclusions — 费用包含 value strip for Step 0 (2026-08-31).
  *
- * A single fixed-height, non-scrollable row of 4 icon+label tiles mounted as a
- * sibling directly under the hero (the price pill sits in the hero meta band).
- * Copy lives in the shared copy layer; the page hides the section on short
- * viewports via POOL_INCLUSIONS_COLLAPSE_BELOW_PX.
+ * A collapsed summary row (费用包含 · 场地 · 饮品 · 组织) mounted as a sibling
+ * under the hero; tapping it expands the same 4 icon+label tiles inline (M8,
+ * 2026-12-02). Copy lives in the shared copy layer; the page hides the section
+ * on short viewports via POOL_INCLUSIONS_COLLAPSE_BELOW_PX.
  *
  * NOTE: no `import './PoolRegistrationInclusions.scss'` here — the SCSS is
  * @use'd by the page SCSS so its rules compile into the pool-registration
@@ -107,6 +107,11 @@ export default function PoolRegistrationInclusions({
 }: PoolRegistrationInclusionsProps) {
   const deviceTier = useDeviceTier()
   const staticRender = reduceMotion || deviceTier.isDegradation
+  // M8 (2026-12-02): Step 0 keeps two beats — hero and the letter. The
+  // four-tile strip used to sit open between them, so 費用包含 competed with
+  // the emotional copy before the user had decided anything. It now opens
+  // from one summary row; the tiles themselves are unchanged.
+  const [expanded, setExpanded] = useState(false)
 
   const rootClasses = [
     'pool-reg-inclusions',
@@ -118,31 +123,63 @@ export default function PoolRegistrationInclusions({
 
   return (
     <View className={rootClasses} aria-label='费用包含'>
-      <View className='pool-reg-inclusions__grid'>
-        {POOL_INCLUSION_TILES.map((tile) => (
-          <View className='pool-reg-inclusions__tile' key={tile.id}>
-            <View className='pool-reg-inclusions__icon-badge'>
-              <InclusionTileIcon tile={tile} compact={compact} />
-            </View>
-            <Text className='pool-reg-inclusions__title'>{tile.title}</Text>
-            <Text className='pool-reg-inclusions__subtitle'>{tile.subtitle}</Text>
-          </View>
-        ))}
-        {dealPromise ? (
-          <View className='pool-reg-inclusions__tile pool-reg-inclusions__tile--deal' data-testid='pool-deal-promise-tile'>
-            <View className='pool-reg-inclusions__icon-badge pool-reg-inclusions__icon-badge--deal'>
-              <JoyJoinIcon emoji='🎫' tier='ui' size={compact ? 28 : 36} className='pool-reg-inclusions__icon-glyph' />
-            </View>
-            <Text className='pool-reg-inclusions__title'>{VENUE_DEAL_PROMISE_TITLE}</Text>
-            <Text className='pool-reg-inclusions__subtitle'>{VENUE_DEAL_LOCKED_HINT}</Text>
-          </View>
-        ) : null}
+      <View
+        className='pool-reg-inclusions__summary'
+        onClick={() => setExpanded((prev) => !prev)}
+        hoverClass='pool-reg-inclusions__summary--active'
+        role='button'
+        aria-label={expanded ? '收起费用包含' : '查看费用包含'}
+        aria-expanded={expanded}
+      >
+        <Text className='pool-reg-inclusions__summary-label'>费用包含</Text>
+        <Text className='pool-reg-inclusions__summary-meta'>场地 · 饮品 · 组织</Text>
+        <Text
+          className={[
+            'pool-reg-inclusions__summary-chevron',
+            expanded ? 'pool-reg-inclusions__summary-chevron--open' : '',
+          ].join(' ')}
+          aria-hidden='true'
+        >
+          ›
+        </Text>
       </View>
-      {dealPromise ? (
-        <View className='pool-reg-inclusions__deal-notes'>
-          <Text className='pool-reg-inclusions__deal-teaser'>{VENUE_DEAL_PROMISE_TEASER}</Text>
-          <Text className='pool-reg-inclusions__fee-boundary'>{VENUE_DEAL_FEE_BOUNDARY_LINE}</Text>
-        </View>
+      {expanded ? (
+        <>
+          <View className='pool-reg-inclusions__grid'>
+            {POOL_INCLUSION_TILES.map((tile) => (
+              <View className='pool-reg-inclusions__tile' key={tile.id}>
+                <View className='pool-reg-inclusions__icon-badge'>
+                  <InclusionTileIcon tile={tile} compact={compact} />
+                </View>
+                <Text className='pool-reg-inclusions__title'>{tile.title}</Text>
+                <Text className='pool-reg-inclusions__subtitle'>{tile.subtitle}</Text>
+              </View>
+            ))}
+            {dealPromise ? (
+              <View
+                className='pool-reg-inclusions__tile pool-reg-inclusions__tile--deal'
+                data-testid='pool-deal-promise-tile'
+              >
+                <View className='pool-reg-inclusions__icon-badge pool-reg-inclusions__icon-badge--deal'>
+                  <JoyJoinIcon
+                    emoji='🎫'
+                    tier='ui'
+                    size={compact ? 28 : 36}
+                    className='pool-reg-inclusions__icon-glyph'
+                  />
+                </View>
+                <Text className='pool-reg-inclusions__title'>{VENUE_DEAL_PROMISE_TITLE}</Text>
+                <Text className='pool-reg-inclusions__subtitle'>{VENUE_DEAL_LOCKED_HINT}</Text>
+              </View>
+            ) : null}
+          </View>
+          {dealPromise ? (
+            <View className='pool-reg-inclusions__deal-notes'>
+              <Text className='pool-reg-inclusions__deal-teaser'>{VENUE_DEAL_PROMISE_TEASER}</Text>
+              <Text className='pool-reg-inclusions__fee-boundary'>{VENUE_DEAL_FEE_BOUNDARY_LINE}</Text>
+            </View>
+          ) : null}
+        </>
       ) : null}
     </View>
   )

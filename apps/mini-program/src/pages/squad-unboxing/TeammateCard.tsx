@@ -77,8 +77,6 @@ export interface TeammateCardProps {
   /** Front art finished loading (avatar or archetype image) — feeds the
    *  page-level flip hold-to-onLoad gate (2026-07-24 P1). */
   onArtLoad?: (userId: string) => void
-  /** Full roster size (pre-fan-cap) — drives the back-face 「No.02/06」 serial. */
-  totalCount: number
   onTap: () => void
   onLongPress: () => void
 }
@@ -165,7 +163,6 @@ export default function TeammateCard({
   pocketGlowActive = false,
   slowFlipActive = false,
   onArtLoad,
-  totalCount,
   onTap,
   onLongPress,
 }: TeammateCardProps) {
@@ -526,11 +523,9 @@ export default function TeammateCard({
               <Text className='squad-unboxing__deck-card-meta-chip-text'>+{overflowBadge}</Text>
             </View>
           ) : null}
-          {/* 收藏编号 (PRD B8): the collection frame signal — bottom-left is
-              the corner this card covers over its neighbour, always visible. */}
-          <Text className='squad-unboxing__deck-card-back-serial' aria-hidden='true'>
-            {`No.${String(index + 1).padStart(2, '0')}/${String(totalCount).padStart(2, '0')}`}
-          </Text>
+          {/* G4 (2026-12-02): the positional serial was removed. The back may
+              carry the chemistry tint, but no number that implies scarcity or
+              a collection rank the product does not actually have. */}
         </View>
 
         {/* Card front — the rich collectible template. */}

@@ -308,16 +308,18 @@ it('keeps the hook pill from shrinking into the age row on real-device font metr
     // bug class cannot recur for these.
     expect(source).toContain('squad-unboxing__deck-card-back-tier')
     expect(source).toContain('squad-unboxing__deck-card-back-hue')
-    expect(source).toContain('squad-unboxing__deck-card-back-serial')
+    // G4 (2026-12-02): the back keeps its chemistry tint but no positional
+    // serial — the product does not sell a numbered collection.
+    expect(source).not.toContain('squad-unboxing__deck-card-back-serial')
     expect(source).toContain('BACK_FOIL_RARITY_CLASS[backRarity]')
-    expect(source).toContain("No.${String(index + 1).padStart(2, '0')}")
+    expect(source).not.toContain("No.${String(index + 1).padStart(2, '0')}")
     expect(source).toContain('CHEMISTRY_TIER_EMOJI[temperatureTier]')
     // The hue whisper consumes the derived accent (never a hardcoded colour).
     expect(source).toContain('accent.hueWhisper')
     // Stylesheet side — the missing-CSS regression is the bug class.
     expect(styles).toContain('&__deck-card-back-tier {')
     expect(styles).toContain('&__deck-card-back-hue {')
-    expect(styles).toContain('&__deck-card-back-serial {')
+    expect(styles).not.toContain('&__deck-card-back-serial {')
     expect(styles).toContain('&--back-rare {')
     expect(styles).toContain('&--back-epic {')
   })

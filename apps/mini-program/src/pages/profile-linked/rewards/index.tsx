@@ -1,6 +1,6 @@
 import { Image, ScrollView, Text, View } from '@tarojs/components'
-import Taro from '@tarojs/taro'
-import { useCallback, useMemo, useState } from 'react'
+import Taro, { useDidShow } from '@tarojs/taro'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   getUserCoupons,
@@ -20,6 +20,7 @@ import { haptics } from '../../../lib/utils/haptics'
 import LoadingScreen from '../../../components/loading/LoadingScreen'
 import Button from '../../../components/ui/Button'
 import { usePageTTI } from '../../../hooks/usePageTTI'
+import { trackSurfaceAction, trackSurfaceView } from '../../../lib/analytics/surfaceAnalytics'
 import './index.scss'
 
 const HISTORY_LIMIT = 5
@@ -219,8 +220,13 @@ export default function RewardsPage() {
     ready: !authLoading && !couponsQuery.isLoading,
   })
 
-  const handleRefresh = useCallback(() => {
-    void queryClient.invalidateQueries({ queryKey: ['mini-program', 'coupons'] })
+  const surfaceSessionRef = useRef(0)
+  const surfaceTrackedRef = useRef(-1)
+  useDidShow(() => {
+    surfaceSessionRef.current += 1
+  })
+
+  const handleRefresh = useCallback(() => {    void queryClient.invalidateQueries({ queryKey: ['mini-program', 'coupons'] })
     void queryClient.invalidateQueries({ queryKey: ['mini-program', 'gamification'] })
     void queryClient.invalidateQueries({ queryKey: ['mini-program', 'gamification-history'] })
   }, [queryClient])
@@ -234,6 +240,7 @@ export default function RewardsPage() {
 
   const handleDiscover = useCallback(() => {
     haptics('medium')
+    trackSurfaceAction('rewards', 'browse_events')
     void Taro.switchTab({ url: MINI_PROGRAM_ROUTES.discover })
   }, [])
 
@@ -270,6 +277,14 @@ export default function RewardsPage() {
     [couponViews],
   )
 
+  useEffect(() => {
+    if (!couponsQuery.isSuccess) return
+    const session = surfaceSessionRef.current
+    if (surfaceTrackedRef.current === session) return
+    surfaceTrackedRef.current = session
+    trackSurfaceView('rewards', couponViews.length > 0 ? 'wallet' : 'empty')
+  }, [couponsQuery.isSuccess, couponViews.length])
+
   const historyCoupons = useMemo(
     () =>
       couponViews
@@ -297,8 +312,6 @@ export default function RewardsPage() {
   const growthHint = nextDiscountLevel
     ? `再积累 ${growthGap} 成长值，活动价可减 ${nextDiscount}%`
     : '已享最高折扣'
-  const joyCoins = gamification?.joyCoins ?? 0
-
   if (authLoading || couponsQuery.isLoading) {
     return <LoadingScreen message='正在整理你的奖励…' />
   }
@@ -412,37 +425,21 @@ export default function RewardsPage() {
                 完成活动反馈可积累成长值
               </Text>
             ) : null}
-            {joyCoins > 0 ? (
-              <Text className='rewards-page__coins'>悦币 {joyCoins} · 暂不可兑换，余额长期保留</Text>
-            ) : null}
           </View>
         ) : null}
 
-        {growthRows.length > 0 ? (
-          <View className='rewards-page__growth'>
-            <View className='rewards-page__section-head'>
-              <Text className='rewards-page__section-title'>最近成长</Text>
-            </View>
-            {growthRows.map((row) => (
-              <View key={row.id} className='rewards-page__growth-row'>
-                <Text className='rewards-page__growth-date'>{row.date}</Text>
-                <Text className='rewards-page__growth-label'>{row.label}</Text>
-                <Text className='rewards-page__growth-delta'>{row.delta}</Text>
-              </View>
-            ))}
-          </View>
-        ) : null}
-
-        {historyCoupons.length > 0 ? (
+        {growthRows.length > 0 || historyCoupons.length > 0 ? (
           <View className='rewards-page__history'>
             <View
               className='rewards-page__history-head'
               hoverClass='rewards-page__history-head--pressed'
               onClick={handleToggleHistory}
             >
-              <Text className='rewards-page__history-title'>已使用与已过期</Text>
+              <Text className='rewards-page__history-title'>明细</Text>
               <View className='rewards-page__history-summary'>
-                <Text className='rewards-page__history-count'>{historyCoupons.length} 张</Text>
+                <Text className='rewards-page__history-count'>
+                  {`${growthRows.length + historyCoupons.length} 条`}
+                </Text>
                 <Text
                   className={`rewards-page__history-chevron${historyOpen ? ' rewards-page__history-chevron--open' : ''}`}
                 >
@@ -450,17 +447,36 @@ export default function RewardsPage() {
                 </Text>
               </View>
             </View>
-            {historyOpen
-              ? historyCoupons.map((coupon) => (
-                  <View key={coupon.id} className='rewards-page__history-row'>
-                    <Text className='rewards-page__history-name'>{coupon.name}</Text>
-                    <Text className='rewards-page__history-meta'>{coupon.historyMeta}</Text>
-                    <Text className='rewards-page__history-value'>
-                      {`${coupon.value.prefix ?? ''}${coupon.value.main}${coupon.value.suffix ?? ''}`}
-                    </Text>
+            {historyOpen ? (
+              <View className='rewards-page__history-body'>
+                {growthRows.length > 0 ? (
+                  <View className='rewards-page__growth'>
+                    <Text className='rewards-page__section-title'>最近成长</Text>
+                    {growthRows.map((row) => (
+                      <View key={row.id} className='rewards-page__growth-row'>
+                        <Text className='rewards-page__growth-date'>{row.date}</Text>
+                        <Text className='rewards-page__growth-label'>{row.label}</Text>
+                        <Text className='rewards-page__growth-delta'>{row.delta}</Text>
+                      </View>
+                    ))}
                   </View>
-                ))
-              : null}
+                ) : null}
+                {historyCoupons.length > 0 ? (
+                  <View className='rewards-page__coupon-history'>
+                    <Text className='rewards-page__section-title'>优惠券记录</Text>
+                    {historyCoupons.map((coupon) => (
+                      <View key={coupon.id} className='rewards-page__history-row'>
+                        <Text className='rewards-page__history-name'>{coupon.name}</Text>
+                        <Text className='rewards-page__history-meta'>{coupon.historyMeta}</Text>
+                        <Text className='rewards-page__history-value'>
+                          {`${coupon.value.prefix ?? ''}${coupon.value.main}${coupon.value.suffix ?? ''}`}
+                        </Text>
+                      </View>
+                    ))}
+                  </View>
+                ) : null}
+              </View>
+            ) : null}
           </View>
         ) : null}
         <View className='rewards-page__spacer' />

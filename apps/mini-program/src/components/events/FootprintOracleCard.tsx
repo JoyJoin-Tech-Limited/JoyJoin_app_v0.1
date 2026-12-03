@@ -449,7 +449,9 @@ export default React.memo(function FootprintOracleCard({
       themeSubtitle={themeSubtitle}
       themeHighlights={themeHighlights}
       footerHint={ctaHint}
-      suppressCountdown={isSealedTable}
+      // D5 (2026-12-02): the countdown duplicated the date in the same card;
+      // Footprint now carries one time fact only.
+      suppressCountdown
       suppressLivePulse={tableEntryState === 'revealed'}
       className={[
         isSealedTable ? 'footprint-oracle-card--sealed' : '',
