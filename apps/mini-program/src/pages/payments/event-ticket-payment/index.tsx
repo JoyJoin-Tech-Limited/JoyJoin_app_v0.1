@@ -140,6 +140,10 @@ export default function EventTicketPaymentPage() {
     discoverAnalytics.track('pay_cancel_retention_shown', undefined, { poolId })
   }, [cancelCount, cancelSheetDismissed, poolId])
   const [selectedPlan, setSelectedPlan] = useState<SelectedPlan>('single')
+  // Wave 2 P1 (2026-12-03): the plan list rests at two cards; the rest sit
+  // behind 更多方案. Lives here so plan_selector_impression reports the list
+  // that was actually visible.
+  const [plansExpanded, setPlansExpanded] = useState(false)
   const [showCouponDetail, setShowCouponDetail] = useState(false)
   const [isPageReady, setIsPageReady] = useState(false)
   const [pageError, setPageError] = useState<string>('')
@@ -434,13 +438,13 @@ export default function EventTicketPaymentPage() {
     hasTrackedPlanSelectorImpressionRef.current = true
     discoverAnalytics.track('plan_selector_impression', undefined, {
       poolId,
-      plansShown: buildPlansShown(vipMonthlyOffer !== null),
+      plansShown: buildPlansShown(vipMonthlyOffer !== null, plansExpanded),
       defaultPlan: selectedPlan,
       singlePrice,
       pack3Price,
       pack6Price,
     })
-  }, [isPageReady, poolId, planSelectorMetadataReady, selectedPlan, singlePrice, pack3Price, pack6Price, vipMonthlyOffer])
+  }, [isPageReady, poolId, planSelectorMetadataReady, selectedPlan, singlePrice, pack3Price, pack6Price, vipMonthlyOffer, plansExpanded])
 
   // 转化 P0d guardrail (AC-06): refund-guarantee line exposure for the
   // `checkout_cancel_rate` 灰度护栏 — fired once per page visit (ref-dedup,
@@ -1442,6 +1446,8 @@ export default function EventTicketPaymentPage() {
             poolId={poolId}
             showWelcomeCouponHint={showWelcomeCouponHint}
             vipMonthlyPlan={vipMonthlyPlanView}
+            plansExpanded={plansExpanded}
+            onTogglePlans={() => setPlansExpanded((open) => !open)}
           />
         )}
 

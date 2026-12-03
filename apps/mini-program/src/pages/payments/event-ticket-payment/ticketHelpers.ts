@@ -264,11 +264,16 @@ export function getTerminalRegistrationCopy(block: TerminalRegistrationBlock): {
  * The actual rendered plan list, in render order — feeds the
  * `plan_selector_impression` analytics metadata so it stays truthful when the
  * monthly upsell card is on the page (D2 stale-metadata fix).
+ *
+ * Wave 2 P1 (2026-12-03): the cashier renders two cards at rest and keeps the
+ * rest behind 更多方案, so `expanded` must be part of the answer — the
+ * impression metadata may not claim a card the user cannot see.
  */
-export function buildPlansShown(vipMonthlyRendered: boolean): SelectedPlan[] {
-  return vipMonthlyRendered
+export function buildPlansShown(vipMonthlyRendered: boolean, expanded = false): SelectedPlan[] {
+  const all: SelectedPlan[] = vipMonthlyRendered
     ? ['vip_monthly', 'single', 'pack_3', 'pack_6']
     : ['single', 'pack_3', 'pack_6']
+  return expanded ? all : all.slice(0, 2)
 }
 
 export function formatPrice(cents: number): string {

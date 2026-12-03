@@ -325,12 +325,16 @@ describe('getVipMonthlyAnchorLabel (D2 derived anchor)', () => {
 })
 
 describe('buildPlansShown (D2 dynamic plan_selector_impression metadata)', () => {
-  it('matches the legacy three-plan render list when the upsell is absent', () => {
-    expect(buildPlansShown(false)).toEqual(['single', 'pack_3', 'pack_6'])
+  it('reports only the two visible cards while the list is collapsed', () => {
+    // Wave 2 P1: the cashier renders two plan cards at rest; metadata may not
+    // claim a card the user cannot see.
+    expect(buildPlansShown(false)).toEqual(['single', 'pack_3'])
+    expect(buildPlansShown(true)).toEqual(['vip_monthly', 'single'])
   })
 
-  it('prepends vip_monthly when the monthly card is rendered', () => {
-    expect(buildPlansShown(true)).toEqual(['vip_monthly', 'single', 'pack_3', 'pack_6'])
+  it('reports the full list only once 更多方案 has expanded it', () => {
+    expect(buildPlansShown(false, true)).toEqual(['single', 'pack_3', 'pack_6'])
+    expect(buildPlansShown(true, true)).toEqual(['vip_monthly', 'single', 'pack_3', 'pack_6'])
   })
 })
 
@@ -364,6 +368,12 @@ describe('event-ticket-payment page wiring contract (D2/D3)', () => {
   it('plansShown metadata is dynamic — no hardcoded three-plan literal', () => {
     expect(pageSource).toContain('plansShown: buildPlansShown(')
     expect(pageSource).not.toContain("plansShown: ['single', 'pack_3', 'pack_6']")
+  })
+
+  it('reports the collapsed plan list and hands the toggle to the selector (Wave 2 P1)', () => {
+    expect(pageSource).toContain('plansShown: buildPlansShown(vipMonthlyOffer !== null, plansExpanded)')
+    expect(pageSource).toContain('plansExpanded={plansExpanded}')
+    expect(pageSource).toContain('onTogglePlans={() => setPlansExpanded((open) => !open)}')
   })
 
   it('reads both checkout flags via the fail-closed resolver', () => {

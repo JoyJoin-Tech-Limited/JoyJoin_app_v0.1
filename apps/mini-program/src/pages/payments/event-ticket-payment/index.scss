@@ -770,6 +770,25 @@ $ticket-text-code: $color-text-tertiary-on-light; // small print on the cream st
   }
 }
 
+// Wave 2 P1 (2026-12-03): 更多方案 text toggle. Quiet System-UI affordance —
+// not a second solid CTA; the sticky 确认订座 remains the only filled button.
+.ticket-plan-more {
+  display: flex;
+  justify-content: center;
+  margin-top: 16rpx;
+
+  &__text {
+    font-family: $font-ui;
+    font-size: $font-size-sm;
+    color: $color-primary;
+    line-height: 1.5;
+  }
+
+  &--pressed {
+    opacity: 0.7;
+  }
+}
+
 .ticket-plan-card {
   display: flex;
   align-items: flex-start;
