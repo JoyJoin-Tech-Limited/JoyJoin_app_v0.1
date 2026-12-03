@@ -2,7 +2,6 @@ import { memo, useEffect, useMemo, useState } from 'react'
 import { View, Text, ScrollView } from '@tarojs/components'
 import Taro from '@tarojs/taro'
 import type { EventPoolSummary } from '@shared/api'
-import { DEFAULT_MASCOT_DISPLAY_NAME } from '@shared/mascotConfig'
 
 import { CEREMONY_HEROES } from '../../../lib/ceremonyHeroes'
 import { haptics } from '../../../lib/utils/haptics'
@@ -13,7 +12,6 @@ import { useResetOnShow } from '../../../hooks/useResetOnShow'
 import Button from '../../../components/ui/Button'
 import ChemistryMiniGrid from '../../../components/discover/ChemistryMiniGrid'
 import RegistrationSuccessCeremony from '../../../components/reservation/RegistrationSuccessCeremony'
-import XiaoyuePaymentReceipt from '../../payments/event-ticket-payment/components/XiaoyuePaymentReceipt'
 import type { PoolEventType } from '../flowConfig'
 
 interface PoolRegistrationSuccessCeremonyProps {
@@ -143,22 +141,30 @@ function PoolRegistrationSuccessCeremony({
               已和 {duo.partnerName} 组成双人，悦仔会安排同桌。
             </Text>
           ) : null}
-          <XiaoyuePaymentReceipt
-            mode='entitlement'
-            guidance='我们会按照你刚刚填写的预算、活动期待和偏好完成排桌，有结果会第一时间通知你。'
-          />
-          <Text className='registration-ceremony__hint'>
-            {`想在${DEFAULT_MASCOT_DISPLAY_NAME}帮你排桌完成、活动当天和回顾生成时收到微信提醒？点一下授权（可在微信授权弹窗中勾选「总是保持以上选择」）。`}
-          </Text>
-          <Button
-            variant='secondary'
-            className='registration-ceremony__notify-btn'
-            onClick={handleEnableNotifications}
-            loading={isEnablingNotifications}
-            disabled={notificationsEnabled}
-          >
-            {notificationsEnabled ? '已开启提醒' : '开启活动消息提醒'}
-          </Button>
+          {/* Wave 2 P1 (2026-12-03): the receipt title repeated 「已加入这场…」
+              above, so receipt + notification prompt merge into one 「接下来」
+              block. Price/plan facts stay honest: entitlement success has no
+              money rows to show. */}
+          <View className='registration-ceremony__next'>
+            <Text className='registration-ceremony__next-title'>接下来</Text>
+            <Text className='registration-ceremony__next-copy'>
+              我们会按你的预算和期待排桌，有结果第一时间通知你。
+            </Text>
+            <View className='registration-ceremony__next-notify'>
+              <Text className='registration-ceremony__next-hint'>
+                排桌完成、活动当天和回顾时提醒你
+              </Text>
+              <Button
+                variant='secondary'
+                className='registration-ceremony__notify-btn'
+                onClick={handleEnableNotifications}
+                loading={isEnablingNotifications}
+                disabled={notificationsEnabled}
+              >
+                {notificationsEnabled ? '已开启提醒' : '开启活动消息提醒'}
+              </Button>
+            </View>
+          </View>
           {showPills ? (
             <View className='registration-ceremony__pills'>
               {highlights.map((item) => (

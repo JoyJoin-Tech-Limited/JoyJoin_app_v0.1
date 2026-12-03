@@ -147,14 +147,50 @@
     max-width: 600rpx;
   }
 
-  // Notify hint (pool-registration) — quiet label above the subscribe button.
-  &__hint {
+  // Wave 2 P1 (2026-12-03): confirmation + reminder live in one 「接下来」
+  // block. Quiet section label, one promise line, then the subscribe button —
+  // the receipt title was deleted because 「已加入这场…」 already stated it.
+  &__next {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: $spacing-xs;
+    width: 100%;
+    max-width: 600rpx;
+  }
+
+  &__next-title {
+    display: block;
+    font-family: $font-ui;
+    font-size: $font-size-sm;
+    font-weight: $font-weight-semibold;
+    color: $color-text-primary;
+    letter-spacing: 2rpx;
+  }
+
+  &__next-copy {
+    display: block;
+    font-family: $font-ui;
+    font-size: $font-size-base;
+    color: $color-text-secondary;
+    line-height: $line-height-relaxed;
+  }
+
+  &__next-notify {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: $spacing-sm;
+    width: 100%;
+    margin-top: $spacing-xs;
+  }
+
+  &__next-hint {
     display: block;
     font-family: $font-ui;
     font-size: $font-size-xs;
     color: $color-text-tertiary;
     line-height: $line-height-relaxed;
-    max-width: 600rpx;
   }
 
   &__notify-btn {
