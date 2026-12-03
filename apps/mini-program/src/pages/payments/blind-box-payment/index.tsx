@@ -79,8 +79,8 @@ type CouponValidationResponse = {
 const PENDING_ORDER_RESUME_MESSAGE = '支付结果待确认，请继续查询订单'
 
 // ─── Feature Flag ───
-const PAYMENT_RITUAL_V2_ENABLED = false // Controlled by auth response in production
-
+// Server-owned, DB-backed kill switch. Fail closed when the auth payload is
+// missing the flag (older API, network fallback, or cached user).
 // ─── Ritual Community Context (real DB-backed data) ───
 
 interface RitualCommunityResponse {
@@ -269,7 +269,7 @@ function requestMiniProgramPayment(paymentIntent: PaymentIntentResponse): Promis
 }
 
 function getFriendlyPaymentError(errMsg?: string): string | null {
-  if (!errMsg) return '支付未成功，再试一次即可'
+  if (!errMsg) return '支付未成功，再试一次'
 
   const normalized = errMsg.toLowerCase()
   if (normalized.includes('cancel')) {
@@ -277,18 +277,18 @@ function getFriendlyPaymentError(errMsg?: string): string | null {
   }
 
   if (normalized.includes('parameter error')) {
-    return '支付参数有误，再试一次即可'
+    return '支付参数有误，再试一次'
   }
 
   if (normalized.includes('network')) {
-    return '网络不太稳，检查后再试'
+    return '网络不稳，检查后再试'
   }
 
   if (normalized.includes('limit') || normalized.includes('balance')) {
     return '支付未成功，检查余额或联系客服'
   }
 
-  return '支付未成功，再试一次即可'
+  return '支付未成功，再试一次'
 }
 
 // ═══════════════════════════════════════════
@@ -299,7 +299,7 @@ export default function BlindBoxPaymentPage() {
   const { user, isLoading: authLoading } = useAuthGuard()
 
   // ─── Feature Flag & Ritual State ───
-  const isRitualEnabled = PAYMENT_RITUAL_V2_ENABLED && (user?.features as any)?.paymentRitualV2 !== false
+  const isRitualEnabled = user?.features?.paymentRitualV2Enabled === true
   const userArchetype = user?.archetype ?? null
   const userCity = (user as any)?.city ?? '上海'
   const theme = useArchetypeTheme(userArchetype)

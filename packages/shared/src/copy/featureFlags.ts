@@ -80,6 +80,7 @@ export const FEATURE_FLAG_SECTION_BY_KEY: Record<string, string> = {
   autoRefundEnabled: 'registration-payment',
   poolCompletionSweepEnabled: 'registration-payment',
   flowLifecycleEnabled: 'registration-payment',
+  paymentRitualV2Enabled: 'registration-payment',
 
   // 匹配与排桌
   matchingLiveReveal: 'matching',
@@ -223,6 +224,7 @@ export const FEATURE_FLAG_LABELS: Record<string, string> = {
   autoRefundEnabled: '场次未成行自动退款',
   poolCompletionSweepEnabled: '局自动完结清扫',
   flowLifecycleEnabled: '报名后盲盒生命周期动效',
+  paymentRitualV2Enabled: '支付仪式 V2',
 
   // ── 场地分配 ──────────────────────────────────────
   venueAssignmentEnabled: '场地自动分配',
@@ -386,6 +388,8 @@ export const FEATURE_FLAG_DESCRIPTIONS: Record<string, string> = {
     '默认开启。开启后，系统每小时自动将已开始三小时的局标记为完结（含对应报名记录），不再需要人工操作；关闭时需回归手动完结。',
   flowLifecycleEnabled:
     '默认开启。开启后，用户首次报名成功会播放一次盲盒生命周期全屏动效；关闭时报名成功仅显示常规提示，不影响任何数据。',
+  paymentRitualV2Enabled:
+    '默认关闭。开启后，支付页展示支付仪式 V2 的氛围、进度与庆祝层；关闭时保持原支付页。开启前必须先把 0111_payment_ritual_events.sql 应用到目标环境并验证事件写入；建表前开启会因非致命写入失败而静默丢事件。',
 
   // ── 场地分配 ──────────────────────────────────────
   venueAssignmentEnabled:
