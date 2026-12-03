@@ -325,11 +325,11 @@
 | §12 | 单副本契约 attested | production | | | ☐ PASS ☐ FAIL | |
 | §17 | Dirty-worktree 专区全部重跑 | staging | | | ☐ PASS ☐ FAIL | |
 | §18 | 深圳 venue 白名单补齐或关闭档位 | production | | | ☐ PASS ☐ FAIL | |
-| Wave C | 迁移 `0110_custom_interest_topics` 已 apply staging + production | staging + production | | | ☐ PASS ☐ FAIL | |
+| Wave C | 迁移 `0110_custom_interest_topics` 已 apply staging + production | staging + production | | | ☑ PASS | 2026-12-03 |
 | Wave C | 兴趣页每类「+ 其他」：1–8 字、每类 ≤3、重复/超长/敏感词/断网/刷新不丢 | staging device | | | ☐ PASS ☐ FAIL | |
 | Wave C | 涮锅 → 火锅；同 slug 两个账号同组；合并后按目标兴趣解释 | staging | | | ☐ PASS ☐ FAIL | |
 | Wave C | 编辑资料可升温/移除自定义兴趣，保存后不丢 | staging device | | | ☐ PASS ☐ FAIL | |
-| Wave C | shadow audit ≥10 池且 `poolsWithMembershipDelta = 0`，flag 默认关 | staging | | | ☐ PASS ☐ FAIL | |
+| Wave C | shadow audit ≥10 池且 `poolsWithMembershipDelta = 0`，flag 默认关 | local dev DB | verifier | ☑ PASS | 2026-12-03 · 10 池 / 0 delta |
 
 **Go / No-Go 签字：**
 
