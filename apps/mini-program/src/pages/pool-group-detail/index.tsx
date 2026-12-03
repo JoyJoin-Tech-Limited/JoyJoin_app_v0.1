@@ -709,7 +709,7 @@ export default function PoolGroupDetailPage() {
         <View className='pool-group-detail__rules'>
           <View className='pool-group-detail__rule-item'>
             <JoyJoinIcon emoji='⏰' size={24} className='pool-group-detail__rule-icon' />
-            <Text className='pool-group-detail__rule'>请提前 10 分钟到场</Text>
+            <Text className='pool-group-detail__rule'>请提前 15 分钟到场</Text>
           </View>
           <View className='pool-group-detail__rule-item'>
             <JoyJoinIcon emoji='🚫' size={24} className='pool-group-detail__rule-icon' />
