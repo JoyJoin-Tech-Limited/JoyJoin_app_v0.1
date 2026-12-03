@@ -47,7 +47,7 @@ npx vitest run src/__tests__/customInterestValidation.test.ts \
 ## 4. 未完成
 
 - 真实设备/DevTools 截图与 UIUX 签字待补。
-- staging/production 迁移未 apply（本地已 apply；无远端 DB 凭据）。
+- staging/production 迁移已 apply（2026-12-03，`custom_interest_topics` 存在，`/api/readyz` 200）。
 - 合同 AC-13 只列 merge/blacklist；实现额外提供 approve 与 `CUSTOM_INTEREST_TOPIC_APPROVED`，用于满足 AC-15。
 
 ## 5. Shadow evidence（2026-12-03）

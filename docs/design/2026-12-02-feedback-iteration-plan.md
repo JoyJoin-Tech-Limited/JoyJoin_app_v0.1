@@ -2,8 +2,8 @@
 
 > 范围：测试反馈中尚未动工的 5 组 —— 文案四站（原 4/5/3/2）、原 6、信息减法（原 11/16/18）、主链路（原 17）、兴趣页（原 10/图 3）。
 > 不在本计划：Station 0（vivo 组局揭晓页卡死，P0，另行修复）、Station 7（形象栈已删）、Station 10a（fail-closed 导航已在工作区）。
-> 状态：**执行中（2026-12-02 深夜）**。Wave A 文案四站、Wave B 信息减法、Wave D 主链路、Wave C 兴趣「其他」代码已落地；统一文案闸门已接入 `npm run guardrails`；UIUX signoff 的 3 个 blocking P1 与 P3-B / E4-A / E4-B 已修。Wave C 合同已由 verifier ACK，18 条 AC 生效；迁移 `0110_custom_interest_topics.sql` 已在本地 apply，staging/production 仍需手动 apply。
-> 剩余：真实设备/DevTools 截图、staging/production 迁移 apply、PR。Wave C 10 池影子证据已 PASS；Q1/Q2/Q3 已拍板并落地。工作区实际状态与账本差异在 §5.0 修正。
+> 状态：**执行中（2026-12-02 深夜）**。Wave A 文案四站、Wave B 信息减法、Wave D 主链路、Wave C 兴趣「其他」代码已落地；统一文案闸门已接入 `npm run guardrails`；UIUX signoff 的 3 个 blocking P1 与 P3-B / E4-A / E4-B 已修。Wave C 合同已由 verifier ACK，18 条 AC 生效；迁移 `0110_custom_interest_topics.sql` 已 apply 本地、staging、production。
+> 剩余：真实设备/DevTools 截图、PR。Wave C 10 池影子证据已 PASS；Q1/Q2/Q3 已拍板并落地；迁移已 apply 三套环境。工作区实际状态与账本差异在 §5.0 修正。
 
 ## 0. 现状账本
 
@@ -311,7 +311,7 @@
 - [ ] 原 1/2/3/4/5/6/7/8/10/11/16/17/18 全部关闭，或有明确延期结论与负责人。
 - [ ] charter §14 Batch 2/3 表完整；统一文案闸门进 guardrails。
 - [ ] 所有改动屏有 `uiux-design-reviewer` PASS 或 P2 延期记录。
-- [ ] Wave C 合同 ACK、迁移已 apply staging（本地已完成；staging/production 待手动）、flag 默认关、影子报告附上（10 池 PASS，0 分组变化）。
+- [ ] Wave C 合同 ACK、迁移已 apply staging/production、flag 默认关、影子报告附上（10 池 PASS，0 分组变化）。
 - [ ] Station 0 有复现/修复结论。
 - [ ] guardrails / typecheck / tests / build / performance audit 全绿。
 - [ ] 文档同步完成；每个 Phase 有可回滚 commit。
