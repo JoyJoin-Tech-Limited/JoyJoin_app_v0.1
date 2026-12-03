@@ -50,3 +50,21 @@ npx vitest run src/__tests__/customInterestValidation.test.ts \
 - 真实设备/DevTools 截图与 UIUX 签字待补。
 - staging/production 迁移未 apply。
 - 合同 AC-13 只列 merge/blacklist；实现额外提供 approve 与 `CUSTOM_INTEREST_TOPIC_APPROVED`，用于满足 AC-15。
+
+## 5. Shadow evidence（2026-12-03）
+
+10 个 `is_test_pool` 池（`[Wave C Shadow] 01`–`10`，每池 5 bots + 1 tester，6 人）跑完整 `matchEventPool`；两个 bot 共享自定义兴趣「飞盘」。审计结果：
+
+- `eligiblePools: 10`
+- `poolsWithMembershipDelta: 0`
+- `status: PASS`
+- 每池 `customSelectionCount: 1`（同 slug 去重后的主题数）
+
+命令：`npm run audit:custom-interest-shadow -- --min-pools=10 --verbose`。
+正控制由 `customInterestShadow.test.ts` 的 deliberate-divergence fixture 锁定（必须 `>0`），因此零 delta 不是空缓存造成的假通过；实现使用全新 `pairScoreCache` + alternate interests cache。
+
+## 6. Q1/Q2/Q3 拍板（2026-12-03）
+
+- **Q1**：移除「我的」页 `查看完整入场卡` CTA；`profile-review` 不再作为查看器入口。理由：它是 onboarding 确认页，没有只读分支，保留入口会把完成状态和查看状态混在一起。
+- **Q2**：统一为「提前 15 分钟」；`event-detail` 与 `pool-group-detail` 一致。
+- **Q3**：移除 matching-status 揭晓前的桌友轮播；`squad-unboxing` 是唯一发牌/揭晓面，matching-status 只保留「去揭晓小队」。

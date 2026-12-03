@@ -3,7 +3,7 @@
 > 范围：测试反馈中尚未动工的 5 组 —— 文案四站（原 4/5/3/2）、原 6、信息减法（原 11/16/18）、主链路（原 17）、兴趣页（原 10/图 3）。
 > 不在本计划：Station 0（vivo 组局揭晓页卡死，P0，另行修复）、Station 7（形象栈已删）、Station 10a（fail-closed 导航已在工作区）。
 > 状态：**执行中（2026-12-02 深夜）**。Wave A 文案四站、Wave B 信息减法、Wave D 主链路、Wave C 兴趣「其他」代码已落地；统一文案闸门已接入 `npm run guardrails`；UIUX signoff 的 3 个 blocking P1 与 P3-B / E4-A / E4-B 已修。Wave C 合同已由 verifier ACK，18 条 AC 生效；迁移 `0110_custom_interest_topics.sql` 已在本地 apply，staging/production 仍需手动 apply。
-> 剩余：Wave C 影子 10 池证据（当前 INSUFFICIENT_DATA）、真实设备/DevTools 截图、Q1/Q2/Q3 产品拍板、提交与 PR。工作区实际状态与账本差异在 §5.0 修正。
+> 剩余：真实设备/DevTools 截图、staging/production 迁移 apply、PR。Wave C 10 池影子证据已 PASS；Q1/Q2/Q3 已拍板并落地。工作区实际状态与账本差异在 §5.0 修正。
 
 ## 0. 现状账本
 
@@ -16,7 +16,7 @@
 | 题干/选项 | 5 | 完成（2026-12-02） | Q51_PureX 中间档改为 `行，一起逛，但别太久`（X 仍 +1）；Q150 复核后保持（分差 2/2/2、四个不同反应、无近义撞车）；全库近义扫描与 `simulate:gate` 仍待补签 |
 | 全息卡 label | 6 | 完成（2026-12-02） | 卡身移除 `全息卡面`，海报保留印刷标记；技能标签去胶囊（无底色/圆角/内边距）；`holoCardCtaContract.test.ts` 锁卡身无印章、海报保留 |
 | 信息减法 | 8 | 完成（2026-12-02） | 兴趣页、结果页、排桌中、活动详情、基础资料、资料确认、活动反馈已按「一屏一任务 / 最多三层」逐屏删减；`essentialDataLayerContract` / `profileReviewLayerContract` / `eventFeedbackFlow` 锁定关键删除 |
-| 文案逐句压缩 | — | Batch 1+2 完成（2026-12-02） | Batch 1：兴趣页 4 条、排桌中 6 条、结果页/发现页 2 条，12 条 304→199 字（约 -34.5%）；Batch 2：活动详情/基础资料/资料确认/活动反馈 + `onboardingVoice` / `eventFaq` / `errorBaselines` / `emptyStates`，16 行 before/after 已入 charter §14；Batch 3（source-lock + copy-length 基线）待做 |
+| 文案逐句压缩 | — | Batch 1+2+3 完成（2026-12-03） | Batch 1：兴趣页 4 条、排桌中 6 条、结果页/发现页 2 条，12 条 304→199 字（约 -34.5%）；Batch 2：活动详情/基础资料/资料确认/活动反馈 + `onboardingVoice` / `eventFaq` / `errorBaselines` / `emptyStates`，16 行 before/after 已入 charter §14；Batch 3：`check-copy-length.mjs` TS AST 扫描 1327 条，28 字硬上限 + 49 条基线，0 新增，已接入 guardrails；`batchOneCopyContract` + `resultsCopySync` 契约测试 |
 | 主链路 | 9 | 完成（2026-12-02） | `docs/design/2026-12-02-main-flow-ledger.md` 555 行（17 屏 / 约 32–38 taps / 5 次强制确认）；D2 入场卡收口、D3 单一揭晓面接线修复、D4 成功页去重已提交 `0e8ad467a`；Q1/Q3 仍待产品拍板 |
 | 兴趣页 | 11 | 完成（Wave C，2026-12-02） | 每类「+ 其他」+ 行内输入 + custom chip；服务端权威归一化/审核表/审核台/语义画像；匹配走 `custom:` 命名空间且 flag 默认关；影子 10 池证据待积累 |
 
@@ -221,6 +221,8 @@
 | C1-3 | A5 收尾：重写 Q51_PureX 与 Q150 为「两种不同代价」；全库近义撞车扫描 + 逐题签字表 | taro-engineer + product-manager | 四档两两可用一句话区分；`npm run simulate:gate` 绿；分布无异常漂移 |
 | C1-4 | Batch 2：活动详情、基础资料、资料确认、活动反馈逐句压缩；把工作区已改的 `onboardingVoice.ts`、`eventFaqCopy.ts`、`errorBaselines.ts` 等补进 charter §14，违规的改回 | copy-humanization + taro-engineer | charter §14 表完整；文案闸门绿；无未登记文案 diff |
 | C1-5 | Batch 3：source-lock + 文案长度扫描基线；补 `resultsCopySync` 等契约测试 | taro-engineer | 基线进 guardrails；后续新增文案会被拦截 |
+
+**C1-5 完成记录（2026-12-03）：** `scripts/check/check-copy-length.mjs` 已接入 `npm run guardrails`；TS AST 扫描 1327 条，28 字硬上限，49 条基线，0 新增；`batchOneCopyContract.test.ts` 锁 Batch 1，`resultsCopySync.test.ts` 锁结果页同步；charter §15 记录基线分布与边界。
 | C1-6 | UIUX checkpoint：四屏 before/after 截图交 `uiux-design-reviewer`，确认行数变化没有破坏层级/留白 | uiux-design-reviewer | PASS；P0/P1 已修 |
 
 **文案规则（本 Phase 硬约束）**：每条过「拍照测试」（场合 + 动作 + 结果）；禁 `不是…而是`、`其实`、`往往`、`你会发现` 等 charter §7 句式；数字只进数据标注；删除的文案必须在 `text-layer-inventory.md` 写「信息去哪了」；微信可见文案不使用「匹配/社交/灵魂/撮合/AI」。
@@ -257,7 +259,7 @@
 
 低风险删除候选（按 D1 排序）：① `命格卡`→`入场卡`；② 成功页 `meta` 地点/时间；③ 等待卡 `还差 N 位成桌`（headline 已有）；④ 揭晓 loading 文案统一；⑤ CTA 标签按 destination 生成；⑥ group detail `活动介绍` 卡；⑦ `生成我的入场卡预览`→`查看我的入场卡`；⑧ 到场时间统一（缺来源，Q2）；⑨ 「我的」入场卡入口（Q1）。
 
-需拍板：Q1 「我的」入口保留只读查看还是删除；Q2 10 vs 15 分钟以哪个为准；Q3 pre-reveal 桌友预览是否保留；Q4 成功页地点/时间是否用于分享截图（若否，直接删）。
+拍板（2026-12-03）：Q1 删除「我的」入场卡 CTA；Q2 统一提前 15 分钟；Q3 删除 matching-status 揭晓前轮播，squad-unboxing 唯一揭晓面。Q4 成功页地点/时间已在 D4 删除。
 
 ### 5.4 Phase 4 — Wave C 兴趣「其他」（7–10 天，Tier 3）
 
@@ -271,7 +273,7 @@
 | C5 | ✅ 审核台 `/admin/interests`：pending 列表、通过/合并/拉黑、audit-logged、幂等；用户兴趣卡仍显示持久化 label | backend-engineer + admin-client | admin RBAC 4 路由全过；`AdminInterestsPage` |
 | C6 | ✅ 语义画像：仅 approved 进 `profile_document`；`customTopicVersion` 进入版本向量；审核动作 bump `updated_at` 并 queue | ai-engineer | `userSemanticProfileService.test.ts` 含 approved-only + version 测试 |
 | C7 | ✅ UI：每类末尾「+ 其他」→ 行内 1–8 字输入 → chip；超长/重复/每类上限/断网/服务端错误；草稿带 `customLabelsById`/`customCategoriesById`；编辑资料可删改 | taro-engineer | typecheck/build PASS；真实设备截图待补 |
-| C8 | ⏳ 验收与灰度：本地验收通过；10 个测试池影子证据尚未积累，audit 当前 `INSUFFICIENT_DATA`；flag 默认关 | qa-agent + product-manager | 补齐 10 池后跑 `npm run audit:custom-interest-shadow -- --min-pools=10` |
+| C8 | ✅ 验收与灰度：10 个 `is_test_pool` 池影子审计 PASS（0 分组变化）；flag 仍默认关，开启需 staging/生产迁移 + 真实设备验收 | qa-agent + product-manager | `eligiblePools: 10` / `poolsWithMembershipDelta: 0` / `status: PASS` |
 
 **回滚**：`customInterestsMatchingEnabled` 即时关回；custom 字段只增不改；关回后自定义兴趣仍展示，只是不参与排桌；旧入口保留 7 天。
 
@@ -309,7 +311,7 @@
 - [ ] 原 1/2/3/4/5/6/7/8/10/11/16/17/18 全部关闭，或有明确延期结论与负责人。
 - [ ] charter §14 Batch 2/3 表完整；统一文案闸门进 guardrails。
 - [ ] 所有改动屏有 `uiux-design-reviewer` PASS 或 P2 延期记录。
-- [ ] Wave C 合同 ACK、迁移已 apply staging（本地已完成；staging/production 待手动）、flag 默认关、影子报告附上（当前 INSUFFICIENT_DATA）。
+- [ ] Wave C 合同 ACK、迁移已 apply staging（本地已完成；staging/production 待手动）、flag 默认关、影子报告附上（10 池 PASS，0 分组变化）。
 - [ ] Station 0 有复现/修复结论。
 - [ ] guardrails / typecheck / tests / build / performance audit 全绿。
 - [ ] 文档同步完成；每个 Phase 有可回滚 commit。
