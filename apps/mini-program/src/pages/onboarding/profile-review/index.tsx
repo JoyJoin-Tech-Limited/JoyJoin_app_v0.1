@@ -797,7 +797,7 @@ export default function ProfileReviewPage() {
   )
 
   const coachCopy = isCelebrating
-    ? '入场卡已生效。去挑一场合拍的局。'
+    ? '入场卡已生效'
     : // R3-9 人格在场: tested users hear the Tier A archetype line (Bet 1);
       // the interests-aware generic line is the no-archetype fallback.
       archetype
@@ -898,7 +898,7 @@ export default function ProfileReviewPage() {
       <OnboardingLoadingShell
         stepLabel='最后一步 · 入场卡预览'
         title={`${getMascotDisplayName(user)}在翻开你的入场卡`}
-        subtitle='最后这一页准备好后，你就可以去看看有哪些局正在报名。'
+        subtitle='确认后就能看到有哪些局在报名'
         continuity
         exiting={shellFading}
       />
@@ -1247,10 +1247,10 @@ export default function ProfileReviewPage() {
             <View className='profile-review__purpose-copy'>
               <Text className='profile-review__purpose-kicker'>排桌参考</Text>
               <Text className='profile-review__purpose-text'>
-                兴趣、性格和想找，会用来排一桌合拍的人。
+                你填的兴趣、性格和想找，会组成你的气场画像
               </Text>
               <Text className='profile-review__purpose-note'>
-                职业和背景，会用来把不同行业的人排到一桌。
+                职业和背景，会用来把不同行业的人排到一桌
               </Text>
             </View>
           </View>

@@ -459,10 +459,10 @@ export default function GatheringRoomPage() {
             </Text>
             {/* An ended event can no longer resolve its venue, so the promise
                 has to stop pretending it might. Before the event, the venue is
-                a promise with a deadline: 活动前一天一定告诉你，定不下来就退款。 */}
+                a promise with a deadline: 活动开始前 24 小时一定确认场地，定不下来就取消并退款。 */}
             <Text className='gathering-room__fact-address'>
               {venueAddress
-                || (venueReady && venueName ? '' : eventPhase === 'ended' ? '地点未公布' : '活动前一天会告诉你具体地点')}
+                || (venueReady && venueName ? '' : eventPhase === 'ended' ? '地点未公布' : '活动开始前 24 小时确认场地')}
             </Text>
           </View>
         </View>

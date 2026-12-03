@@ -296,7 +296,7 @@ export function getAchievementCopy(archetypeName: string | null): AchievementCop
       '选择参与方式',
       '完成首次支付',
       '收到活动邀请',
-      '遇见同频的人',
+      '遇见合拍的人',
     ],
   }
 }

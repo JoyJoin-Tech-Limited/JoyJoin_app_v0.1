@@ -107,6 +107,15 @@
     transform: rotate(45deg);
   }
 
+  &__engine-note {
+    display: block;
+    margin: $spacing-md $container-padding 0;
+    font-size: $type-caption;
+    line-height: $line-height-normal;
+    color: $color-text-secondary;
+    text-align: center;
+  }
+
   &__logout {
     padding: $spacing-xl $container-padding 0;
     text-align: center;

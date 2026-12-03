@@ -379,7 +379,9 @@ describe('W3 — profile_equipment_first_entitlement (equipment guidance V1, 202
   // affordance out instead of expecting a node the page no longer renders.
   it('profile page wires pendingEntitlements + umbrella without the retired equipment-wait dot', () => {
     expect(profilePageSource).toContain('pendingEntitlements: pendingEntitlementCount')
+    expect(profilePageSource).toContain('equipmentGuidanceEligible: equipmentGuidanceEligible')
     expect(profilePageSource).not.toContain('profile-page__equipment-wait-dot')
+    expect(profilePageSource).toContain('profile-page__guidance-dock')
     expect(profileScssSource).not.toContain('&__equipment-wait-dot')
     expect(profileScssSource).not.toContain('&__equipment-wait-chip')
   })

@@ -1,0 +1,57 @@
+{
+  "version": 1,
+  "hardLimit": 28,
+  "note": "Grandfathered copy over the hard ceiling. Remove entries as copy is shortened; never add an entry to make a new sentence pass.",
+  "entries": [
+    {
+      "file": "packages/shared/src/copy/errorBaselines.ts",
+      "text": "{{mascotName}}发现网络断了，内容已暂存，连上后重新提交就好~",
+      "length": 37
+    },
+    {
+      "file": "packages/shared/src/copy/eventFaqCopy.ts",
+      "text": "一场几个人同桌的小型线下聚会：一起吃饭、玩点破冰游戏，认识几个新朋友。",
+      "length": 35
+    },
+    {
+      "file": "packages/shared/src/copy/eventFaqCopy.ts",
+      "text": "可以。和朋友一起订，双方会排进同一桌，同行还有奖励，规则见邀请页。",
+      "length": 33
+    },
+    {
+      "file": "packages/shared/src/copy/eventFaqCopy.ts",
+      "text": "订座后悦仔帮你排桌；桌友到齐后进集结房间等开席；当天到现场入座。",
+      "length": 32
+    },
+    {
+      "file": "packages/shared/src/copy/eventFaqCopy.ts",
+      "text": "排桌完成前可以取消，全额退款；场次未成行也会自动退款或恢复次数。",
+      "length": 32
+    },
+    {
+      "file": "packages/shared/src/copy/errorBaselines.ts",
+      "text": "{{mascotName}}发现登录状态失效了，重新登录一次~",
+      "length": 31
+    },
+    {
+      "file": "packages/shared/src/features/matching-status/viewModels.ts",
+      "text": "这一桌的化学反应已经拉满，先把桌友和今晚的主题慢慢揭晓给你。",
+      "length": 30
+    },
+    {
+      "file": "packages/shared/src/copy/errorBaselines.ts",
+      "text": "{{mascotName}}等了一会儿还没连上，再试一次？",
+      "length": 29
+    },
+    {
+      "file": "packages/shared/src/copy/errorBaselines.ts",
+      "text": "{{mascotName}}发现网络断开了，连上后再试试~",
+      "length": 29
+    },
+    {
+      "file": "packages/shared/src/copy/profileTaglineRuleTemplates.ts",
+      "text": "你把{priority}放在第一位，要的是经得起时间的关系",
+      "length": 29
+    }
+  ]
+}

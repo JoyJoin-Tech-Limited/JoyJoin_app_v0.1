@@ -35,7 +35,7 @@ const GENERIC_EVENT_GUIDE_STEPS: readonly EventActivityGuideStep[] = [
 /** Generic no-plan event guide. It makes no phase, next-step or total claim. */
 export function buildGenericEventActivityGuide(): EventActivityGuideModel {
   return {
-    title: '到了现场，今晚会怎么过？',
+    title: '到了现场，同桌破冰怎么过？',
     summary: '到场后跟着卡面走，想跳过都可以',
     expandLabel: '具体安排',
     collapseLabel: '收起安排',

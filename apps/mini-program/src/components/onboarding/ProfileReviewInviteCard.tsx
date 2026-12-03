@@ -230,11 +230,11 @@ export default function ProfileReviewInviteCard({
           <View className='profile-review-invite-card__spark-dot' aria-hidden='true' />
           <Text className='profile-review-invite-card__kicker'>入场卡摘要</Text>
         </View>
-        <Text className='profile-review-invite-card__title'>你的同频雷达已就位</Text>
+        <Text className='profile-review-invite-card__title'>你的气场雷达已就位</Text>
         {summaryLine ? (
           <Text className='profile-review-invite-card__summary'>{summaryLine}</Text>
         ) : null}
-        <Text className='profile-review-invite-card__tagline'>同频的人，悦仔帮你留意着。</Text>
+        <Text className='profile-review-invite-card__tagline'>悦仔帮你留意合适的局</Text>
       </View>
     </View>
   )

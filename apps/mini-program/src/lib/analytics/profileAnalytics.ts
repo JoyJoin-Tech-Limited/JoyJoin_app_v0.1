@@ -15,7 +15,6 @@ const ProfileAnalyticsEventSchema = z.object({
     'profile_share_app_message',
     'profile_share_timeline',
     'profile_milestone_impression',
-    'profile_milestone_tap',
     'profile_pull_refresh',
     'profile_share_card_generated',
     'profile_share_card_error',
@@ -32,9 +31,6 @@ const ProfileAnalyticsEventSchema = z.object({
     'identity_stage_asset_error',
     'profile_personality_action_tap',
     'profile_entitlement_pill_tap',
-    'profile_next_event_tap',
-    'profile_streak_capsule_tap',
-    'profile_poster_glow_tap',
     // Profession-persona P4 (2026-12-01): persona line view / "这不是我".
     // Server whitelist parity lives in routes/domains/analytics.ts.
     'persona_line_view',

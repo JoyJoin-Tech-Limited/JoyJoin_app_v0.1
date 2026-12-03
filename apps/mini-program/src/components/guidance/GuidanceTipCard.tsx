@@ -71,7 +71,7 @@ const ROW_ICON_ASSET: Partial<Record<GuidanceTipCardRowKey, string>> = {
   event: '/assets/icons/ui/icon-people.webp',
   street: '/assets/icons/ui/icon-footprint.webp',
   // P6 profile_first_visit rows (2026-09-11): people=专属形象,
-  // gift=当前装备 (盲盒装备), trophy=潮流值成长.
+  // gift=当前装备 (盲盒装备), trophy=悦历成长.
   avatar: '/assets/icons/ui/icon-people.webp',
   equipment: '/assets/icons/ui/icon-gift.webp',
   trend: '/assets/icons/ui/icon-trophy.webp',

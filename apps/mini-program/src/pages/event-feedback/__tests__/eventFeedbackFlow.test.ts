@@ -130,7 +130,7 @@ describe('event-feedback merged 3-screen flow (2026-08-15)', () => {
   })
 
   it('states why we ask for feedback — no points pitch (no 积分 redemption system)', () => {
-    expect(tsx).toContain('你的观察，会让下一场更对味')
+    expect(tsx).toContain('你的观察，会帮下一场排得更准')
     expect(tsx).toContain("className='event-feedback__purpose-hint'")
     expect(tsx).not.toContain('+30 积分')
     expect(scss).toContain('&__purpose-hint')
@@ -909,7 +909,7 @@ describe('premium uplift item 19 (2026-10-16, 互选纪念卡)', () => {
     expect(keepsakeSource).toContain("CANVAS_PALETTE as PALETTE")
     // QR via the existing referral-attributed pipeline, fail-open.
     expect(keepsakeHook).toContain('fetchShareQrCodeImage')
-    expect(keepsakeSource).toContain('扫码，遇见对味的局')
+    expect(keepsakeSource).toContain('遇见对味的局')
     // Permission chain mirrors the precedent (denied → settings).
     expect(keepsakeHook).toContain('scope.writePhotosAlbum')
     expect(keepsakeHook).toContain('openSetting')

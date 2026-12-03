@@ -209,7 +209,7 @@ describe('insightPoster — content layout (AC-02 / AC-02c)', () => {
     }
     // The two carve-outs are asserted explicitly (not silently skipped).
     expect(INSIGHT_POSTER_AIGC_LABEL).toBe('内容由 AI 生成')
-    expect(INSIGHT_POSTER_QR_COPY).toBe('扫码，遇见对味的局')
+    expect(INSIGHT_POSTER_QR_COPY).toBe('遇见对味的局')
     // Both appear in this fully-populated poster.
     expect(recorded.fillTexts).toContain(INSIGHT_POSTER_AIGC_LABEL)
     expect(recorded.fillTexts).toContain(INSIGHT_POSTER_QR_COPY)

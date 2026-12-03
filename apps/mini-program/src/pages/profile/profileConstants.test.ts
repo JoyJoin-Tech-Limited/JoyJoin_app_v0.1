@@ -9,8 +9,6 @@ import {
   isProfileV17Enabled,
   MILESTONES,
   ARCHETYPE_FAMILY_NAME,
-  ARCHETYPE_GREETINGS,
-  getDailyGreeting,
   getStreakMilestoneTeaser,
   getStreakContinuationTarget,
   getNextUpcomingRegistration,
@@ -288,46 +286,6 @@ describe('profileConstants', () => {
   })
 })
 
-describe('getDailyGreeting (P0-3, 2026-10-22)', () => {
-  it('returns a greeting from the archetype pool', () => {
-    const greeting = getDailyGreeting('corgi', new Date('2026-10-22T08:00:00'))
-    expect(greeting).not.toBeNull()
-    expect(ARCHETYPE_GREETINGS.corgi).toContain(greeting)
-  })
-
-  it('is deterministic within a day and rotates across days', () => {
-    const morning = new Date('2026-10-22T08:00:00')
-    const evening = new Date('2026-10-22T20:00:00')
-    expect(getDailyGreeting('fox', morning)).toBe(getDailyGreeting('fox', evening))
-    // +1 day always shifts dayOfYear % pool.length by one → a different pool entry.
-    const nextDay = new Date('2026-10-23T08:00:00')
-    expect(getDailyGreeting('fox', nextDay)).not.toBe(getDailyGreeting('fox', morning))
-  })
-
-  it('returns null for unknown or missing archetypes', () => {
-    expect(getDailyGreeting('nope')).toBeNull()
-    expect(getDailyGreeting(null)).toBeNull()
-    expect(getDailyGreeting(undefined)).toBeNull()
-  })
-
-  it('every family-named archetype also has a greeting pool', () => {
-    for (const key of Object.keys(ARCHETYPE_FAMILY_NAME)) {
-      expect(ARCHETYPE_GREETINGS[key]?.length).toBeGreaterThan(0)
-    }
-  })
-
-  it('keeps pool depth at 5 per archetype (2026-10-23 re-audit a3) and copy-safe', () => {
-    const banned = ['匹配', '社交', '灵魂', 'AI', '会员', 'VIP', '诱导']
-    for (const [key, pool] of Object.entries(ARCHETYPE_GREETINGS)) {
-      expect(pool.length, `${key} pool depth`).toBe(5)
-      for (const line of pool) {
-        for (const token of banned) {
-          expect(line, `${key}: "${line}" contains banned token ${token}`).not.toContain(token)
-        }
-      }
-    }
-  })
-})
 
 describe('getStreakMilestoneTeaser (P0-4, 2026-10-22)', () => {
   it('fires exactly one week before each ladder rung (3/6/12 → +200/+500/+1000)', () => {

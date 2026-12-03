@@ -215,7 +215,12 @@ export default function EventDetailPage() {
         </View>
         <View className='event-detail__info-row'>
           <Text className='event-detail__info-label'>地点</Text>
-          <Text className='event-detail__info-value'>{event.location || '地点待定'}</Text>
+          <View className='event-detail__info-value-group'>
+            <Text className='event-detail__info-value'>{event.location || '地点待定'}</Text>
+            {isPoolEvent && event.location && event.location !== '地点待定' ? (
+              <Text className='event-detail__info-note'>城市桌点</Text>
+            ) : null}
+          </View>
         </View>
       </View>
 

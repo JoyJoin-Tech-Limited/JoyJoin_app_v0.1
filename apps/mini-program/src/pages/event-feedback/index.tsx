@@ -1159,7 +1159,7 @@ export default function EventFeedbackPage() {
           <StatusCard
             tone='error'
             title='加载失败'
-            description='网络有点调皮，再试一次吧'
+            description='网络不稳，再试一次。'
             action={{ label: '重试', onClick: () => refetchFeedbackState(), variant: 'primary' }}
           />
         </View>
@@ -1174,7 +1174,7 @@ export default function EventFeedbackPage() {
           <StatusCard
             tone='info'
             title='活动还没结束'
-            description='结束后，来聊聊你的感受吧'
+            description='结束后再来聊聊感受。'
             action={{ label: '返回', onClick: () => Taro.navigateBack(), variant: 'primary' }}
           />
         </View>
@@ -1469,7 +1469,7 @@ export default function EventFeedbackPage() {
           {renderStepProgress('experience', dotSteps)}
           {/* Why-we-ask line: no points pitch (there's no coupon-linked 积分
               system to redeem them against) — just the honest reason. */}
-          <Text className='event-feedback__purpose-hint'>你的观察，会让下一场更对味</Text>
+          <Text className='event-feedback__purpose-hint'>你的观察，会帮下一场排得更准</Text>
         </View>
 
         <ScrollView className='event-feedback__deep-scroll' scrollY enhanced showScrollbar={false}>

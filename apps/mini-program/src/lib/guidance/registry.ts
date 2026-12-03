@@ -91,7 +91,7 @@ export const GUIDANCE_TIP_REGISTRY: readonly GuidanceTipDefinition[] = [
   },
   {
     // W2 (P6, 2026-09-11): profile first-visit coachmark — 悦仔 explains the
-    // 个性化系统 (专属形象 / 当前装备 / 潮流值). First-visit gating comes
+    // 个性化系统 (专属形象 / 当前装备 / 悦历). First-visit gating comes
     // from the server-persisted seen-state + the session shown-set (C1), so
     // the trigger itself is unconditional.
     id: 'profile_first_visit',

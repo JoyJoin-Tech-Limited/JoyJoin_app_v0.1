@@ -744,13 +744,13 @@ export default function EssentialDataPage() {
 
   const INTENT_REACTIONS: Record<string, string> = useMemo(
     () => ({
-      friends: '新朋友 +1，这一局会很有趣。',
-      networking: '拓展人脉，悦仔会帮你找能互相增值的同路人。',
-      discussion: '想深聊？悦仔会帮你安排一桌愿意倾听的人。',
-      fun: '开心优先，别想太多。',
-      explore: '尝鲜体验，悦仔会帮你挑一个有趣的方向。',
-      romance: '这份期待，悦仔会悄悄记在心里。',
-      flexible: '交给悦仔安排，放心。',
+      friends: '想认识新朋友',
+      networking: '想拓展人脉',
+      discussion: '想深聊',
+      fun: '想玩得开心',
+      explore: '想尝鲜',
+      romance: '想遇见心动的人',
+      flexible: '交给悦仔安排',
     }),
     [],
   )
@@ -770,7 +770,7 @@ export default function EssentialDataPage() {
           triggerMascotReaction(INTENT_REACTIONS.flexible)
         } else if (next.length < current.length) {
           haptics('light')
-          triggerMascotReaction('好，再调整一下。')
+          triggerMascotReaction('好，再调整一下')
         } else {
           haptics('light')
           triggerMascotReaction(INTENT_REACTIONS[value] ?? '收到！')
@@ -828,7 +828,7 @@ export default function EssentialDataPage() {
       <OnboardingLoadingShell
         stepLabel='装盒中'
         title={`${getMascotDisplayName(user)}在整理你的入场名片`}
-        subtitle='把这一步铺好后，后面的兴趣热度和资料预览都会顺滑接上。'
+        subtitle='填完这步就是兴趣热度'
         continuity
         exiting={shellFading}
       />
@@ -943,7 +943,7 @@ export default function EssentialDataPage() {
             <Card className={`essential-data__card essential-data__stage essential-data__stage--2${stepMotionClass}`}>
               <View className='essential-data__field'>
                 {intentGrid}
-                <Text className='essential-data__hint'>可以多选；都感兴趣就选随缘。</Text>
+                <Text className='essential-data__hint'>可以多选；都感兴趣就选随缘</Text>
               </View>
             </Card>
           )}
