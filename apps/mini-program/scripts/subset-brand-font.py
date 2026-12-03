@@ -11,8 +11,9 @@ Usage:
     # Covers all GB2312 characters. Run once, then forget about it.
     python3 scripts/subset-brand-font.py
 
-    # Aggressive mode: subsets to only characters found in source code (~600 KB).
-    # Must be re-run whenever copy changes.
+    # Aggressive mode: subsets to only characters found in source code (~700 KB).
+    # Must be re-run whenever copy changes; missing glyphs silently fall back to
+    # the system font and look bold next to Alimama under heavy weights.
     python3 scripts/subset-brand-font.py --aggressive
 
 Prerequisites:
@@ -37,11 +38,12 @@ SOURCE_FONT = MINI_PROGRAM_ROOT / "assets-source" / "fonts" / "AlimamaFangYuanTi
 OUTPUT_DIR = MINI_PROGRAM_ROOT / "src" / "assets" / "fonts" / "Alimama"
 OUTPUT_FONT = OUTPUT_DIR / "AlimamaFangYuanTiVF-Thin.woff2"
 
-# Directories to scan for Chinese text that might render in the display font
+# Directories to scan for Chinese text that might render in the display font.
+# Scan the whole shared tree rather than only copy/personality: budget tiers,
+# occupation labels, event copy and archetype strings also render in it.
 SCAN_PATHS = [
     MINI_PROGRAM_ROOT / "src",
-    REPO_ROOT / "packages" / "shared" / "src" / "copy",
-    REPO_ROOT / "packages" / "shared" / "src" / "personality",
+    REPO_ROOT / "packages" / "shared" / "src",
 ]
 
 FILE_EXTENSIONS = {".ts", ".tsx", ".js", ".jsx", ".scss", ".css", ".json"}
