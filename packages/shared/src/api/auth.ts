@@ -152,6 +152,8 @@ export interface AuthUserResponse extends SanitizedAuthUser {
     /** 场地专属优惠票券卡（S3）用户可见开关，默认 false 暗发 */
     venueDealsEnabled?: boolean
     venueDealPromiseEnabled?: boolean
+    /** Payment Ritual V2: payment page ritual copy/overlay. Default false. */
+    paymentRitualV2Enabled?: boolean
     /** Enables the Events-card open-box entry: a matched-but-unopened table
      *  renders as a sealed card whose capsule goes straight to the reveal
      *  ceremony. Gates both the capsule and the card route. Default: true. */

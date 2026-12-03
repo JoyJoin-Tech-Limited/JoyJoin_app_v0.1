@@ -34,3 +34,11 @@ describe('blind-box-payment native customer-service entry (2026-08-31)', () => {
     expect(scss).toContain('&__support-btn')
   })
 })
+
+describe('Payment Ritual V2 remote kill switch (2026-12-03)', () => {
+  it('fails closed and reads the DB-backed auth feature flag', () => {
+    expect(tsx).not.toContain('PAYMENT_RITUAL_V2_ENABLED')
+    expect(tsx).not.toContain('paymentRitualV2 !== false')
+    expect(tsx).toContain('user?.features?.paymentRitualV2Enabled === true')
+  })
+})
