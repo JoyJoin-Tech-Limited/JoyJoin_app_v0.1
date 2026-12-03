@@ -19,12 +19,12 @@ interface DuoEntryLinkProps {
 }
 
 /**
- * 转化 P1a (AC-07) checkout duo entry — a quiet text-link row in the trust
- * cluster (trust row → duo entry → refund policy link), same register as
- * `ticket-refund-link`: one line of text + › + hoverClass tint. Not a card,
- * not a button, not a badge — the single solid primary CTA keeps the only
- * visual weight on this screen. Zero amounts and zero urgency copy: the
- * reward rules live only on the invite landing page.
+ * 转化 P1a (AC-07) checkout duo entry — a quiet text-link row directly under
+ * the ticket and above the plan list (Wave 2 P1 moved it out of the policy
+ * cluster), same quiet register as the refund policy link: one line of text +
+ * › + hoverClass tint. Not a card, not a button, not a badge — the single
+ * solid primary CTA keeps the only visual weight on this screen. Zero amounts
+ * and zero urgency copy: the reward rules live only on the invite landing page.
  *
  * Fail-closed visibility: an independent duo-status read gates the row. While
  * loading, on error, or whenever the reader already has a duo lane in flight
