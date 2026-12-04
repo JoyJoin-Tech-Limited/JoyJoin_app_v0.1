@@ -40,4 +40,17 @@ describe('pool-registration Xiaoyue guidance wiring', () => {
     expect(props).toContain('selectedBudget={selectedBudgetLabel}')
     expect(props).not.toContain('selectedBudget={selectedBudget}')
   })
+
+  // Wave 2 (2026-12-03): the footer fact strip must use the same already-fetched
+  // values as the step-0 note and the confirm modal, and the refund promise
+  // must stay flag-gated (fail-closed when the feature is off).
+  it('carries the decision facts and the gated refund promise into the footer', () => {
+    const footer = source.indexOf('<PoolRegistrationFooterBar')
+    expect(footer).toBeGreaterThan(-1)
+    const props = source.slice(footer, footer + 500)
+    expect(props).toContain('decisionFacts={stepDecisionFacts}')
+    expect(props).toContain("refundNote={preRevealRefundEnabled ? REGISTRATION_REFUND_SHORT_COPY : ''}")
+    expect(source).toContain('buildStepDecisionFacts({')
+    expect(source).toContain('priceYuan: pool?.price ?? null')
+  })
 })
