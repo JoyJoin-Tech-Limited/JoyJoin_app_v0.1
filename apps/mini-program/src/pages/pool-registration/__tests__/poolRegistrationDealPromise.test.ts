@@ -19,7 +19,9 @@ describe('S5 报名页保底承诺接线', () => {
   })
 
   it('既有 registration_inclusions_viewed 继续由真实可见 gate 守护', () => {
-    expect(page).toContain('if (!showInclusions) return')
+    // Wave 3A (2026-12-04): inclusions now live inside the Step 0 details
+    // disclosure, so the impression only fires once that row is expanded.
+    expect(page).toContain('if (!showInclusions || !stepZeroDetailsExpanded) return')
     expect(page).toContain("discoverAnalytics.track('registration_inclusions_viewed', poolId)")
   })
 })
