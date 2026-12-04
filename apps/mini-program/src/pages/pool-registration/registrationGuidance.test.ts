@@ -71,7 +71,8 @@ describe('step decision facts (Wave 2 footer strip)', () => {
   })
 })
 
-describe('first-selection echoes', () => {  it('echoes the explicit budget label', () => {
+describe('first-selection echoes', () => {
+  it('echoes the explicit budget label', () => {
     const budgetLabel = `${DINING_MID_TIER.label}/人`
     expect(buildBudgetSelectionEcho(budgetLabel)).toBe(`已记下你的预算：${budgetLabel}。`)
     expect(buildBudgetSelectionEcho('  ')).toBe('')
