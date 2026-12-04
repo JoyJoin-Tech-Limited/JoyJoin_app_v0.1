@@ -968,6 +968,31 @@
     gap: $spacing-sm;
   }
 
+  // Wave 2 (2026-12-03): decision facts + refund promise ride above the
+  // buttons from step 1 onward. One line, no new type role — same 22rpx
+  // caption size already used for helper text on this page.
+  &__footer-facts {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4rpx;
+    margin-bottom: $spacing-sm;
+  }
+
+  &__footer-facts-line {
+    font-size: $font-size-xs;
+    color: $color-text-secondary;
+    line-height: 1.5;
+    text-align: center;
+  }
+
+  &__footer-refund {
+    font-size: $font-size-xs;
+    color: $color-text-tertiary;
+    line-height: 1.5;
+    text-align: center;
+  }
+
   &__submit,
   &__back-btn,
   &__single-action,

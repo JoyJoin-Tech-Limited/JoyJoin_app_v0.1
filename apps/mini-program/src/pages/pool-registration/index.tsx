@@ -69,6 +69,8 @@ import {
   buildBudgetSelectionEcho,
   buildIntentSelectionEcho,
   buildRegistrationDecisionNote,
+  buildStepDecisionFacts,
+  REGISTRATION_REFUND_SHORT_COPY,
   shouldShowFirstSelectionEcho,
 } from './registrationGuidance'
 import PoolRegistrationDetailsFields from './components/PoolRegistrationDetailsFields'
@@ -424,6 +426,16 @@ export default function PoolRegistrationPage() {
       area: poolArea,
     }),
     [poolDateTimeLabel, poolArea],
+  )
+  // Wave 2 (2026-12-03): decision facts for steps 1/2. Same already-fetched
+  // values as the step-0 note and the confirm modal — no extra request.
+  const stepDecisionFacts = useMemo(
+    () => buildStepDecisionFacts({
+      priceYuan: pool?.price ?? null,
+      dateTimeLabel: poolDateTimeLabel,
+      area: poolArea,
+    }),
+    [pool?.price, poolDateTimeLabel, poolArea],
   )
 
   useEffect(() => {
@@ -1369,6 +1381,8 @@ export default function PoolRegistrationPage() {
         advanceLabel={advanceLabel}
         advanceDisabled={advanceDisabled}
         isRegistering={isRegistering}
+        decisionFacts={stepDecisionFacts}
+        refundNote={preRevealRefundEnabled ? REGISTRATION_REFUND_SHORT_COPY : ''}
         onAdvance={handleAdvance}
         onBack={handleBack}
         onRegister={handleConfirmCta}

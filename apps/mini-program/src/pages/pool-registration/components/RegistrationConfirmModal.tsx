@@ -3,6 +3,7 @@ import Taro from '@tarojs/taro'
 import { useCallback, useEffect } from 'react'
 import { haptics } from '../../../lib/utils/haptics'
 import ReservationTicket from '../../../components/reservation/ReservationTicket'
+import { REGISTRATION_REFUND_SHORT_COPY } from '../registrationGuidance'
 
 interface RegistrationConfirmModalProps {
   visible: boolean
@@ -113,7 +114,7 @@ export default function RegistrationConfirmModal({
     // AC-03: flag-gated refund-assurance row. When preRevealRefundEnabled is
     // off/absent the row is omitted from the tree (never a hidden copy).
     ...(preRevealRefundEnabled
-      ? [{ key: 'cancel', main: '排桌完成前可免费取消 · 全额退款' }]
+      ? [{ key: 'cancel', main: REGISTRATION_REFUND_SHORT_COPY }]
       : []),
   ]
 
@@ -138,7 +139,6 @@ export default function RegistrationConfirmModal({
           <Text className='reg-confirm__close-icon'>×</Text>
         </View>
 
-        <Text className='reg-confirm__eyebrow'>预约确认</Text>
         <Text id='reg-confirm-title' className='reg-confirm__title'>请确认订座信息</Text>
 
         <View className='reg-confirm__ticket'>
@@ -190,10 +190,6 @@ export default function RegistrationConfirmModal({
               </View>
             )
           })}
-        </View>
-
-        <View className='reg-confirm__progress' aria-hidden='true'>
-          <View className='reg-confirm__progress-fill' />
         </View>
 
         <View
