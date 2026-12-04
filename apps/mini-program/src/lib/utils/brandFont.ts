@@ -8,8 +8,14 @@ import { logInfo, logWarn } from './logger'
  *
  * Two-tier loading:
  *   1. Minimal subset (66KB; source file kept for CDN upload) — instant display on landing + onboarding.
- *   2. Full font (621KB, CDN) — loads in background under a DISTINCT family
+ *   2. Full font (~800KB, CDN) — loads in background under a DISTINCT family
  *      name; the font stack prefers it per-glyph once ready.
+ *
+ * The "full" file is a copy-derived glyph subset (every CJK char scanned from
+ * `apps/mini-program/src` + `packages/shared/src`), not the GB2312 master.
+ * Regenerate it with `npm run subset:brand-font -- --aggressive` whenever copy
+ * changes: a missing glyph falls back to PingFang mid-string and reads as bold
+ * under heavy weights (the 2026-12-03 「凝」 incident).
  */
 export const BRAND_DISPLAY_FONT_FAMILY = 'AlimamaFangYuanTiVF'
 
@@ -27,9 +33,11 @@ export const BRAND_DISPLAY_FONT_FULL_FAMILY = 'AlimamaFangYuanTiVF-Full'
 // Served from CDN because WeChat loadFontFace does not accept bundled root-relative paths.
 const BRAND_FONT_MINIMAL_PATH = cdnAsset('/assets/fonts/Alimama/AlimamaFangYuanTiVF-Thin-minimal.woff2')
 
-// Full font — complete glyph set from CDN.
-// ?v=full forces cache bust after uploading the complete glyph set (2026-05-21).
-const BRAND_FONT_FULL_PATH = cdnAsset('/assets/fonts/Alimama/AlimamaFangYuanTiVF-Thin.woff2') + '?v=full'
+// Full font — copy-derived glyph subset from CDN (all current UI copy, ~800KB).
+// The CDN serves this path with `immutable` for a year, so BUMP THE `v` TOKEN
+// every time the woff2 is regenerated and uploaded, or cached devices keep the
+// old subset and newly added characters keep falling back to PingFang.
+const BRAND_FONT_FULL_PATH = cdnAsset('/assets/fonts/Alimama/AlimamaFangYuanTiVF-Thin.woff2') + '?v=20261203'
 
 let minimalFontLoaded = false
 let fullFontLoaded = false
@@ -70,7 +78,7 @@ export function loadBrandDisplayFontMinimal(): void {
 }
 
 /**
- * Load the full Alimama font (621KB, CDN) in background.
+ * Load the full Alimama font (~800KB, CDN) in background.
  * Overrides the minimal subset when ready — transparent to the user.
  */
 export function loadBrandDisplayFontFull(): void {
