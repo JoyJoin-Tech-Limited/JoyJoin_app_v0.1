@@ -12,6 +12,7 @@ import StatusCard from '../../../components/ui/StatusCard'
 import LoadingScreen from '../../../components/loading/LoadingScreen'
 import EventSummaryCard from '../../../components/events/EventSummaryCard'
 import type { PoolEventType } from '../flowConfig'
+import { REGISTRATION_REFUND_SHORT_COPY } from '../registrationGuidance'
 
 interface LoadingStateProps {
   isStale: boolean
@@ -84,6 +85,11 @@ interface AlreadyJoinedStateProps {
   poolDateTime?: string | null
   /** Set when the user's duo is bound (spec §D boundary matrix). */
   duoPartnerName?: string
+  /**
+   * Server-computed refund policy for this registration (Wave 2 P1,
+   * 2026-12-04). Absent on legacy servers → render no promise at all.
+   */
+  cancelPolicy?: 'refundable' | 'non_refundable' | null
 }
 
 export function PoolRegistrationAlreadyJoined({
@@ -93,6 +99,7 @@ export function PoolRegistrationAlreadyJoined({
   poolArea,
   poolDateTime,
   duoPartnerName,
+  cancelPolicy,
 }: AlreadyJoinedStateProps) {
   useEffect(() => {
     discoverAnalytics.track('registration_terminal_state_view', poolId, {
@@ -142,6 +149,16 @@ export function PoolRegistrationAlreadyJoined({
               district={poolArea}
               status='registered'
             />
+            {/* Wave 2 P1 (2026-12-04): refund context lives inline in the
+                status summary. Absence of cancelPolicy (legacy server) must
+                render nothing rather than promise a refund we did not compute. */}
+            {cancelPolicy === 'refundable' || cancelPolicy === 'non_refundable' ? (
+              <Text className='pool-reg__already-refund'>
+                {cancelPolicy === 'refundable'
+                  ? REGISTRATION_REFUND_SHORT_COPY
+                  : '排桌完成后取消，不退还报名费'}
+              </Text>
+            ) : null}
             <Button
               variant='primary'
               className='pool-reg__already-cta'

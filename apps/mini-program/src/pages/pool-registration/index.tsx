@@ -322,6 +322,14 @@ export default function PoolRegistrationPage() {
     return myRegistrations.some((reg) => reg.poolId === poolId)
   }, [myRegistrations, poolId])
 
+  // Wave 2 P1 (2026-12-04): the already-joined terminal renders the
+  // server-computed refund policy from this registration. Absent on legacy
+  // servers → the terminal renders nothing rather than inventing a promise.
+  const myPoolRegistration = useMemo(
+    () => myRegistrations?.find((reg) => reg.poolId === poolId) ?? null,
+    [myRegistrations, poolId],
+  )
+
   // Keep the custom tab bar visible on this screen and highlight Discover.
   useCustomTabBarSync({ poolRegistrations: myRegistrations })
 
@@ -1126,6 +1134,7 @@ export default function PoolRegistrationPage() {
         poolArea={poolArea}
         poolDateTime={pool.dateTime}
         duoPartnerName={duo.duoPartnerNameForAlreadyJoined}
+        cancelPolicy={myPoolRegistration?.cancelPolicy ?? null}
       />
     )
   }

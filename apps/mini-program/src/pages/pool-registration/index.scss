@@ -1285,6 +1285,17 @@
     font-weight: $font-weight-medium;
   }
 
+  // Wave 2 P1 (2026-12-04): refund context belongs to the status summary,
+  // not a new card. Quiet caption so it never competes with the CTA.
+  &__already-refund {
+    display: block;
+    width: 100%;
+    font-size: $font-size-xs;
+    color: $color-text-tertiary;
+    line-height: 1.5;
+    text-align: center;
+  }
+
   &__already-cta {
     width: 100%;
     box-shadow: none;
