@@ -269,7 +269,7 @@ function requestMiniProgramPayment(paymentIntent: PaymentIntentResponse): Promis
 }
 
 function getFriendlyPaymentError(errMsg?: string): string | null {
-  if (!errMsg) return '支付未成功，再试一次'
+  if (!errMsg) return '支付未成功，再试一次即可'
 
   const normalized = errMsg.toLowerCase()
   if (normalized.includes('cancel')) {
@@ -277,18 +277,18 @@ function getFriendlyPaymentError(errMsg?: string): string | null {
   }
 
   if (normalized.includes('parameter error')) {
-    return '支付参数有误，再试一次'
+    return '支付参数有误，再试一次即可'
   }
 
   if (normalized.includes('network')) {
-    return '网络不稳，检查后再试'
+    return '网络不太稳，检查后再试'
   }
 
   if (normalized.includes('limit') || normalized.includes('balance')) {
     return '支付未成功，检查余额或联系客服'
   }
 
-  return '支付未成功，再试一次'
+  return '支付未成功，再试一次即可'
 }
 
 // ═══════════════════════════════════════════
