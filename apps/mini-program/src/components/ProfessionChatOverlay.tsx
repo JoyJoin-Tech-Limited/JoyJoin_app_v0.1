@@ -553,7 +553,7 @@ export default function ProfessionChatOverlay({
     const thinkingLabels = [
       '让我想想…这个职业的小伙伴在局里是什么画风呢',
       isRetry ? '这次说得比上次更清楚，我再品一品～' : '嗯，有点意思，我再品一品～',
-      '已经在帮你安排同频的小伙伴了，稍等片刻～',
+      '已经在帮你安排合拍的小伙伴了，稍等片刻～',
       '让我再确认一下，不想给你贴错标签～',
     ]
     thinkingTimersRef.current = [

@@ -6,6 +6,7 @@ const pageSource = readFileSync(new URL('./index.tsx', import.meta.url), 'utf8')
 const sectionsSource = readFileSync(new URL('./MatchingStatusSections.tsx', import.meta.url), 'utf8')
 const controllerSource = readFileSync(new URL('./useMatchingStatusController.ts', import.meta.url), 'utf8')
 const revealCardSource = readFileSync(new URL('./UnifiedRevealCard.tsx', import.meta.url), 'utf8')
+const matchCompassSource = readFileSync(new URL('./MatchCompassSections.tsx', import.meta.url), 'utf8')
 const heroStylesSource = readFileSync(new URL('./styles/_hero.scss', import.meta.url), 'utf8')
 
 describe('matching-status page composition', () => {
@@ -105,5 +106,10 @@ describe('matching-status page composition', () => {
     expect(sectionsSource.match(/matching-status__waiting-title/g)?.length).toBe(1)
     // The field is deleted, not just unused — a caller cannot re-add the badge.
     expect(viewModelsSource).not.toContain('badge:')
+  })
+
+  it('keeps the compass subtitle on the outcome instead of a 对味 benefit clause', () => {
+    expect(matchCompassSource).toContain('调整偏好，排桌会更合拍。')
+    expect(matchCompassSource).not.toContain('更对味的人')
   })
 })

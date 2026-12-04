@@ -17,6 +17,10 @@ const tsx = readFileSync(resolve(compRoot, 'EventFlowStrip.tsx'), 'utf-8')
 const scss = readFileSync(resolve(compRoot, 'EventFlowStrip.scss'), 'utf-8')
 
 describe('EventFlowStrip canonical beat order (转化 P0c, 2026-10-21 lock)', () => {
+  it('names the category without adding a second heading layer', () => {
+    expect(tsx).toContain('小桌局怎么玩')
+  })
+
   it('ships the four frozen canonical labels in order', () => {
     for (const label of ['订座', '悦仔排桌', '集结房间等开席', '现场入座']) {
       expect(tsx).toContain(`label: '${label}'`)

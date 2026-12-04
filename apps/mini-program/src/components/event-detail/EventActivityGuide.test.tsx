@@ -48,6 +48,11 @@ describe('EventActivityGuide', () => {
     expect(vi.mocked(haptics)).toHaveBeenCalledWith('light')
   })
 
+  it('names the on-site system once without a definition colon', () => {
+    expect(guide.title).toBe('到了现场，同桌破冰怎么过？')
+    expect(guide.title).not.toContain('：')
+  })
+
   it('collapses on the next tap without any permanent seen state', () => {
     render(<EventActivityGuide />)
     fireEvent.click(screen.getByRole('button', { name: /具体安排/ }))

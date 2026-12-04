@@ -225,9 +225,9 @@ export default function MatchingStatusPage() {
         <Card className={`matching-status__special-card ${enableAnimations ? 'matching-status__special-state--enter' : ''}`}>
           <ArchetypeHead archetype={viewerArchetype} size={88} className='matching-status__special-icon' variant='head' />
             <Text className='matching-status__special-title'>这场活动已取消</Text>
-            <Text className='matching-status__special-text'>
-              很抱歉，这场活动未能按计划进行。你可以回到发现页，重新挑一场更适合你的局。
-            </Text>
+            {/* Copy freeze: a cancellation still owes the user an explanation.
+                The CTA below carries the next step, so the line stays short. */}
+            <Text className='matching-status__special-text'>很抱歉，这场活动未能按计划进行。</Text>
             <View className='matching-status__actions'>
               <Button className='matching-status__cta-btn' onClick={handleBrowsePools}>
                 去看看别的活动
@@ -262,7 +262,7 @@ export default function MatchingStatusPage() {
             />
             <Text className='matching-status__special-title'>这次还没等到合适的一桌</Text>
             <Text className='matching-status__special-text'>
-              {countdown.label}。与其勉强凑桌，我们更想把你留给更对味的人。
+              {countdown.label}，与其勉强凑桌，不如等下一场
             </Text>
             <View className='matching-status__actions'>
               <Button className='matching-status__cta-btn' onClick={handleBrowsePools}>
@@ -354,8 +354,8 @@ export default function MatchingStatusPage() {
               : matchStatus === 'unmatched'
                 ? '这场没成行，报名费已原路退回。看看下一场。'
                 : venueUnlocked
-                  ? '桌友和活动信息已解锁。今晚的安排在下面。'
-                  : '桌友已经定了。活动详情在下一页。'}
+                  ? '桌友和活动信息已解锁，今晚的安排在下面'
+                  : '桌友已经定了，活动详情在下一页'}
           </Text>
         ) : null}
       </View>
@@ -386,7 +386,7 @@ export default function MatchingStatusPage() {
                 <Text className='matching-status__full-pool-title'>这一桌已经满员</Text>
               </View>
               <Text className='matching-status__full-pool-text'>
-                悦仔做完最后确认就通知你。
+                悦仔做完最后确认就通知你
               </Text>
             </View>
             <Button
@@ -495,7 +495,7 @@ export default function MatchingStatusPage() {
       {matchStatus === 'matched' && vacatedSeatCount > 0 ? (
         <Card className='matching-status__notice-card'>
           <Text className='matching-status__notice-text'>
-            {`有位伙伴临时有事来不了，今晚是温馨的 ${groupDisplayCount} 人局`}
+            {`有位伙伴临时来不了，今晚这桌 ${groupDisplayCount} 人。`}
           </Text>
         </Card>
       ) : null}

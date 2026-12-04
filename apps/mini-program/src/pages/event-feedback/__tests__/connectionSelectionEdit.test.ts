@@ -199,13 +199,13 @@ describe('post-save confirmation copy', () => {
 describe('revealed-screen reveal promise (UIUX P1, 2026-11-10)', () => {
   it('uses the same server reveal instant as the edit save', () => {
     expect(buildSelectionAnticipationLine('2026-11-11T13:00:00.000Z')).toBe(
-      '你选的人，如果也选了你，11月11日 21:00 在连接里见',
+      '你选的人如果也选了你，11月11日 21:00 在连接里见',
     )
   })
 
   it('never invents a timing when the server sent none', () => {
     const line = buildSelectionAnticipationLine(null)
-    expect(line).toBe('你选的人，如果也选了你，互选揭晓后在连接里见')
+    expect(line).toBe('你选的人如果也选了你，互选揭晓后在连接里见')
     // The retired hardcoded promise must not come back, and no clock may leak.
     expect(line).not.toContain('第一时间')
     expect(line).not.toMatch(/\d{1,2}:\d{2}/)

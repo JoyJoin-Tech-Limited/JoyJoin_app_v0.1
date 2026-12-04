@@ -238,7 +238,7 @@ describe('recapSharePoster — content layout (spec 规格一 §2 / AC-4)', () =
     }
     // The carve-out is asserted explicitly (not silently skipped).
     expect(RECAP_SHARE_POSTER_AIGC_LABEL).toBe('内容由 AI 生成')
-    expect(RECAP_SHARE_POSTER_QR_COPY).toBe('扫码，遇见对味的局')
+    expect(RECAP_SHARE_POSTER_QR_COPY).toBe('遇见对味的局')
   })
 })
 

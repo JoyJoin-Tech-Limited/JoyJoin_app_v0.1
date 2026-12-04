@@ -527,7 +527,7 @@ export function getSquadChemistryTokens(chemistry?: OverallChemistry): SquadChem
       return {
         iconRef: 'warm',
         title: CHEMISTRY_TITLES.warm,
-        description: '同频感很稳定，适合边吃边慢慢聊开。',
+        description: '合拍感很稳定，适合边吃边慢慢聊开。',
         chipClassName: 'squad-unboxing__chemistry-chip--warm',
       }
     case 'cold':
@@ -688,7 +688,7 @@ export function buildFocusedNarrativeModel(
 
   const score = typeof pair.chemistryScore === 'number' ? pair.chemistryScore : null
   const verdict = opts.isBestPartner
-    ? '这是今晚和你最同频的人'
+    ? '这是今晚和你最合拍的人'
     : score === null
       ? '你们俩的气场很有意思'
       : score >= 85

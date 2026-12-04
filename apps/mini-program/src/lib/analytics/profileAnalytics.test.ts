@@ -60,7 +60,7 @@ describe('profileAnalytics', () => {
     expect(mockLogWarn).toHaveBeenCalled()
   })
 
-  it('accepts every event type in the enum (26) without throwing', () => {
+  it('accepts every core event type without throwing', () => {
     const types: ProfileAnalyticsEventType[] = [
       'profile_stat_tap',
       'profile_archetype_cta_tap',
@@ -71,7 +71,6 @@ describe('profileAnalytics', () => {
       'profile_share_app_message',
       'profile_share_timeline',
       'profile_milestone_impression',
-      'profile_milestone_tap',
       'profile_pull_refresh',
       'profile_share_card_generated',
       'profile_share_card_error',

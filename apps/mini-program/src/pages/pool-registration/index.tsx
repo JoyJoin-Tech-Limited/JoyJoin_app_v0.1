@@ -1347,7 +1347,7 @@ export default function PoolRegistrationPage() {
             reduceMotion={reduceMotion}
             footer={
               hasIntentSelection ? null : (
-                <Text className='pool-reg__helper'>至少选择 1 个期待方向后，悦仔才能帮你挑出同频的桌友。</Text>
+                <Text className='pool-reg__helper'>至少选择 1 个期待方向后，悦仔才能帮你挑出合拍的桌友。</Text>
               )
             }
           >

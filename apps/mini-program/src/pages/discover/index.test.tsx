@@ -223,7 +223,7 @@ describe('DiscoverPage editorial empty states', () => {
     expect(screen.getByTestId('discover-empty-state')).toHaveAttribute('data-variant', 'editorial')
     expect(screen.getByTestId('discover-empty-state')).toHaveAttribute('data-emotion', 'events')
     expect(screen.getByText('当前没有可报名的活动')).toBeInTheDocument()
-    expect(screen.getByText('活动上线后，会在这里展示。')).toBeInTheDocument()
+    expect(screen.getByText('活动上线后，会在这里展示')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: '清除筛选' })).not.toBeInTheDocument()
     expect(screen.getByTestId('city-unlock-feed-card')).toBeInTheDocument()
   })
@@ -252,6 +252,9 @@ describe('DiscoverPage editorial empty states', () => {
     expect(screen.getByTestId('pool-card-pool-1')).toHaveTextContent('周五饭局')
     expect(screen.queryByTestId('discover-empty-state')).not.toBeInTheDocument()
     expect(screen.getByTestId('city-unlock-feed-card')).toBeInTheDocument()
+    expect(screen.getByText('小桌局')).toBeInTheDocument()
+    expect(screen.getByText('4–6 人一桌')).toBeInTheDocument()
+    expect(screen.getByText('一家店')).toBeInTheDocument()
   })
 
   it('keeps loading and error branches unchanged and preserves retry wiring', () => {

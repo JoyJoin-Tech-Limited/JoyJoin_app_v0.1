@@ -182,7 +182,7 @@ describe('EventSummaryCard place field', () => {
     expect(container.querySelector('.footprint-oracle-card__place--pending')).not.toBeNull()
     expect(container.querySelector('.footprint-oracle-card__place-primary')).toHaveTextContent('场地安排中')
     expect(container.querySelector('.footprint-oracle-card__place-secondary'))
-      .toHaveTextContent('最晚活动前一天告诉你具体地点')
+      .toHaveTextContent('活动开始前 24 小时确认场地')
   })
 
   it('drops the spent promise inside 24h instead of repeating it', () => {
