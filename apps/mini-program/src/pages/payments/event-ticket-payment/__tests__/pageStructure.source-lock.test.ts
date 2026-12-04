@@ -87,4 +87,47 @@ describe('event-ticket-payment page structure source-lock', () => {
     expect(costSource).not.toContain('hoverClass=')
     expect(costSource).not.toContain('animation:')
   })
+
+  // Wave 2 P1 (2026-12-03): one fact, one home. The cost explanation sits
+  // inside the ticket body under the numbers; the duo lane sits under the
+  // ticket and above the plan list; the refund promise and the policy entry
+  // share the footer assurance block at the payment decision point.
+  it('keeps the inclusion link inside the ticket body, after the cost rows', () => {
+    const costIdx = source.indexOf('<CostBreakdown')
+    const inclusionIdx = source.indexOf("className='ticket-card__inclusion-link'")
+    const ticketCloseIdx = source.indexOf('</ReservationTicket>', costIdx)
+    expect(costIdx).toBeGreaterThan(-1)
+    expect(inclusionIdx).toBeGreaterThan(costIdx)
+    expect(inclusionIdx).toBeLessThan(ticketCloseIdx)
+  })
+
+  it('keeps the duo entry under the ticket and above the plan list', () => {
+    const ticketCloseIdx = source.indexOf('</ReservationTicket>')
+    const duoIdx = source.indexOf('<DuoEntryLink')
+    const planIdx = source.indexOf('<TicketPlanSelection')
+    expect(ticketCloseIdx).toBeGreaterThan(-1)
+    expect(duoIdx).toBeGreaterThan(ticketCloseIdx)
+    expect(planIdx).toBeGreaterThan(duoIdx)
+    // The duo lane is a way into the same purchase, never a policy footnote.
+    const trustIdx = source.indexOf("className='ticket-trust-row'")
+    expect(trustIdx).toBeGreaterThan(planIdx)
+  })
+
+  it('keeps the refund promise and policy entry in one footer assurance block', () => {
+    const assuranceIdx = source.indexOf("className='ticket-footer__assurance'")
+    const errorIdx = source.indexOf('{payment.error', assuranceIdx)
+    expect(assuranceIdx).toBeGreaterThan(-1)
+    expect(errorIdx).toBeGreaterThan(assuranceIdx)
+    const assuranceSurface = source.slice(assuranceIdx, errorIdx)
+    expect(assuranceSurface).toContain('<RefundGuaranteeLine visible={preRevealRefundEnabled}')
+    expect(assuranceSurface).toContain("className='ticket-footer__refund-link'")
+    expect(assuranceSurface).toContain('查看退款与取消政策')
+    expect(assuranceSurface).toContain('Taro.navigateTo({ url: MINI_PROGRAM_ROUTES.terms })')
+    expect(assuranceSurface.indexOf('<RefundGuaranteeLine')).toBeLessThan(
+      assuranceSurface.indexOf("className='ticket-footer__refund-link'"),
+    )
+    // The old scroll-content policy row is gone; the footer link is the only one.
+    expect(source).not.toContain("className='ticket-refund-link'")
+    expect(source).not.toContain('ticket-refund-link--pressed')
+  })
 })

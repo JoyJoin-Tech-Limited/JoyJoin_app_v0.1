@@ -45,6 +45,13 @@ interface TicketPlanSelectionProps {
    * recommended option; null/undefined = legacy three-plan layout.
    */
   vipMonthlyPlan?: VipMonthlyPlanView | null
+  /**
+   * Wave 2 P1 (2026-12-03): two cards render at rest; the rest sit behind
+   * 更多方案. State lives on the page so `plan_selector_impression` can report
+   * the list that was actually visible.
+   */
+  plansExpanded: boolean
+  onTogglePlans: () => void
 }
 
 export default function TicketPlanSelection({
@@ -61,6 +68,8 @@ export default function TicketPlanSelection({
   poolId,
   showWelcomeCouponHint = false,
   vipMonthlyPlan = null,
+  plansExpanded,
+  onTogglePlans,
 }: TicketPlanSelectionProps) {
   const handleSelect = (plan: SelectedPlan) => {
     haptics('light')
@@ -82,6 +91,61 @@ export default function TicketPlanSelection({
     ? [vipMonthlyPlan.description, vipMonthlyPlan.anchorLabel].filter(Boolean).join(' · ')
     : ''
 
+  // Wave 2 P1 (2026-12-03): one card definition list, two cards at rest.
+  // Every value comes from props that were already on screen — this is a
+  // re-layer, not a pricing change.
+  const planCards: Array<{
+    plan: SelectedPlan
+    title: string
+    price: number
+    desc: string | null
+    badge: { label: string; modifier: 'recommended' | 'best' | null } | null
+    recommended: boolean
+  }> = [
+    ...(vipMonthlyPlan
+      ? [{
+          plan: 'vip_monthly' as SelectedPlan,
+          title: vipMonthlyPlan.displayName,
+          price: vipMonthlyPlan.priceInCents,
+          desc: vipMonthlyDesc || null,
+          badge: { label: '推荐', modifier: 'recommended' as const },
+          recommended: true,
+        }]
+      : []),
+    {
+      plan: 'single',
+      title: '单场局票',
+      price: singlePrice,
+      desc: '先体验一场，合适再续杯',
+      badge: null,
+      recommended: false,
+    },
+    {
+      plan: 'pack_3',
+      title: '三连局包',
+      price: pack3Price,
+      desc: `3 场局名额，先认识三桌新朋友 · 每次约 ${formatPrice(Math.floor(pack3Price / 3))}`,
+      badge: { label: '先试试看', modifier: null },
+      recommended: false,
+    },
+    {
+      plan: 'pack_6',
+      title: '六连局包',
+      price: pack6Price,
+      desc: `6 场局名额，慢慢玩成常客 · 每次约 ${formatPrice(Math.floor(pack6Price / 6))}`,
+      badge: { label: '更灵活', modifier: 'best' },
+      recommended: false,
+    },
+  ]
+
+  const visiblePlans = plansExpanded ? planCards : planCards.slice(0, 2)
+  const hiddenPlanCount = planCards.length - 2
+  // A hidden plan can only be selected after expansion, so collapsing is
+  // offered only while the selection is one of the two resting cards. The
+  // selected plan is therefore never invisible.
+  const canCollapse = selectedPlan === 'single' || selectedPlan === 'vip_monthly'
+  const showMoreToggle = hiddenPlanCount > 0 && (!plansExpanded || canCollapse)
+
   return (
     <>
       <View className='ticket-plan-section'>
@@ -91,94 +155,48 @@ export default function TicketPlanSelection({
         </View>
 
         <View className='ticket-plan-cards'>
-          {/* D2 悦聚月卡 (flag checkoutSubscriptionUpsellEnabled): first
-              position, recommended badge. One-time purchase — renewal is
-              manual at full price, so no recurring-discount copy here. */}
-          {vipMonthlyPlan ? (
+          {visiblePlans.map((card) => (
             <View
-              className={`ticket-plan-card ticket-plan-card--recommended ${selectedPlan === 'vip_monthly' ? 'ticket-plan-card--selected' : ''}`}
+              key={card.plan}
+              className={`ticket-plan-card ${card.recommended ? 'ticket-plan-card--recommended' : ''} ${selectedPlan === card.plan ? 'ticket-plan-card--selected' : ''}`}
               hoverClass='ticket-plan-card--pressed'
-              onClick={() => handleSelect('vip_monthly')}
+              onClick={() => handleSelect(card.plan)}
             >
               <View className='ticket-plan-card__radio'>
-                <View className={`ticket-plan-card__radio-dot ${selectedPlan === 'vip_monthly' ? 'ticket-plan-card__radio-dot--active' : ''}`} />
+                <View className={`ticket-plan-card__radio-dot ${selectedPlan === card.plan ? 'ticket-plan-card__radio-dot--active' : ''}`} />
               </View>
               <View className='ticket-plan-card__body'>
                 <View className='ticket-plan-card__top'>
-                  <View className='ticket-plan-card__title-wrap'>
-                    <Text className='ticket-plan-card__title'>{vipMonthlyPlan.displayName}</Text>
-                    <View className='ticket-plan-card__badge ticket-plan-card__badge--recommended'>
-                      <Text>推荐</Text>
+                  {card.badge ? (
+                    <View className='ticket-plan-card__title-wrap'>
+                      <Text className='ticket-plan-card__title'>{card.title}</Text>
+                      <View className={`ticket-plan-card__badge${card.badge.modifier ? ` ticket-plan-card__badge--${card.badge.modifier}` : ''}`}>
+                        <Text>{card.badge.label}</Text>
+                      </View>
                     </View>
-                  </View>
-                  <Text className='ticket-plan-card__price'>{formatPrice(vipMonthlyPlan.priceInCents)}</Text>
+                  ) : (
+                    <Text className='ticket-plan-card__title'>{card.title}</Text>
+                  )}
+                  <Text className='ticket-plan-card__price'>{formatPrice(card.price)}</Text>
                 </View>
-                {vipMonthlyDesc ? <Text className='ticket-plan-card__desc'>{vipMonthlyDesc}</Text> : null}
+                {card.desc ? <Text className='ticket-plan-card__desc'>{card.desc}</Text> : null}
               </View>
             </View>
-          ) : null}
-
-          <View
-            className={`ticket-plan-card ${selectedPlan === 'single' ? 'ticket-plan-card--selected' : ''}`}
-            hoverClass='ticket-plan-card--pressed'
-            onClick={() => handleSelect('single')}
-          >
-            <View className='ticket-plan-card__radio'>
-              <View className={`ticket-plan-card__radio-dot ${selectedPlan === 'single' ? 'ticket-plan-card__radio-dot--active' : ''}`} />
-            </View>
-            <View className='ticket-plan-card__body'>
-              <View className='ticket-plan-card__top'>
-                <Text className='ticket-plan-card__title'>单场局票</Text>
-                <Text className='ticket-plan-card__price'>{formatPrice(singlePrice)}</Text>
-              </View>
-              <Text className='ticket-plan-card__desc'>先体验一场，合适再续杯</Text>
-            </View>
-          </View>
-
-          <View
-            className={`ticket-plan-card ${selectedPlan === 'pack_3' ? 'ticket-plan-card--selected' : ''}`}
-            hoverClass='ticket-plan-card--pressed'
-            onClick={() => handleSelect('pack_3')}
-          >
-            <View className='ticket-plan-card__radio'>
-              <View className={`ticket-plan-card__radio-dot ${selectedPlan === 'pack_3' ? 'ticket-plan-card__radio-dot--active' : ''}`} />
-            </View>
-            <View className='ticket-plan-card__body'>
-              <View className='ticket-plan-card__top'>
-                <View className='ticket-plan-card__title-wrap'>
-                  <Text className='ticket-plan-card__title'>三连局包</Text>
-                  <View className='ticket-plan-card__badge'>
-                    <Text>先试试看</Text>
-                  </View>
-                </View>
-                <Text className='ticket-plan-card__price'>{formatPrice(pack3Price)}</Text>
-              </View>
-              <Text className='ticket-plan-card__desc'>3 场局名额，先认识三桌新朋友 · 每次约 {formatPrice(Math.floor(pack3Price / 3))}</Text>
-            </View>
-          </View>
-
-          <View
-            className={`ticket-plan-card ${selectedPlan === 'pack_6' ? 'ticket-plan-card--selected' : ''}`}
-            hoverClass='ticket-plan-card--pressed'
-            onClick={() => handleSelect('pack_6')}
-          >
-            <View className='ticket-plan-card__radio'>
-              <View className={`ticket-plan-card__radio-dot ${selectedPlan === 'pack_6' ? 'ticket-plan-card__radio-dot--active' : ''}`} />
-            </View>
-            <View className='ticket-plan-card__body'>
-              <View className='ticket-plan-card__top'>
-                <View className='ticket-plan-card__title-wrap'>
-                  <Text className='ticket-plan-card__title'>六连局包</Text>
-                  <View className='ticket-plan-card__badge ticket-plan-card__badge--best'>
-                    <Text>更灵活</Text>
-                  </View>
-                </View>
-                <Text className='ticket-plan-card__price'>{formatPrice(pack6Price)}</Text>
-              </View>
-              <Text className='ticket-plan-card__desc'>6 场局名额，慢慢玩成常客 · 每次约 {formatPrice(Math.floor(pack6Price / 6))}</Text>
-            </View>
-          </View>
+          ))}
         </View>
+
+        {showMoreToggle ? (
+          <View
+            className='ticket-plan-more'
+            hoverClass='ticket-plan-more--pressed'
+            onClick={() => {
+              haptics('light')
+              onTogglePlans()
+            }}
+          >
+            <Text className='ticket-plan-more__text'>{plansExpanded ? '收起' : '更多方案'}</Text>
+          </View>
+        ) : null}
 
         {/* F4-b eligibility note: plan-neutral canonical vocabulary only
             (连局包 / 悦聚卡 per brand-copy-strategy §3.1). If server-side

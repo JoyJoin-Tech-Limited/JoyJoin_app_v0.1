@@ -147,14 +147,15 @@ $ticket-text-code: $color-text-tertiary-on-light; // small print on the cream st
     }
   }
 
-  // Card-adjacent cost explanation link: 88rpx target, no extra top spacing.
+  // Cost explanation link inside the ticket body: 88rpx target, no gutters
+  // (the body already carries the 32rpx page padding).
   &__inclusion-link {
     position: relative;
     display: inline-flex;
     align-items: center;
     gap: 8rpx;
     min-height: $cta-min-tap;
-    margin: 0 $container-padding;
+    margin: 16rpx 0 0;
     padding: 0;
     border-radius: $radius-md;
 
@@ -450,6 +451,43 @@ $ticket-text-code: $color-text-tertiary-on-light; // small print on the cream st
       line-height: 1.5;
       color: $color-error;
     }
+  }
+
+  // Wave 2 P1 (2026-12-03): the refund promise and the policy entry are one
+  // assurance block at the payment decision point. The guarantee line keeps
+  // its own flag gate; the policy link is always reachable, so the promise is
+  // never shown without a way to read the full terms.
+  &__assurance {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4rpx;
+    margin-top: 12rpx;
+  }
+
+  &__refund-link {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4rpx;
+    padding: 4rpx 0;
+    opacity: 1;
+
+    &--pressed {
+      opacity: 0.7;
+    }
+  }
+
+  &__refund-link-text {
+    font-family: $font-ui;
+    font-size: $font-size-xs;
+    color: $color-primary;
+  }
+
+  &__refund-link-arrow {
+    font-family: $font-ui;
+    font-size: $font-size-sm;
+    color: $color-primary;
   }
 }
 
@@ -767,6 +805,25 @@ $ticket-text-code: $color-text-tertiary-on-light; // small print on the cream st
     font-size: $font-size-xs;
     color: $ticket-text-muted;
     line-height: 1.5;
+  }
+}
+
+// Wave 2 P1 (2026-12-03): 更多方案 text toggle. Quiet System-UI affordance —
+// not a second solid CTA; the sticky 确认订座 remains the only filled button.
+.ticket-plan-more {
+  display: flex;
+  justify-content: center;
+  margin-top: 16rpx;
+
+  &__text {
+    font-family: $font-ui;
+    font-size: $font-size-sm;
+    color: $color-primary;
+    line-height: 1.5;
+  }
+
+  &--pressed {
+    opacity: 0.7;
   }
 }
 
@@ -1271,40 +1328,15 @@ $ticket-text-code: $color-text-tertiary-on-light; // small print on the cream st
   }
 }
 
-.ticket-refund-link {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 4rpx;
-  margin: 12rpx 32rpx 0;
-  padding: 8rpx 0;
-
-  &__text {
-    font-family: $font-ui;
-    font-size: $font-size-xs;
-    color: $color-primary;
-  }
-
-  &__arrow {
-    font-family: $font-ui;
-    font-size: $font-size-sm;
-    color: $color-primary;
-  }
-
-  &--pressed {
-    opacity: 0.7;
-  }
-}
-
 // ── Duo Entry Link ──
-// 转化 P1a (2026-10-21, AC-07): quiet text-link register, same family as
-// .ticket-refund-link above (text + › + pressed tint). Trust-cluster rhythm:
-// 16rpx below the trust row; the refund link's own 12rpx margin-top follows
-// unchanged. The 88rpx min-height is the P1a design spec's touch target — the
-// one deliberate deviation from the refund link's caption-tight row height.
-// The pressed tint rides inside a 16rpx radius so the hoverClass read stays a
-// whisper, never a band. Zero animation — the checkout choreography budget is
-// zero (对标平台 §5.3.2 register shared with P0d).
+// 转化 P1a (2026-10-21, AC-07): quiet text-link register (text + › + pressed
+// tint). Wave 2 P1 (2026-12-03) moved it out of the policy cluster to sit
+// directly under the ticket and above the plan list — the duo lane is a way
+// into the same purchase, so it must never read as a policy footnote. It still
+// precedes payment. The 88rpx min-height is the P1a design spec's touch
+// target. The pressed tint rides inside a 16rpx radius so the hoverClass read
+// stays a whisper, never a band. Zero animation — the checkout choreography
+// budget is zero (对标平台 §5.3.2 register shared with P0d).
 .ticket-duo-link {
   display: flex;
   align-items: center;
