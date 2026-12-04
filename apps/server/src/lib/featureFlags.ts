@@ -121,6 +121,11 @@ export const FLAG_ENV_MAP: Record<string, string> = {
   /** 报名页保底权益承诺：只在 venueDealsEnabled 之外单独开启，且仍需池级 hasGuaranteedDeal=true。
    *  Env fallback: VENUE_DEAL_PROMISE_ENABLED (default: false). */
   venueDealPromiseEnabled: "VENUE_DEAL_PROMISE_ENABLED",
+  /** Payment Ritual V2 (2026-12-03): ships dark until
+   *  payment_ritual_events exists in the environment. Analytics inserts are
+   *  non-fatal, so enabling before the migration silently drops events.
+   *  Env fallback: PAYMENT_RITUAL_V2_ENABLED (default: false). */
+  paymentRitualV2Enabled: "PAYMENT_RITUAL_V2_ENABLED",
   /** Events-card open-box entry: a matched-but-unopened table renders as a
    *  sealed card (seal stack + 「开箱看桌友」 capsule) and taps go straight to
    *  the reveal ceremony instead of the waiting room. Guards BOTH the capsule
@@ -648,6 +653,8 @@ export const DEFAULT_FLAG_VALUES: Record<string, boolean> = {
   venueDealsEnabled: false,
   /** 报名页承诺独立暗发；只有保底配置与真实 Step 0 验收完成后才可开启。 */
   venueDealPromiseEnabled: false,
+  /** Payment Ritual V2 ships dark until 0111 is applied to staging/prod. */
+  paymentRitualV2Enabled: false,
   /** Events-card open-box entry ships ON: the sealed card is the entry the
    *  reveal ceremony was missing, and one flip reverts both it and the route. */
   eventCardOpenBoxEntryEnabled: true,

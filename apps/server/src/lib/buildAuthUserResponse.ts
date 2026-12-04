@@ -155,6 +155,7 @@ const [
     gatheringRoomEnabled,
     venueDealsEnabled,
     venueDealPromiseEnabled,
+    paymentRitualV2Enabled,
     eventCardOpenBoxEntryEnabled,
     icebreakerHapticGrammarEnabled,
     icebreakerMoodFieldEnabled,
@@ -226,6 +227,7 @@ const [
     getFeatureFlag('gatheringRoomEnabled', false),
     getFeatureFlag('venueDealsEnabled', false),
     getFeatureFlag('venueDealPromiseEnabled', false),
+    getFeatureFlag('paymentRitualV2Enabled', false),
     getFeatureFlag('eventCardOpenBoxEntryEnabled', true),
     getFeatureFlag('icebreakerHapticGrammarEnabled', false),
     getFeatureFlag('icebreakerMoodFieldEnabled', false),
@@ -371,7 +373,9 @@ const [
       gatheringRoomEnabled,
       /** 场地专属优惠票券卡（S3）用户可见开关，默认暗发。 */
       venueDealsEnabled,
-    venueDealPromiseEnabled,
+      venueDealPromiseEnabled,
+      /** Payment Ritual V2 (payment page ritual copy/overlay). */
+      paymentRitualV2Enabled,
       /** Events-card sealed table entry into the reveal ceremony. */
       eventCardOpenBoxEntryEnabled,
       icebreakerAcknowledgmentBeatEnabled,
