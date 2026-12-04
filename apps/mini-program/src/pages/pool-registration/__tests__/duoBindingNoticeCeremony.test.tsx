@@ -101,3 +101,46 @@ describe('Batch B notice 接线与文案所有权（AC-6/7/8）', () => {
     expect(ceremonySource).not.toContain('这局已经有同行了，这次就各排各的')
   })
 })
+
+// Wave 2 P1 (2026-12-03): the receipt block repeated 「已加入这场…」 and the
+// notification paragraph explained the same next step twice. They merge into
+// one 「接下来」 block; the reminder scope stays honest and the button keeps
+// its user-gesture wiring.
+describe('PoolRegistrationSuccessCeremony — 接下来（Wave 2 P1）', () => {
+  it('renders one next-step block with the honest reminder scope', () => {
+    renderCeremony({ duoBindingNotice: null, highlights: ['咖啡爱好者'] })
+
+    expect(screen.getByText('接下来')).not.toBeNull()
+    expect(screen.getByText('我们会按你的预算和期待排桌，有结果第一时间通知你。')).not.toBeNull()
+    expect(screen.getByText('排桌完成、活动当天和回顾时提醒你')).not.toBeNull()
+    expect(screen.getByText('开启活动消息提醒')).not.toBeNull()
+    // The receipt title and the authorization paragraph were the duplicate layers.
+    expect(screen.queryByText('报名已确认')).toBeNull()
+    expect(screen.queryByText(/总是保持以上选择/)).toBeNull()
+  })
+
+  it('keeps the next block after the duo lines and before the pills', () => {
+    renderCeremony({ highlights: ['咖啡爱好者'] })
+
+    const extras = screen.getByTestId('ceremony-children')
+    const children = Array.from(extras.children)
+    const nextIdx = children.findIndex((child) => child.className === 'registration-ceremony__next')
+    const pillsIdx = children.findIndex((child) => child.className === 'registration-ceremony__pills')
+    expect(children[0]?.className).toBe('registration-ceremony__text')
+    expect(nextIdx).toBe(1)
+    expect(pillsIdx).toBeGreaterThan(nextIdx)
+  })
+
+  it('keeps the user-gesture notify wiring and drops the receipt component', () => {
+    const ceremonySource = readFileSync(
+      resolve(__dirname, '..', 'components', 'PoolRegistrationSuccessCeremony.tsx'),
+      'utf-8',
+    )
+
+    expect(ceremonySource).toContain('onClick={handleEnableNotifications}')
+    expect(ceremonySource).toContain("notificationsEnabled ? '已开启提醒' : '开启活动消息提醒'")
+    expect(ceremonySource).toContain('registration_terminal_notify_tap')
+    expect(ceremonySource).not.toContain('XiaoyuePaymentReceipt')
+    expect(ceremonySource).not.toContain('DEFAULT_MASCOT_DISPLAY_NAME')
+  })
+})
