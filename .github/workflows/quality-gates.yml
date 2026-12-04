@@ -62,6 +62,15 @@ jobs:
       - name: Verify env, secret, legacy, and import-boundary guardrails
         run: node scripts/check/check-guardrails.mjs
 
+      - name: Verify copy-length ratchet and protected copy
+        run: node scripts/check/check-copy-length.mjs
+
+      - name: Run copy-length contract fixtures
+        run: node --test scripts/check/check-copy-length.test.mjs
+
+      - name: Verify per-PR copy does not increase (net chars <= 0)
+        run: node scripts/check/check-copy-length.mjs --report --fail-on-net-increase
+
       - name: Verify workspace dependency ownership
         run: node scripts/check/check-workspace-dependency-ownership.mjs
 

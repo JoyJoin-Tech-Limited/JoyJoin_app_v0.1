@@ -1,7 +1,7 @@
 # 2026-12-03 文案压缩决策与下一波执行计划
 
 - **日期：** 2026-12-03
-- **状态：** Conditional GO。Wave 1 四屏可执行；全站 -60% 与全局去标点不执行。
+- **状态：** 执行收口（2026-12-04）。Wave 1/2/3a 与前置门已合并；4×5 截图、真机与 5 秒测试待人工执行。全站 -60% 与全局去标点不执行。
 - **范围：** `apps/mini-program`（唯一在发货的用户端）。
 - **关系：** 本文是 [`2026-12-02-text-layer-inventory.md`](./2026-12-02-text-layer-inventory.md) 的决策与执行层，承接 [`uiux-first-principles-reduction-audit-20261202.md`](./uiux-first-principles-reduction-audit-20261202.md) 的减法方向，不重新打开已落地的删减。
 - **一句话：** 不要再问「还能删多少字」，要问「这一屏只剩一个主张了吗」。
@@ -605,3 +605,59 @@ Step 0 / Step 1 / Step 2 / Confirm / Cashier / Success / Terminal。每个状态
 - Personality/Flash/Icebreaker
 - New features
 ```
+
+---
+
+## 执行记录（2026-12-04）
+
+### 已合并范围
+
+| 范围 | PR | 结果 |
+|------|----|------|
+| 决策文档 | #680 | 本文 |
+| Wave 1 | #681 | 兴趣 3→2、排桌中 3→2、活动详情 6→4；结果页 4→4 未动 |
+| Wave 2 P0 | #682 | Step 1/2 事实条，Confirm 眉题与装饰进度条删除 |
+| Wave 2 P1 | #683 | 收银台方案折叠为 2 + 「更多方案」，退款/手续费合并，双人入口前移 |
+| Wave 2 Success | #684 | 回执 + 提醒合并为「接下来」 |
+| Wave 2 Terminal | #685 | 已报名状态价格/退款内联 |
+| Wave 3a | #686 | Step 0 三个同级披露折叠为一个安静行 |
+| 跟随修正 | #687 / #688 | profile guidance 契约与主分支测试对齐 |
+| **前置门（本 PR）** | — | copy-length ratchet、`--report`、protected list、PR 模板、4×5 基线 |
+
+累计层数：23 → 12（-47.8%），Wave 1 16 → 12（-25%）。结果页保持 4 层，仅做回归。
+
+### 前置门交付物
+
+| 交付物 | 路径 |
+|--------|------|
+| copy-length ratchet + `--report` + `--fail-on-net-increase` | `scripts/check/check-copy-length.mjs` |
+| 28 字上限基线（10 条） | `scripts/check/copy-length-baseline.json` |
+| 可见文案净字基准（1175 条 / 11130 字） | `scripts/check/copy-length-report-baseline.json` |
+| 硬冻结句子（26 条，删除或改写即失败） | `scripts/check/copy-length-protected.json` |
+| 契约 fixture（12 条） | `scripts/check/check-copy-length.test.mjs` |
+| 4×5 状态与结构基线 | [`2026-12-04-copy-compression-4x5-baseline.md`](./2026-12-04-copy-compression-4x5-baseline.md) |
+| PR 三字段（一屏一命题 / 内容层计数 / 删除去向表） | `.github/pull_request_template.md` |
+| CI 步骤（ratchet / fixtures / net ≤ 0） | `.github/workflows/quality-gates.yml` |
+
+`copy-length-report-baseline.json` 是单调门的冻结参照，普通 PR 不得重写；只有显式重新冻结（并在 PR 说明原因）才可用 `--write-report-baseline` 更新。
+
+### 本 PR 已执行的验证
+
+| 命令 | 结果 |
+|------|------|
+| `npm run guardrails` | exit 0（含 ratchet、12 fixtures、净字 gate） |
+| `npm run typecheck -w mini-program` | exit 0 |
+| `npm run typecheck -w @joyjoin/shared` | exit 0 |
+| `npm run test -w mini-program` | 418 files / 4164 passed，1 skipped，exit 0 |
+| `node scripts/check/check-copy-length.mjs --report --fail-on-net-increase` | 11130 字，delta 0，exit 0 |
+| `node --test scripts/check/check-copy-length.test.mjs` | 12/12 passed |
+
+### 仍待人工执行（未通过，不得写成已通过）
+
+- 4×5 = 20 个状态的 DevTools 截图矩阵。
+- iOS / Android 各一台真机（每屏 8 个关键状态）。
+- 三屏 5 秒回忆测试 ≥4/5。
+- 结果页回归截图。
+- 上线后 2 周 outcome baseline（<100 样本记 INSUFFICIENT_DATA）。
+
+结构性与 CI 门已收口；上述渲染/真人证据完成前，发布状态仍是「前置门已合并、人工门待跑」，不是无条件 GO。
