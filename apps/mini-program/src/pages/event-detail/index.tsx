@@ -188,7 +188,18 @@ export default function EventDetailPage() {
       <View className='event-detail__hero event-detail__hero--animated'>
         <View className='event-detail__hero-content'>
           <Text className='event-detail__title'>{event.title ?? '悦聚活动'}</Text>
-          {event.type ? <Text className='event-detail__type-badge'>{event.type}</Text> : null}
+          {/* Wave 1 (2026-12-03 copy-layer decision): identity absorbs the
+              type badge, headcount and status. Four fact rows below became a
+              two-row facts card; this meta line is the only place they render. */}
+          <View className='event-detail__hero-meta'>
+            {event.type ? <Text className='event-detail__type-badge'>{event.type}</Text> : null}
+            {event.attendeeCount ? (
+              <Text className='event-detail__type-badge'>{event.attendeeCount} 人</Text>
+            ) : null}
+            {getEventPoolStatusLabel(event.status) ? (
+              <Text className='event-detail__type-badge'>{getEventPoolStatusLabel(event.status)}</Text>
+            ) : null}
+          </View>
         </View>
       </View>
 
@@ -211,18 +222,6 @@ export default function EventDetailPage() {
             ) : null}
           </View>
         </View>
-        {event.attendeeCount ? (
-          <View className='event-detail__info-row'>
-            <Text className='event-detail__info-label'>人数</Text>
-            <Text className='event-detail__info-value'>{event.attendeeCount} 人</Text>
-          </View>
-        ) : null}
-        {getEventPoolStatusLabel(event.status) ? (
-          <View className='event-detail__info-row'>
-            <Text className='event-detail__info-label'>状态</Text>
-            <Text className='event-detail__info-value'>{getEventPoolStatusLabel(event.status)}</Text>
-          </View>
-        ) : null}
       </View>
 
       {/* P0c/P0e trust layer, merged 2026-12-02 (M3): 怎么玩 is one card —
@@ -240,32 +239,36 @@ export default function EventDetailPage() {
         </View>
       ) : null}
 
-      {event.description ? (
-        <View className='event-detail__card'>
-          <Text className='event-detail__description-title'>活动介绍</Text>
-          <Text className='event-detail__description'>{event.description}</Text>
+      {/* Wave 1 (2026-12-03 copy-layer decision): block 4 is 介绍 + 客服页脚.
+          The 「活动介绍」 title restated the body, and the support card repeated
+          a whole pitch; the description now opens the card and the single scope
+          line closes it. Both stay outside any disclosure (trust layer). The
+          card renders even when a description is absent — support must stay
+          reachable. */}
+      <View className='event-detail__card'>
+        {event.description ? (
+          <>
+            <Text className='event-detail__description'>{event.description}</Text>
+            <View className='event-detail__flow-divider' aria-hidden='true' />
+          </>
+        ) : null}
+        <View className='event-detail__support-row'>
+          <Text className='event-detail__support-subtitle'>需要帮忙？活动安排、签到、现场问题都能问</Text>
+          {/* Native WeChat customer-service session (open-type="contact") —
+              no QR asset to maintain, user never leaves the mini program.
+              sessionFrom carries the surface + event for agent context. */}
+          <Button
+            className='event-detail__support-btn'
+            openType='contact'
+            sessionFrom={`event-detail:${eventId}`}
+            showMessageCard
+            sendMessageTitle={event.title ?? '悦聚活动'}
+            sendMessagePath={`/pages/event-detail/index?id=${eventId}`}
+            onClick={() => eventsAnalytics.track('support_contact_tap', { location: 'event-detail', eventId })}
+          >
+            联系客服
+          </Button>
         </View>
-      ) : null}
-
-      <View className='event-detail__card event-detail__support-card'>
-        <View className='event-detail__support-copy'>
-          <Text className='event-detail__support-title'>需要帮忙？</Text>
-          <Text className='event-detail__support-subtitle'>活动安排、签到、现场问题都能问</Text>
-        </View>
-        {/* Native WeChat customer-service session (open-type="contact") —
-            no QR asset to maintain, user never leaves the mini program.
-            sessionFrom carries the surface + event for agent context. */}
-        <Button
-          className='event-detail__support-btn'
-          openType='contact'
-          sessionFrom={`event-detail:${eventId}`}
-          showMessageCard
-          sendMessageTitle={event.title ?? '悦聚活动'}
-          sendMessagePath={`/pages/event-detail/index?id=${eventId}`}
-          onClick={() => eventsAnalytics.track('support_contact_tap', { location: 'event-detail', eventId })}
-        >
-          联系客服
-        </Button>
       </View>
 
         </View>

@@ -929,13 +929,14 @@ export default function ExtendedDataPage() {
     <View className={pageClassName}>
       <View className='extended-data__header extended-data__stage extended-data__stage--1'>
         {/* 装盒进度 spine (Bet 3) replaces the old "Onboarding 3 / 4"
-            eyebrow pill in place. */}
+            eyebrow pill in place. The old H1 was deleted in Wave 1
+            (2026-12-03 copy-layer decision): the Xiaoyue bubble below is the
+            only instruction, and the H1 repeated the same action. */}
         <BoxJourneySpine
           step={2}
           accentColor={archetypeAccent}
           className='extended-data__spine'
         />
-        <Text className='extended-data__title'>把兴趣热度标出来</Text>
       </View>
 
       <View className='extended-data__coach extended-data__stage extended-data__stage--2'>

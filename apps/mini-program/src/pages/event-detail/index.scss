@@ -87,6 +87,13 @@
     margin-bottom: $spacing-sm;
   }
 
+  &__hero-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: $spacing-xs;
+  }
+
   &__type-badge {
     display: inline-block;
     padding: $spacing-xs $spacing-md;
@@ -122,36 +129,17 @@
   // M3 2026-12-02: the FAQ now lives inside the 怎么玩 card; the standalone
   // variant class was removed with the merge.
 
-  &__support-card {
+  // Wave 1 (2026-12-03): block 4 merges description + support. The card keeps
+  // the standard surface; support is a quiet footer row, not a second card
+  // competing with the bottom action bar.
+  &__support-row {
     display: flex;
     align-items: center;
     gap: $spacing-md;
-    // Quiet secondary surface: the bottom action bar is the only filled CTA
-    // on this screen, so support stays a flat tint instead of a second
-    // gradient card competing for the same attention.
-    background: rgba($color-primary, 0.04);
-    border: 1rpx solid rgba($color-primary, 0.12);
-
-    &:active {
-      transform: scale(0.98);
-    }
-  }
-
-  &__support-copy {
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-    gap: 10rpx;
-  }
-
-  &__support-title {
-    display: block;
-    font-size: $type-title;
-    font-weight: $font-weight-bold;
-    color: $color-text-primary;
   }
 
   &__support-subtitle {
+    flex: 1;
     display: block;
     font-size: $type-caption;
     color: $color-text-secondary;
@@ -214,14 +202,6 @@
     font-size: $type-caption;
     color: $color-text-tertiary-on-light;
     font-weight: $font-weight-normal;
-  }
-
-  &__description-title {
-    display: block;
-    font-size: $type-title;
-    font-weight: $font-weight-bold;
-    color: $color-text-primary;
-    margin-bottom: $spacing-sm;
   }
 
   &__description {
