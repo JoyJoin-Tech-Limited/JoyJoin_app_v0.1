@@ -28,14 +28,18 @@ interface RenderOptions {
   selectedPlan?: SelectedPlan
   vipMonthlyPlan?: VipMonthlyPlanView | null
   showWelcomeCouponHint?: boolean
+  plansExpanded?: boolean
   onSelectPlan?: (plan: SelectedPlan) => void
+  onTogglePlans?: () => void
 }
 
 function renderSelection({
   selectedPlan = 'single',
   vipMonthlyPlan = null,
   showWelcomeCouponHint = false,
+  plansExpanded = false,
   onSelectPlan = vi.fn(),
+  onTogglePlans = vi.fn(),
 }: RenderOptions = {}) {
   const currentPrice =
     selectedPlan === 'vip_monthly'
@@ -59,28 +63,59 @@ function renderSelection({
       poolId='pool-1'
       showWelcomeCouponHint={showWelcomeCouponHint}
       vipMonthlyPlan={vipMonthlyPlan}
+      plansExpanded={plansExpanded}
+      onTogglePlans={onTogglePlans}
     />,
   )
 }
 
+// Wave 2 P1 (2026-12-03): the cashier shows two plan cards at rest. The rest of
+// the list sits behind 更多方案, and the metadata/analytics contract follows
+// what is actually rendered.
+describe('TicketPlanSelection — collapsed plan list (Wave 2 P1)', () => {
+  it('renders two legacy cards at rest and reveals the third behind 更多方案', () => {
+    const onTogglePlans = vi.fn()
+    const { container } = renderSelection({ onTogglePlans })
+
+    expect(container.querySelectorAll('.ticket-plan-card')).toHaveLength(2)
+    const text = container.textContent ?? ''
+    expect(text.indexOf('单场局票')).toBeLessThan(text.indexOf('三连局包'))
+    expect(screen.queryByText('六连局包')).not.toBeInTheDocument()
+    expect(screen.queryByText('更灵活')).not.toBeInTheDocument()
+
+    fireEvent.click(screen.getByText('更多方案'))
+    expect(onTogglePlans).toHaveBeenCalledTimes(1)
+
+    const expanded = renderSelection({ plansExpanded: true })
+    expect(expanded.container.querySelectorAll('.ticket-plan-card')).toHaveLength(3)
+    expect(screen.getByText('六连局包')).toBeInTheDocument()
+    expect(screen.getByText('更灵活')).toBeInTheDocument()
+    expect(screen.getByText('收起')).toBeInTheDocument()
+  })
+
+  it('keeps the list open once a pack is selected — the chosen card can never hide', () => {
+    const { container } = renderSelection({ selectedPlan: 'pack_3', plansExpanded: true })
+    expect(container.querySelectorAll('.ticket-plan-card')).toHaveLength(3)
+    expect(screen.queryByText('收起')).not.toBeInTheDocument()
+    expect(screen.queryByText('更多方案')).not.toBeInTheDocument()
+  })
+})
+
 describe('TicketPlanSelection — legacy layout (D2 flag off / offer absent)', () => {
-  it('renders exactly the three legacy plans in canonical order', () => {
+  it('renders the two first legacy plans in canonical order, more on demand', () => {
     const { container } = renderSelection()
 
-    expect(container.querySelectorAll('.ticket-plan-card')).toHaveLength(3)
+    expect(container.querySelectorAll('.ticket-plan-card')).toHaveLength(2)
     expect(screen.queryByText('悦聚月卡')).not.toBeInTheDocument()
 
     const text = container.textContent ?? ''
     const singleIdx = text.indexOf('单场局票')
     const pack3Idx = text.indexOf('三连局包')
-    const pack6Idx = text.indexOf('六连局包')
     expect(singleIdx).toBeGreaterThanOrEqual(0)
     expect(pack3Idx).toBeGreaterThan(singleIdx)
-    expect(pack6Idx).toBeGreaterThan(pack3Idx)
 
-    // Existing badges and per-event anchors stay untouched.
+    // The first card keeps its badge and the pack anchor stays on the card.
     expect(screen.getByText('先试试看')).toBeInTheDocument()
-    expect(screen.getByText('更灵活')).toBeInTheDocument()
     expect(screen.getByText(/3 场局名额.*每次约 ¥70/)).toBeInTheDocument()
   })
 
@@ -93,16 +128,22 @@ describe('TicketPlanSelection — legacy layout (D2 flag off / offer absent)', (
 })
 
 describe('TicketPlanSelection — 悦聚月卡 upsell (D2 flag on + plan present)', () => {
-  it('renders four plans with the monthly card FIRST and a 推荐 badge', () => {
+  it('renders the monthly card FIRST, two cards at rest, four when expanded', () => {
     const { container } = renderSelection({ vipMonthlyPlan: VIP_MONTHLY_PLAN })
 
-    expect(container.querySelectorAll('.ticket-plan-card')).toHaveLength(4)
+    expect(container.querySelectorAll('.ticket-plan-card')).toHaveLength(2)
     expect(screen.getByText('悦聚月卡')).toBeInTheDocument()
     expect(screen.getByText('推荐')).toBeInTheDocument()
     expect(screen.getByText('¥98')).toBeInTheDocument()
+    expect(screen.queryByText('三连局包')).not.toBeInTheDocument()
 
     const text = container.textContent ?? ''
     expect(text.indexOf('悦聚月卡')).toBeLessThan(text.indexOf('单场局票'))
+
+    const expanded = renderSelection({ vipMonthlyPlan: VIP_MONTHLY_PLAN, plansExpanded: true })
+    expect(expanded.container.querySelectorAll('.ticket-plan-card')).toHaveLength(4)
+    expect(screen.getByText('三连局包')).toBeInTheDocument()
+    expect(screen.getByText('六连局包')).toBeInTheDocument()
   })
 
   it('renders the derived per-event anchor line alongside the server copy', () => {
@@ -171,6 +212,8 @@ describe('TicketPlanSelection — P0 Xiaoyue checkout clarity wiring', () => {
         }}
         effectiveCouponCode='WELCOME20'
         poolId='pool-1'
+        plansExpanded
+        onTogglePlans={vi.fn()}
       />,
     )
 
