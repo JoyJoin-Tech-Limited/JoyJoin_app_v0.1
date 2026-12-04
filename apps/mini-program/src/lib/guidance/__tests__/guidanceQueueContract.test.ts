@@ -373,10 +373,15 @@ describe('W3 — profile_equipment_first_entitlement (equipment guidance V1, 202
     expect(text).not.toMatch(/倒计时|[0-9]+[天日小时分钟秒]内/)
   })
 
-  it('profile page wires pendingEntitlements + umbrella into the queue and renders the warm dot', () => {
+  // 2026-12-04: the profile tab was cut to four blocks (9af81a83e); the
+  // equipment-wait dot/chip lost its host and only dead SCSS remained. The
+  // queue wiring is still real, so assert that and lock the retired
+  // affordance out instead of expecting a node the page no longer renders.
+  it('profile page wires pendingEntitlements + umbrella without the retired equipment-wait dot', () => {
     expect(profilePageSource).toContain('pendingEntitlements: pendingEntitlementCount')
-    expect(profilePageSource).toContain('profile-page__equipment-wait-dot')
-    expect(profileScssSource).toContain('&__equipment-wait-dot')
+    expect(profilePageSource).not.toContain('profile-page__equipment-wait-dot')
+    expect(profileScssSource).not.toContain('&__equipment-wait-dot')
+    expect(profileScssSource).not.toContain('&__equipment-wait-chip')
   })
 })
 
