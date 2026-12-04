@@ -54,15 +54,7 @@
   }
 
   &__spine {
-    margin-bottom: $spacing-sm;
-  }
-
-  &__title {
-    @include type-display-page-title;
-    display: block;
-    margin-top: $spacing-sm;
-    font-size: $font-size-2xl;
-    color: $color-text-primary;
+    margin-bottom: 0;
   }
 
   &__coach {

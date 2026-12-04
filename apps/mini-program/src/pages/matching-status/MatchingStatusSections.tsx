@@ -80,9 +80,8 @@ export function MatchingStatusPendingSection({
               lazyLoad
             />
           </View>
-          {waitingCopy.badge ? (
-            <Text className='matching-status__waiting-badge'>{waitingCopy.badge}</Text>
-          ) : null}
+          {/* One state line only (Wave 1, 2026-12-03): the old badge repeated
+              the headline's fact above it. */}
           <Text className='matching-status__waiting-title'>{waitingCopy.headline}</Text>
         </View>
 

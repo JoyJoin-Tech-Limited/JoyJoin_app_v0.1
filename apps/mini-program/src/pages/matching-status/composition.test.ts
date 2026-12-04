@@ -94,4 +94,16 @@ describe('matching-status page composition', () => {
     expect(highlightsIndex).toBeGreaterThan(headlineIndex)
     expect(bodyIndex).toBeGreaterThan(highlightsIndex)
   })
+
+  it('renders one waiting state line (Wave 1, 2026-12-03)', () => {
+    const viewModelsSource = readFileSync(
+      new URL('../../../../../packages/shared/src/features/matching-status/viewModels.ts', import.meta.url),
+      'utf8',
+    )
+    expect(sectionsSource).not.toContain('waiting-badge')
+    expect(sectionsSource).not.toContain('waitingCopy.badge')
+    expect(sectionsSource.match(/matching-status__waiting-title/g)?.length).toBe(1)
+    // The field is deleted, not just unused — a caller cannot re-add the badge.
+    expect(viewModelsSource).not.toContain('badge:')
+  })
 })
