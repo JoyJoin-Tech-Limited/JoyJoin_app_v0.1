@@ -94,6 +94,7 @@ import PoolRegistrationVibePeek from './components/PoolRegistrationVibePeek'
 import XiaoyueCoachCard from './components/XiaoyueCoachCard'
 import XiaoyueLetterCard from './components/XiaoyueLetterCard'
 import PoolRegistrationDuoCard from './components/PoolRegistrationDuoCard'
+import PoolRegistrationStepZeroDetails from './components/PoolRegistrationStepZeroDetails'
 import PoolRegistrationDuoBanner from './components/PoolRegistrationDuoBanner'
 import DuoInfoSheet from './components/DuoInfoSheet'
 import DuoSoloConfirmDialog from './components/DuoSoloConfirmDialog'
@@ -129,6 +130,8 @@ export default function PoolRegistrationPage() {
   const lifecycleNavigationRef = useRef(false)
 
   const [step, setStep] = useState<RegistrationStep>(0)
+  // Wave 3A (2026-12-04): Step 0's three detail disclosures share one row.
+  const [stepZeroDetailsExpanded, setStepZeroDetailsExpanded] = useState(false)
   const [prevStep, setPrevStep] = useState<RegistrationStep>(0)
   const [formState, setFormState] = useState<RegistrationFormState>(INITIAL_FORM_STATE)
   const [isRegistering, setIsRegistering] = useState(false)
@@ -225,6 +228,9 @@ export default function PoolRegistrationPage() {
   const personaSnapshotEnabled = user?.features?.personaSnapshotEnabled ?? true
   const poolTeaserEnabled = user?.features?.poolTeaserEnabled === true
   const duoRegistrationEnabled = user?.features?.duoRegistrationEnabled ?? true
+  // At least one child of the Step 0 details row must exist, otherwise the
+  // disclosure would open onto nothing.
+  const hasStepZeroDetails = showInclusions || personaSnapshotEnabled || duoRegistrationEnabled
   // AC-03 (对标平台): same flag source as the checkout's refund-guarantee caption.
   // Strict `=== true` — absent/undefined reads false (fail-closed).
   const preRevealRefundEnabled = user?.features?.preRevealRefundEnabled === true
@@ -488,18 +494,19 @@ export default function PoolRegistrationPage() {
     logInfo('[PoolTeaser] shown', { poolId })
   }, [authLoading, pool, poolError, alreadyRegistered, poolTeaserEnabled, step, briefLoading, briefData, poolId])
 
-  // 费用包含 strip impression — once per page view, only when the strip is
-  // actually rendered (step 0 hero zone + viewport above the collapse gate).
+  // 费用包含 impression — once per page view, and only after the Step 0
+  // details row is opened (Wave 3A, 2026-12-04: the tiles no longer render at
+  // rest, so the event must not claim they were viewed).
   const hasTrackedInclusionsViewedRef = useRef(false)
   useEffect(() => {
     if (authLoading) return
     if (!pool || poolError || alreadyRegistered) return
     if (step !== STEP_BRIEF) return
-    if (!showInclusions) return
+    if (!showInclusions || !stepZeroDetailsExpanded) return
     if (hasTrackedInclusionsViewedRef.current) return
     hasTrackedInclusionsViewedRef.current = true
     discoverAnalytics.track('registration_inclusions_viewed', poolId)
-  }, [authLoading, pool, poolError, alreadyRegistered, step, showInclusions, poolId])
+  }, [authLoading, pool, poolError, alreadyRegistered, step, showInclusions, stepZeroDetailsExpanded, poolId])
 
   useEffect(() => {
     appliedReturnContextRef.current = 0
@@ -1190,20 +1197,9 @@ export default function PoolRegistrationPage() {
             }
             visible={staggerMounted}
           />
-          {/* 费用包含 value strip (2026-08-31): sibling section directly under
-              the hero, NOT inside PoolRegistrationHero — the hero frame is an
-              image card with a
-              scrim, and a sibling row keeps its height fixed (~160rpx) without
-              disturbing the hero's widthFix aspect. Hidden on short viewports
-              so the footer CTA stays above the fold. */}
-          {showInclusions ? (
-            <PoolRegistrationInclusions
-              visible={staggerMounted}
-              reduceMotion={reduceMotion}
-              dealPromise={hasDealPromise}
-              compact={compactInclusions}
-            />
-          ) : null}
+          {/* Wave 3A (2026-12-04): 费用包含, 氛围 and 双人 used to be three
+              sibling disclosures. They now share one row below the letter so
+              Step 0 reads as hero → letter → details, not five propositions. */}
           <XiaoyueLetterCard
             insight={brief.insight}
             matchingPromise={brief.matchingPromise}
@@ -1216,41 +1212,56 @@ export default function PoolRegistrationPage() {
             isLoading={briefLoading && !briefData}
             teaser={{ enabled: poolTeaserEnabled }}
           />
-          {/* Persona snapshot / seat heads are data modules — demoted behind a
-              collapsed expander so they never share equal billing with the
-              letter (spec §1 module keep/drop test). Default collapsed keeps
-              the one-mascot rule on Step 0. */}
-          <PoolRegistrationVibePeek
-            poolId={poolId}
-            eventType={eventType}
-            snapshot={personaSnapshot}
-            isLoadingPersonaSnapshot={isLoadingPersonaSnapshot}
-            personaSnapshotError={personaSnapshotError}
-            onRetryPersonaSnapshot={handleRetryPersonaSnapshot}
-            userArchetype={user?.primaryArchetype ?? null}
-            userId={user?.id ?? null}
-            sampleArchetypes={pool?.sampleArchetypes}
-            visible={staggerMounted}
-            reduceMotion={reduceMotion}
-            personaSnapshotEnabled={personaSnapshotEnabled}
-          />
-          {/* 双人成行 (spec §A/附录 H): collapsed single-row entry after the
-              letter card — the letter stays the emotional hero of Step 0. */}
-          {duoRegistrationEnabled && (
-            <PoolRegistrationDuoCard
-              state={duo.duoCardState}
-              mode={duo.duoCardState === 'error' ? 'solo' : duo.duoMode}
-              isCreatingInvite={duo.isCreatingDuoInvite}
-              partnerName={duo.partnerName}
-              waitingCopy={duo.duoWaitingCopy}
-              guestCopy={duo.guestDuoCopy}
-              guestLoading={duo.guestLoading}
+          {hasStepZeroDetails ? (
+            <PoolRegistrationStepZeroDetails
+              visible={staggerMounted}
               reduceMotion={reduceMotion}
-              onSelectMode={(nextMode) => { void duo.selectDuoMode(nextMode) }}
-              onOpenInfo={duo.openDuoSheet}
-              onRetry={duo.retryDuoStatus}
-            />
-          )}
+              expanded={stepZeroDetailsExpanded}
+              onToggle={() => setStepZeroDetailsExpanded((prev) => !prev)}
+            >
+              {showInclusions ? (
+                <PoolRegistrationInclusions
+                  visible={staggerMounted}
+                  reduceMotion={reduceMotion}
+                  dealPromise={hasDealPromise}
+                  compact={compactInclusions}
+                  embedded
+                />
+              ) : null}
+              {/* Persona snapshot / seat heads stay collapsed: the outer row
+                  opens the drawer, the drawer never opens itself. */}
+              <PoolRegistrationVibePeek
+                poolId={poolId}
+                eventType={eventType}
+                snapshot={personaSnapshot}
+                isLoadingPersonaSnapshot={isLoadingPersonaSnapshot}
+                personaSnapshotError={personaSnapshotError}
+                onRetryPersonaSnapshot={handleRetryPersonaSnapshot}
+                userArchetype={user?.primaryArchetype ?? null}
+                userId={user?.id ?? null}
+                sampleArchetypes={pool?.sampleArchetypes}
+                visible={staggerMounted}
+                reduceMotion={reduceMotion}
+                personaSnapshotEnabled={personaSnapshotEnabled}
+              />
+              {/* 双人成行 keeps its own collapsed row and state machine. */}
+              {duoRegistrationEnabled && (
+                <PoolRegistrationDuoCard
+                  state={duo.duoCardState}
+                  mode={duo.duoCardState === 'error' ? 'solo' : duo.duoMode}
+                  isCreatingInvite={duo.isCreatingDuoInvite}
+                  partnerName={duo.partnerName}
+                  waitingCopy={duo.duoWaitingCopy}
+                  guestCopy={duo.guestDuoCopy}
+                  guestLoading={duo.guestLoading}
+                  reduceMotion={reduceMotion}
+                  onSelectMode={(nextMode) => { void duo.selectDuoMode(nextMode) }}
+                  onOpenInfo={duo.openDuoSheet}
+                  onRetry={duo.retryDuoStatus}
+                />
+              )}
+            </PoolRegistrationStepZeroDetails>
+          ) : null}
         </>
       ) : null}
 

@@ -31,6 +31,12 @@ interface PoolRegistrationInclusionsProps {
   dealPromise?: boolean
   /** 短屏仍保留真实保底承诺，但压缩垂直空间，订座 CTA 不被挤走 */
   compact?: boolean
+  /**
+   * Wave 3A (2026-12-04): rendered inside the Step 0 details disclosure.
+   * The outer row owns the only toggle, so the tiles render without a second
+   * summary row. Default false keeps the standalone contract unchanged.
+   */
+  embedded?: boolean
 }
 
 // Fallback glyph if a bundled Lovart WebP ever fails to load (packaging
@@ -104,6 +110,7 @@ export default function PoolRegistrationInclusions({
   reduceMotion,
   dealPromise = false,
   compact = false,
+  embedded = false,
 }: PoolRegistrationInclusionsProps) {
   const deviceTier = useDeviceTier()
   const staticRender = reduceMotion || deviceTier.isDegradation
@@ -119,31 +126,34 @@ export default function PoolRegistrationInclusions({
     staticRender ? 'pool-reg-inclusions--static' : '',
     dealPromise ? 'pool-reg-inclusions--with-deal' : '',
     compact ? 'pool-reg-inclusions--compact' : '',
+    embedded ? 'pool-reg-inclusions--embedded' : '',
   ].filter(Boolean).join(' ')
 
   return (
     <View className={rootClasses} aria-label='费用包含'>
-      <View
-        className='pool-reg-inclusions__summary'
-        onClick={() => setExpanded((prev) => !prev)}
-        hoverClass='pool-reg-inclusions__summary--active'
-        role='button'
-        aria-label={expanded ? '收起费用包含' : '查看费用包含'}
-        aria-expanded={expanded}
-      >
-        <Text className='pool-reg-inclusions__summary-label'>费用包含</Text>
-        <Text className='pool-reg-inclusions__summary-meta'>场地 · 饮品 · 组织</Text>
-        <Text
-          className={[
-            'pool-reg-inclusions__summary-chevron',
-            expanded ? 'pool-reg-inclusions__summary-chevron--open' : '',
-          ].join(' ')}
-          aria-hidden='true'
+      {embedded ? null : (
+        <View
+          className='pool-reg-inclusions__summary'
+          onClick={() => setExpanded((prev) => !prev)}
+          hoverClass='pool-reg-inclusions__summary--active'
+          role='button'
+          aria-label={expanded ? '收起费用包含' : '查看费用包含'}
+          aria-expanded={expanded}
         >
-          ›
-        </Text>
-      </View>
-      {expanded ? (
+          <Text className='pool-reg-inclusions__summary-label'>费用包含</Text>
+          <Text className='pool-reg-inclusions__summary-meta'>场地 · 饮品 · 组织</Text>
+          <Text
+            className={[
+              'pool-reg-inclusions__summary-chevron',
+              expanded ? 'pool-reg-inclusions__summary-chevron--open' : '',
+            ].join(' ')}
+            aria-hidden='true'
+          >
+            ›
+          </Text>
+        </View>
+      )}
+      {embedded || expanded ? (
         <>
           <View className='pool-reg-inclusions__grid'>
             {POOL_INCLUSION_TILES.map((tile) => (

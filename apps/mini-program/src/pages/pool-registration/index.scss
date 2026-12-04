@@ -30,6 +30,9 @@
 // SCSS so its rules compile into the pool-registration subpackage page WXSS
 // (subpackage style-splitting gate).
 @use './components/PoolRegistrationVibePeek.scss' as *;
+// Wave 3A (2026-12-04): the single Step 0 details row. Same subpackage
+// style-splitting gate as the components it discloses.
+@use './components/PoolRegistrationStepZeroDetails.scss' as *;
 // Phase 2 (2026-08-17): details expander on the intent step — same subpackage
 // style-splitting gate as VibePeek.
 @use './components/PoolRegistrationDetailsExpander.scss' as *;
