@@ -19,7 +19,11 @@ describe('S5 报名页保底承诺接线', () => {
   })
 
   it('既有 registration_inclusions_viewed 继续由真实可见 gate 守护', () => {
-    expect(page).toContain('if (!showInclusions) return')
+    // Wave 3A (2026-12-04): inclusions moved behind the Step 0 disclosure, so
+    // the impression must also require the disclosure to be open. Keeping the
+    // old single-condition assertion would pass while the event fired for a
+    // collapsed (never rendered) inclusions block.
+    expect(page).toContain('if (!showInclusions || !stepZeroDetailsExpanded) return')
     expect(page).toContain("discoverAnalytics.track('registration_inclusions_viewed', poolId)")
   })
 })
