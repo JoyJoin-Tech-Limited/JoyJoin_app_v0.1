@@ -6,6 +6,20 @@
 
 <!-- Bullet list of files changed and why -->
 
+## Copy Contract (user-facing copy changes only)
+
+Skip this section for server-only, admin-only, or internal changes.
+
+- [ ] 一屏一命题 — each changed screen states one proposition, and this PR does not add a second one
+- [ ] 内容层计数 — content layers before → after is recorded below (target: ≤12 per screen, 13 with PM/UIUX sign-off)
+- [ ] 删除去向表 — every deleted sentence has a destination: merged into another line / moved to FAQ / deleted as redundant
+
+| Screen | Layers before | Layers after | Net visible chars (`--report`) |
+|--------|---------------|--------------|--------------------------------|
+|        |               |              |                                |
+
+Run `node scripts/check/check-copy-length.mjs --report` and paste the totals. A net increase fails the gate unless this PR deliberately re-freezes `scripts/check/copy-length-report-baseline.json` and says why.
+
 ## Harness Completion Gate
 
 Before marking this PR ready for review, run:

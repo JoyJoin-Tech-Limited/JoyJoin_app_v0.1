@@ -451,7 +451,7 @@ export function buildFlashNpcTaskRequestCopy(npcSlug: string, task: FlashTaskSee
       : `我忽然想到，这件事也许适合现在的你。${brief} 出发以后，记得回来讲给我听。`,
     lizi: (brief) => isMessage
       ? `我有句话托你捎一下！${brief} 怎么说都行，别有压力。`
-      : `欸，我想把今天轻轻往前推一下：${brief} 先开始一点点，回来我要听你的版本。`,
+      : `诶，我想把今天轻轻往前推一下：${brief} 先开始一点点，回来我要听你的版本。`,
     momo: (brief) => isMessage
       ? `有句话……如果刚好遇见了，帮我带一下。${brief}`
       : `现在留一点安静给自己，好吗？${brief} 下次见面，你愿意说多少，我就听多少。`,

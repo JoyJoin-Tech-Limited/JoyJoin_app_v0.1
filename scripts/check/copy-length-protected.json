@@ -1,0 +1,150 @@
+{
+  "version": 1,
+  "note": "Hard-freeze list for docs/design/2026-12-03-copy-compression-decision.md §7. Payment/refund/eligibility, WeChat-review and AIGC compliance, trust/FAQ/24h venue promise/host duty, personality assets, and Flash copy may not be deleted or rewritten by a compression pass. Changing an entry requires an explicit PM edit to this file in the same PR. Default entries match extracted copy exactly; mode=source entries fingerprint raw source for template strings and assets outside the AST scan scope.",
+  "entries": [
+    {
+      "file": "packages/shared/src/copy/eventFaqCopy.ts",
+      "text": "排桌完成前可以取消，全额退款；场次未成行也会自动退款或恢复次数。",
+      "reason": "退款/取消条件（§7.1）"
+    },
+    {
+      "file": "packages/shared/src/copy/eventFaqCopy.ts",
+      "text": "支付在平台内完成；到场时真人核销，确认是本人再入座。",
+      "reason": "支付与到场资格（§7.1）"
+    },
+    {
+      "file": "packages/shared/src/copy/eventFaqCopy.ts",
+      "text": "一场几个人同桌的小型线下聚会：一起吃饭、玩点破冰游戏，认识几个新朋友。",
+      "reason": "这是什么局：信任层 FAQ（§7.3）"
+    },
+    {
+      "file": "packages/shared/src/copy/eventFaqCopy.ts",
+      "text": "为了保留惊喜感，地点在排桌完成后揭晓，届时可见详细地址。",
+      "reason": "地点揭晓承诺（§7.3）"
+    },
+    {
+      "file": "packages/shared/src/copy/eventFaqCopy.ts",
+      "text": "可以。和朋友一起订，双方会排进同一桌，同行还有奖励，规则见邀请页。",
+      "reason": "双人成行同桌承诺（§7.1）"
+    },
+    {
+      "file": "packages/shared/src/copy/eventFaqCopy.ts",
+      "text": "订座后悦仔帮你排桌；桌友到齐后进集结房间等开席；当天到现场入座。",
+      "reason": "订座后流程承诺（§7.3）"
+    },
+    {
+      "file": "packages/shared/src/copy/errorBaselines.ts",
+      "text": "{{mascotName}}发现网络断了，内容已暂存，连上后重新提交就好~",
+      "reason": "错误码契约：暂存与重试（§7.6）"
+    },
+    {
+      "file": "packages/shared/src/features/matching-status/viewModels.ts",
+      "text": "这一桌的化学反应已经拉满，先把桌友和今晚的主题慢慢揭晓给你。",
+      "reason": "排桌中专属 moment（§7.3）"
+    },
+    {
+      "file": "apps/mini-program/src/pages/onboarding/personality-test/results/FinalStage.tsx",
+      "text": "打开气场精读",
+      "reason": "人格资产入口（§7.4）"
+    },
+    {
+      "file": "apps/mini-program/src/pages/onboarding/personality-test/results/FinalStage.tsx",
+      "text": "主动技能",
+      "reason": "人格资产技能标签（§7.4）"
+    },
+    {
+      "file": "apps/mini-program/src/pages/onboarding/personality-test/results/FinalStage.tsx",
+      "text": "自带效果",
+      "reason": "人格资产被动效果标签（§7.4）"
+    },
+    {
+      "file": "apps/mini-program/src/pages/onboarding/personality-test/results/FinalStage.tsx",
+      "text": "气场精读",
+      "reason": "人格资产标题（§7.4）"
+    },
+    {
+      "file": "packages/shared/src/copy/icebreakerSession.ts",
+      "text": "开始与推进由你点按",
+      "mode": "source",
+      "reason": "主持推进义务句（§7.3）"
+    },
+    {
+      "file": "packages/shared/src/copy/icebreakerSession.ts",
+      "text": "开始与推进由主持人点按",
+      "mode": "source",
+      "reason": "主持推进义务句·玩家侧（§7.3）"
+    },
+    {
+      "file": "packages/shared/src/api/aigc.ts",
+      "text": "AI 生成内容",
+      "mode": "source",
+      "reason": "AIGC 角标合规（§7.2/§7.8）"
+    },
+    {
+      "file": "apps/mini-program/src/components/mascot/XiaoyueSessionShell.tsx",
+      "text": "内容由 AI 生成",
+      "mode": "source",
+      "reason": "AIGC 角标合规（§7.2）"
+    },
+    {
+      "file": "packages/shared/src/copy/flowAnimationCopy.ts",
+      "text": "一条线索引路，把城市走成故事",
+      "mode": "source",
+      "reason": "街头盲盒 NPC 资产（§7.5）"
+    },
+    {
+      "file": "packages/shared/src/copy/flowAnimationCopy.ts",
+      "text": "挑一场活动，凑成一桌，线下见",
+      "mode": "source",
+      "reason": "活动盲盒资产（§7.5）"
+    },
+    {
+      "file": "apps/mini-program/src/components/events/EventSummaryCard.tsx",
+      "text": "场地安排中",
+      "mode": "source",
+      "reason": "24 小时场地承诺（§7.3）"
+    },
+    {
+      "file": "apps/mini-program/src/components/events/EventSummaryCard.tsx",
+      "text": "场地最后确认中",
+      "mode": "source",
+      "reason": "24 小时场地承诺（§7.3）"
+    },
+    {
+      "file": "apps/mini-program/src/components/events/EventSummaryCard.tsx",
+      "text": "活动开始前 24 小时确认场地",
+      "mode": "source",
+      "reason": "24 小时场地承诺（§7.3）"
+    },
+    {
+      "file": "apps/mini-program/src/pages/gathering-room/index.tsx",
+      "text": "活动开始前 24 小时一定确认场地，定不下来就取消并退款。",
+      "mode": "source",
+      "reason": "24 小时场地承诺与退款（§7.1/§7.3）"
+    },
+    {
+      "file": "apps/mini-program/src/pages/payments/event-ticket-payment/index.tsx",
+      "text": "排桌完成后 24 小时内公布",
+      "mode": "source",
+      "reason": "地点公布承诺（§7.3）"
+    },
+    {
+      "file": "apps/mini-program/src/pages/onboarding/personality-test/results/FinalStage.tsx",
+      "text": "图鉴编号 #{String(archetypeRank).padStart(2, '0')}",
+      "mode": "source",
+      "reason": "诚实卡面：图鉴编号（§7.4）"
+    },
+    {
+      "file": "apps/mini-program/src/pages/onboarding/personality-test/results/sharePoster.ts",
+      "text": "label: '图鉴编号'",
+      "mode": "source",
+      "reason": "诚实卡面：海报图鉴编号（§7.4）"
+    },
+    {
+      "file": "apps/mini-program/src/pages/onboarding/personality-test/results/sharePoster.ts",
+      "text": "drawTrackedText(ctx, '全息卡面'",
+      "mode": "source",
+      "reason": "诚实卡面：全息卡面印章（§7.4）"
+    }
+  ]
+}
