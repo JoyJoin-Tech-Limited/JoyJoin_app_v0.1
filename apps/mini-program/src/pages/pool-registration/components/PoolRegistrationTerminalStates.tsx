@@ -12,10 +12,7 @@ import StatusCard from '../../../components/ui/StatusCard'
 import LoadingScreen from '../../../components/loading/LoadingScreen'
 import EventSummaryCard from '../../../components/events/EventSummaryCard'
 import type { PoolEventType } from '../flowConfig'
-// Wave 2 P1 (2026-12-04): same sentence as the confirm modal and the
-// step 1/2 footer. Kept local until the shared constant lands from the
-// earlier Wave 2 branches; the wording must not drift.
-const REFUNDABLE_TERMINAL_COPY = '排桌完成前可免费取消 · 全额退款'
+import { REGISTRATION_REFUND_SHORT_COPY } from '../registrationGuidance'
 
 interface LoadingStateProps {
   isStale: boolean
@@ -158,7 +155,7 @@ export function PoolRegistrationAlreadyJoined({
             {cancelPolicy === 'refundable' || cancelPolicy === 'non_refundable' ? (
               <Text className='pool-reg__already-refund'>
                 {cancelPolicy === 'refundable'
-                  ? REFUNDABLE_TERMINAL_COPY
+                  ? REGISTRATION_REFUND_SHORT_COPY
                   : '排桌完成后取消，不退还报名费'}
               </Text>
             ) : null}
