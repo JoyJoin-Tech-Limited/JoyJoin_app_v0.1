@@ -1,0 +1,93 @@
+@use '../../../styles/variables' as *;
+
+// Step 0 三拍化 — third beat (Wave 3A, 2026-12-04). One quiet row replaces the
+// three sibling disclosures (费用包含 / 氛围 / 双人) that used to compete with
+// the hero and the letter. The row is a disclosure, not a CTA: tint only, no
+// shadow, no second solid button. @use'd by the page SCSS so its rules compile
+// into the pool-registration subpackage page WXSS.
+.pool-reg-step-zero-details {
+  width: 100%;
+  margin-bottom: $spacing-md;
+  box-sizing: border-box;
+
+  &--hidden {
+    opacity: 0;
+    transform: translateY(16rpx);
+  }
+
+  &--enter {
+    opacity: 0;
+    transform: translateY(16rpx);
+    animation: pool-reg-step-zero-enter 0.4s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  }
+
+  &--static {
+    animation: none;
+    opacity: 1;
+    transform: none;
+  }
+
+  &__toggle {
+    display: flex;
+    align-items: center;
+    gap: $spacing-xs;
+    min-height: 96rpx;
+    padding: $spacing-sm $spacing-md;
+    border-radius: $card-radius;
+    background: rgba($color-primary, 0.04);
+    box-sizing: border-box;
+    transition: background 0.12s ease;
+
+    &--active {
+      background: rgba($color-primary, 0.08);
+    }
+  }
+
+  &__label {
+    font-size: $font-size-sm;
+    line-height: 1.4;
+    font-weight: $font-weight-semibold;
+    color: $color-text-primary;
+  }
+
+  &__meta {
+    flex: 1;
+    font-size: $font-size-2xs;
+    line-height: 1.4;
+    color: $color-text-tertiary-on-light;
+  }
+
+  &__chevron {
+    font-size: $font-size-md;
+    line-height: 1;
+    color: $color-text-tertiary;
+    transition: transform 0.18s ease;
+
+    &--open {
+      transform: rotate(90deg);
+    }
+  }
+
+  &__content {
+    padding-top: $spacing-sm;
+  }
+}
+
+@keyframes pool-reg-step-zero-enter {
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pool-reg-step-zero-details {
+    animation: none;
+    opacity: 1;
+    transform: none;
+
+    &__chevron {
+      transition: none;
+    }
+  }
+}

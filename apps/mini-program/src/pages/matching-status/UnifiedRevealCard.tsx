@@ -31,7 +31,7 @@ const CHEMISTRY_TYPE_TO_MATCH_BADGE: Record<ChemistryType, MilestoneBadgeKey> = 
 
 const MATCH_BADGE_LABELS: Record<MilestoneBadgeKey, string> = {
   matchReasonSameRelationship: '关系同步',
-  matchReasonSameArchetypeBand: '同频共振',
+  matchReasonSameArchetypeBand: '天生合拍',
   matchReasonSameWorkIndustry: '同行相遇',
   matchReasonExactArchetype: '一拍即合',
   matchReasonHometownIndustry: '故乡同行',

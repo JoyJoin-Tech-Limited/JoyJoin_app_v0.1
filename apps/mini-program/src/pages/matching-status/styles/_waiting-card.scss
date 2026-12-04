@@ -81,16 +81,6 @@
     animation: mascot-bounce-in 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
   }
 
-  &__waiting-badge {
-    align-self: flex-start;
-    padding: 8rpx 18rpx;
-    border-radius: 999rpx;
-    background: rgba($color-surface, 0.92);
-    color: $color-primary;
-    font-size: $font-size-xs;
-    font-weight: $font-weight-semibold;
-  }
-
   &__waiting-title {
     @include type-display-section-title;
     display: block;

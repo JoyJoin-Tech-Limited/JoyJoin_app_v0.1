@@ -38,7 +38,7 @@ export const RECAP_SHARE_POSTER_HEIGHT = 1560
 export const RECAP_SHARE_POSTER_AIGC_LABEL = '内容由 AI 生成'
 
 /** Pinned QR-band copy (same vocab whitelist as insightPoster). */
-export const RECAP_SHARE_POSTER_QR_COPY = '扫码，遇见对味的局'
+export const RECAP_SHARE_POSTER_QR_COPY = '遇见对味的局'
 
 /** Static fallback quote — never AI-sourced, never carries the AIGC label. */
 export const RECAP_SHARE_POSTER_FALLBACK_QUOTE = '有些晚上，值得被记住'

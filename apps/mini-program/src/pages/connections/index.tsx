@@ -146,7 +146,7 @@ export default function ConnectionsPage() {
             <XiaoyueEmptyState
               emotion='reassure'
               title='加载失败'
-              subtitle='网络有点调皮，再试一次吧'
+              subtitle='网络不稳，再试一次'
               actionLabel='重试'
               onAction={() => refetch()}
               size='md'
@@ -241,7 +241,7 @@ export default function ConnectionsPage() {
               variant='editorial'
               emotion='curious'
               title='新的连接，从一场活动开始'
-              subtitle='参加活动、完成互动后，双向选择的连接会出现在这里。'
+              subtitle='参加活动、完成互动后，双向选择的连接会出现在这里'
               actionLabel='去探索活动'
               onAction={() => Taro.switchTab({ url: '/pages/discover/index' })}
               size='lg'

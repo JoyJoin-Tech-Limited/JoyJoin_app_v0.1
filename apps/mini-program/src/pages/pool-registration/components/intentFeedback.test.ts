@@ -9,7 +9,7 @@ const BANNED = /匹配|社交|灵魂|撮合/
 
 describe('getIntentFeedback', () => {
   it('keeps the deep-chat line in the compliant 帮你找 register', () => {
-    expect(getIntentFeedback(['discussion'])).toBe('悦仔会优先帮你找也愿意深聊的桌友。')
+    expect(getIntentFeedback(['discussion'])).toBe('悦仔帮你找愿意深聊的桌友')
   })
 
   it('records multi-select fallbacks into the sanctioned 活动画像 vocabulary', () => {

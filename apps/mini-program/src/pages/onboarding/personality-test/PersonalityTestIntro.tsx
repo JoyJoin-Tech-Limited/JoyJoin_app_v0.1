@@ -38,17 +38,17 @@ const INTRO_TRUST_POINTS = [
   {
     prefix: '1.',
     title: `${INTRO_DURATION_COPY}完成`,
-    description: '轻量作答，凭直觉选，不知不觉就答完。',
+    description: '轻量作答，凭直觉选，不知不觉就答完',
   },
   {
     prefix: '2.',
     title: '题目会跟着你变',
-    description: '越答越准，结果越看越像你。',
+    description: '越答越准，结果越看越像你',
   },
   {
     prefix: '3.',
     title: '未登录也能先完成',
-    description: '结果会先保存在这台设备里，准备好时再继续登录。',
+    description: '结果会先保存在这台设备里，准备好时再继续登录',
   },
 ] as const
 
@@ -89,7 +89,7 @@ export default function PersonalityTestIntro({
     .join(' ')
 
   const introCoachLine = hasStoredIncompleteSession
-    ? '进度还在，继续答几分钟就能完成。'
+    ? '进度还在，继续答几分钟就能完成'
     : '没有标准答案，凭直觉选就好。我会帮你整理出最真实的那一面。'
   // Bundled tease icons that failed on device swap to their CDN twin
   // (2026-09-07: packOptions upload filtering left empty circles).
@@ -121,7 +121,7 @@ export default function PersonalityTestIntro({
             <Text className='personality-test__intro-title'>{`${INTRO_DURATION_COPY}，读懂你的`}</Text>
             <Text className='personality-test__intro-title personality-test__intro-title--accent'>聚会气场</Text>
             <Text className='personality-test__intro-subtitle'>
-              答完这几题，悦仔会为你攒一张入场卡。
+              答完这几题，悦仔会为你攒一张入场卡
             </Text>
           </View>
 
@@ -169,7 +169,7 @@ export default function PersonalityTestIntro({
           <View className='personality-test__intro-tease personality-test__stage personality-test__stage--4'>
             <Text className='personality-test__intro-tease-title'>完成后，你会拿到自己的入场卡</Text>
             <Text className='personality-test__intro-tease-subtitle'>
-              不贴标签。帮你看清自己，再去找合得来的人。
+              不贴标签，帮你看清自己，再去找合得来的人
             </Text>
             <View className='personality-test__intro-tease-icons' aria-hidden='true'>
               {TEASE_ARCHETYPE_IDS.map((id) => (
@@ -193,7 +193,7 @@ export default function PersonalityTestIntro({
               ))}
             </View>
             <Text className='personality-test__intro-tease-line'>
-              12 种聚会气场，答完就知道你是哪一种。
+              12 种聚会气场，答完就知道你是哪一种
             </Text>
           </View>
         </View>

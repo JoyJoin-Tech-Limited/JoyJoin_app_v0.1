@@ -239,9 +239,9 @@ describe('CenterHubPage three-bucket IA', () => {
     const copies: string[] = []
 
     for (const [tab, title, subtitle] of [
-      ['进行中', '此刻，还没有进行中的活动', '活动有进展时，会在这里告诉你。'],
-      ['待开始', '还没有待开始的活动', '有新的安排时，会在这里告诉你。'],
-      ['已结束', '第一段回忆，等你写下', '活动结束后，可以在这里回看足迹。'],
+      ['进行中', '此刻，还没有进行中的活动', '活动有进展时，会在这里告诉你'],
+      ['待开始', '还没有待开始的活动', '有新的安排时，会在这里告诉你'],
+      ['已结束', '第一段回忆，等你写下', '活动结束后，可以在这里回看足迹'],
     ]) {
       fireEvent.click(getTab(tab))
       expect(screen.getByText(title)).toBeInTheDocument()

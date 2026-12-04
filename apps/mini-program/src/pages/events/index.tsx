@@ -40,15 +40,15 @@ type TabKey = EventStatusTabKey
 const EMPTY_STATE_COPY: Record<TabKey, { title: string; description: string }> = {
   ongoing: {
     title: '此刻，还没有进行中的活动',
-    description: '活动有进展时，会在这里告诉你。',
+    description: '活动有进展时，会在这里告诉你',
   },
   upcoming: {
     title: '还没有待开始的活动',
-    description: '有新的安排时，会在这里告诉你。',
+    description: '有新的安排时，会在这里告诉你',
   },
   completed: {
     title: '第一段回忆，等你写下',
-    description: '活动结束后，可以在这里回看足迹。',
+    description: '活动结束后，可以在这里回看足迹',
   },
 }
 
@@ -319,7 +319,7 @@ export default function EventsPage() {
               className='events-page__empty-state'
               tone='error'
               title='加载失败'
-              description='网络有点调皮，再试一次吧'
+              description='网络不稳，再试一次。'
               action={{
                 label: '重试',
                 onClick: () => refetch(),

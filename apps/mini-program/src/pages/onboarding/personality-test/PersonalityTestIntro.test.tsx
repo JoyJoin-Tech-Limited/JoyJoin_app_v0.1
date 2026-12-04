@@ -53,6 +53,6 @@ describe('PersonalityTestIntro', () => {
     const { getByText } = render(<PersonalityTestIntro {...BASE_PROPS} />)
 
     expect(getByText('完成后，你会拿到自己的入场卡')).toBeTruthy()
-    expect(getByText('12 种聚会气场，答完就知道你是哪一种。')).toBeTruthy()
+    expect(getByText('12 种聚会气场，答完就知道你是哪一种')).toBeTruthy()
   })
 })

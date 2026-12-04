@@ -39,7 +39,7 @@ export const INSIGHT_POSTER_TEXT_METRICS = {
 export const INSIGHT_POSTER_AIGC_LABEL = '内容由 AI 生成'
 
 /** Pinned QR-band copy (vocab whitelist: asserted explicitly in tests). */
-export const INSIGHT_POSTER_QR_COPY = '扫码，遇见对味的局'
+export const INSIGHT_POSTER_QR_COPY = '遇见对味的局'
 
 const CHROME_LABEL = '悦仔的观察'
 const BRAND_WORDMARK = 'JoyJoin 悦聚'

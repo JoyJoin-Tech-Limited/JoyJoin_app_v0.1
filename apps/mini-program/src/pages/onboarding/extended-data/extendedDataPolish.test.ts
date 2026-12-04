@@ -103,15 +103,18 @@ describe('extended-data gesture feedback invariants', () => {
     expect(TSX_N).toContain('if (reachedLevel != null) { setPoppingCardId(topicId)')
   })
 
-  it('keeps the three-layer contract: title, one Xiaoyue bubble, and CTA', () => {
+  it('keeps the two-layer contract: one Xiaoyue bubble and the footer CTA', () => {
     expect(TSX_N).not.toContain('THERMOMETER_FILL_COLOR')
     expect(TSX_N).not.toContain('extended-data__footer-summary')
     expect(TSX_N).not.toContain('extended-data__footer-thermometer')
     expect(TSX_N).not.toContain('extended-data__footer-combined-stat')
 
-    expect(TSX_N).toContain('extended-data__title')
+    // Wave 1 (2026-12-03): the H1 repeated the bubble's instruction, so the
+    // bubble is now the only instruction on the screen.
+    expect(TSX_N).not.toContain('extended-data__title')
+    expect(TSX_N).not.toContain('把兴趣热度标出来')
     expect(TSX_N).toContain('extended-data__coach')
-    expect(TSX_N).toContain('点一次感兴趣')
+    expect(TSX_N).toContain('点1次感兴趣')
     expect(TSX_N).toContain('extended-data__footer')
   })
 

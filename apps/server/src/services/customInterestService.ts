@@ -468,7 +468,7 @@ export async function saveUserInterests(
       if (!interestId) {
         throw new CustomInterestWriteError(
           "CUSTOM_INTERESTS_SAVE_FAILED",
-          "兴趣没保存成功，再试一次",
+          "兴趣没保存成功",
           500,
         );
       }

@@ -706,7 +706,7 @@ function MatchCompassDashboard({
               <Text className='match-compass__title'>排桌罗盘</Text>
             </View>
             <Text className='match-compass__subtitle'>
-              调整偏好，让{data.primaryArchetype ? `「${data.primaryArchetype}」` : '你'}遇到更对味的人
+              调整偏好，排桌会更合拍。
             </Text>
           </View>
           <ConfidenceGauge

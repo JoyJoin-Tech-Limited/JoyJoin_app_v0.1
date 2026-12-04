@@ -30,6 +30,9 @@
 // SCSS so its rules compile into the pool-registration subpackage page WXSS
 // (subpackage style-splitting gate).
 @use './components/PoolRegistrationVibePeek.scss' as *;
+// Wave 3A (2026-12-04): the single Step 0 details row. Same subpackage
+// style-splitting gate as the components it discloses.
+@use './components/PoolRegistrationStepZeroDetails.scss' as *;
 // Phase 2 (2026-08-17): details expander on the intent step — same subpackage
 // style-splitting gate as VibePeek.
 @use './components/PoolRegistrationDetailsExpander.scss' as *;
@@ -968,6 +971,31 @@
     gap: $spacing-sm;
   }
 
+  // Wave 2 (2026-12-03): decision facts + refund promise ride above the
+  // buttons from step 1 onward. One line, no new type role — same 22rpx
+  // caption size already used for helper text on this page.
+  &__footer-facts {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4rpx;
+    margin-bottom: $spacing-sm;
+  }
+
+  &__footer-facts-line {
+    font-size: $font-size-xs;
+    color: $color-text-secondary;
+    line-height: 1.5;
+    text-align: center;
+  }
+
+  &__footer-refund {
+    font-size: $font-size-xs;
+    color: $color-text-tertiary;
+    line-height: 1.5;
+    text-align: center;
+  }
+
   &__submit,
   &__back-btn,
   &__single-action,
@@ -1255,6 +1283,17 @@
     vertical-align: middle;
     color: $color-text-primary;
     font-weight: $font-weight-medium;
+  }
+
+  // Wave 2 P1 (2026-12-04): refund context belongs to the status summary,
+  // not a new card. Quiet caption so it never competes with the CTA.
+  &__already-refund {
+    display: block;
+    width: 100%;
+    font-size: $font-size-xs;
+    color: $color-text-tertiary;
+    line-height: 1.5;
+    text-align: center;
   }
 
   &__already-cta {

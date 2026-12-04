@@ -254,7 +254,7 @@ export function registerProfileRoutes(app: Express): void {
       logger.error("Error saving user interests:", { error: error instanceof Error ? error.message : String(error) });
       const errorMessage = process.env.NODE_ENV === 'development' && error instanceof Error
         ? error.message
-        : "兴趣没保存成功，再试一次";
+        : "兴趣没保存成功";
       res.status(500).json({
         code: "CUSTOM_INTERESTS_SAVE_FAILED",
         message: errorMessage,

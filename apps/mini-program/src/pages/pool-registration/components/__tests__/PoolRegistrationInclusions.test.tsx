@@ -113,6 +113,16 @@ describe('PoolRegistrationInclusions', () => {
     expect(legacy.container.querySelector('.pool-reg-inclusions--with-deal')).toBeNull()
     expect(legacy.container.querySelector('.pool-reg-inclusions--compact')).toBeNull()
   })
+
+  // Wave 3A (2026-12-04): inside the Step 0 details row the outer toggle owns
+  // disclosure, so the tiles render directly with no second summary row.
+  it('renders the tiles without a summary row when embedded', () => {
+    const { container } = render(<PoolRegistrationInclusions visible reduceMotion embedded />)
+
+    expect(screen.queryByRole('button', { name: '查看费用包含' })).toBeNull()
+    expect(screen.getByText(POOL_INCLUSION_TILES[0].title)).toBeInTheDocument()
+    expect(container.querySelector('.pool-reg-inclusions--embedded')).not.toBeNull()
+  })
 })
 
 describe('InclusionTileIcon', () => {

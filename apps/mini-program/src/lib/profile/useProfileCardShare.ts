@@ -159,7 +159,7 @@ export function useProfileCardShare(input: UseProfileCardShareInput): UseProfile
       logError('[ProfileCardPoster] Generation failed', { message })
       profileAnalytics.track('profile_share_card_error', { message: message.slice(0, 120) })
       if (!pageHiddenRef.current) {
-        void Taro.showToast({ title: '卡片生成遇到小状况，再试试~', icon: 'none', duration: 2500 })
+        void Taro.showToast({ title: '卡片没生成，再试一次。', icon: 'none', duration: 2500 })
       }
     } finally {
       isGeneratingRef.current = false

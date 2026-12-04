@@ -80,9 +80,8 @@ export function MatchingStatusPendingSection({
               lazyLoad
             />
           </View>
-          {waitingCopy.badge ? (
-            <Text className='matching-status__waiting-badge'>{waitingCopy.badge}</Text>
-          ) : null}
+          {/* One state line only (Wave 1, 2026-12-03): the old badge repeated
+              the headline's fact above it. */}
           <Text className='matching-status__waiting-title'>{waitingCopy.headline}</Text>
         </View>
 
@@ -100,7 +99,7 @@ export function MatchingStatusPendingSection({
               {currentFill}/{maxGroupSize}
             </Text>
             <Text className='matching-status__waiting-table-copy'>
-              {currentFill >= minGroupSize ? '已经够开桌了' : `还差 ${seatsNeeded} 位成桌`}
+              {currentFill >= minGroupSize ? '已经够开桌了' : `还差${seatsNeeded}位成桌`}
             </Text>
           </View>
 
@@ -417,7 +416,7 @@ export function MatchingStatusLiveOverlay({
         <View className='matching-status__overlay-card matching-status__overlay-card--error' key='match-error'>
           <Text className='matching-status__overlay-eyebrow'>揭晓遇到小状况</Text>
           <Text className='matching-status__overlay-emoji'>😅</Text>
-          <Text className='matching-status__overlay-title'>桌友卡片还在路上</Text>
+          <Text className='matching-status__overlay-title'>桌友卡片</Text>
           <Text className='matching-status__overlay-copy'>{liveRevealError}</Text>
           <View className='matching-status__overlay-actions'>
             <Button className='matching-status__overlay-button' onClick={onRetryLiveReveal}>
@@ -548,7 +547,7 @@ export function MatchingStatusLiveOverlay({
             />
           ) : null}
           <Text className='matching-status__overlay-next-step'>
-            主题已经落定，下一页继续看完整时间、地点和这桌的出席安排。
+            主题已定
           </Text>
           <Button className='matching-status__overlay-button' onClick={onFinishLiveJourney}>
             {resolvedGroupId ? (hasRevealed ? '查看活动详情' : '去揭晓小队') : '继续前往下一步'}

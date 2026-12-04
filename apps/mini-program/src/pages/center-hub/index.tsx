@@ -30,15 +30,15 @@ type TabKey = EventStatusTabKey
 const EMPTY_STATE_COPY: Record<TabKey, { title: string; subtitle: string }> = {
   ongoing: {
     title: '此刻，还没有进行中的活动',
-    subtitle: '活动有进展时，会在这里告诉你。',
+    subtitle: '活动有进展时，会在这里告诉你',
   },
   upcoming: {
     title: '还没有待开始的活动',
-    subtitle: '有新的安排时，会在这里告诉你。',
+    subtitle: '有新的安排时，会在这里告诉你',
   },
   completed: {
     title: '第一段回忆，等你写下',
-    subtitle: '活动结束后，可以在这里回看足迹。',
+    subtitle: '活动结束后，可以在这里回看足迹',
   },
 }
 

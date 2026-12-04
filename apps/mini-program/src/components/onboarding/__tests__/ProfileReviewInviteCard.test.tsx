@@ -57,9 +57,9 @@ describe('ProfileReviewInviteCard (radar summary)', () => {
     )
 
     expect(screen.getByText('入场卡摘要')).toBeInTheDocument()
-    expect(screen.getByText('你的同频雷达已就位')).toBeInTheDocument()
+    expect(screen.getByText('你的气场雷达已就位')).toBeInTheDocument()
     expect(screen.getByText('社牛柯基 · 热衷火锅 · 想交新朋友')).toBeInTheDocument()
-    expect(screen.getByText('同频的人，悦仔帮你留意着。')).toBeInTheDocument()
+    expect(screen.getByText('悦仔帮你留意合适的局')).toBeInTheDocument()
   })
 
   it('never claims events were pre-picked', () => {

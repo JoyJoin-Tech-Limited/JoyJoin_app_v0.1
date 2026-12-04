@@ -113,4 +113,38 @@ describe('PoolRegistrationAlreadyJoined', () => {
     })
     expect(Taro.switchTab).toHaveBeenCalledWith({ url: '/pages/events/index' })
   })
+
+  // Wave 2 P1 (2026-12-04): refund context renders inline in the status
+  // summary. Absence of a server-computed policy renders nothing — never a
+  // promise the server did not make.
+  it('renders the refundable promise when the server computed it', () => {
+    const { container } = render(
+      <PoolRegistrationAlreadyJoined {...baseProps} cancelPolicy='refundable' />,
+    )
+
+    expect(container.querySelector('.pool-reg__already-refund')).toHaveTextContent(
+      '排桌完成前可免费取消 · 全额退款',
+    )
+  })
+
+  it('renders the non-refundable fact instead of the promise', () => {
+    const { container } = render(
+      <PoolRegistrationAlreadyJoined {...baseProps} cancelPolicy='non_refundable' />,
+    )
+
+    const line = container.querySelector('.pool-reg__already-refund')
+    expect(line).toHaveTextContent('排桌完成后取消，不退还报名费')
+    expect(line).not.toHaveTextContent('全额退款')
+  })
+
+  it.each([{ cancelPolicy: undefined }, { cancelPolicy: null }] as const)(
+    'renders no refund line when policy is $cancelPolicy',
+    ({ cancelPolicy }) => {
+      const { container } = render(
+        <PoolRegistrationAlreadyJoined {...baseProps} cancelPolicy={cancelPolicy} />,
+      )
+
+      expect(container.querySelector('.pool-reg__already-refund')).toBeNull()
+    },
+  )
 })

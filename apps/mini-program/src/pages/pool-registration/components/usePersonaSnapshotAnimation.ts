@@ -69,7 +69,7 @@ function getStateBandCopy(band: PoolPersonaStateBand, totalRegistrants: number):
     case 'clear':
       return '这一桌的画像越来越清晰'
     case 'full':
-      return '拼图完整，一桌同频的人即将相遇'
+      return '拼图完整，一桌合拍的人即将相遇'
     default:
       return '拼图正在成形'
   }
@@ -84,7 +84,7 @@ function getStateBandSubcopy(band: PoolPersonaStateBand): string {
     case 'outline':
       return '几个维度已经能看出这一桌的轮廓了'
     case 'clear':
-      return '画像越来越清晰，离遇见同频的人更近一步'
+      return '画像越来越清晰，离遇见合拍的人更近一步'
     case 'full':
       return '这一桌的人已经足够拼出完整的活动画像'
     default:

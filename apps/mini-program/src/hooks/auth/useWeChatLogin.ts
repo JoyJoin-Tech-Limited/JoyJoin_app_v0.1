@@ -48,7 +48,7 @@ export function useWeChatLogin(input?: { referralCode?: string }) {
       await navigateToMiniProgramNextStep(userState.nextStep, { mode: 'root' })
     } catch (error) {
       const typedError = error as ApiError | undefined
-      let message = error instanceof Error ? error.message : '微信登录没成功，检查下网络再试试'
+      let message = error instanceof Error ? error.message : '微信登录失败，检查网络再试'
 
       if (typedError?.statusCode === 401) {
         message = '登录状态已失效，请重新使用微信登录'
@@ -61,7 +61,7 @@ export function useWeChatLogin(input?: { referralCode?: string }) {
         typedError.statusCode !== 500 &&
         typedError.isGenericMessage
       ) {
-        message = '微信登录没成功，检查下网络再试试'
+        message = '微信登录失败，检查网络再试'
       }
 
       logError('[useWeChatLogin] Login failed', { message, statusCode: typedError?.statusCode })

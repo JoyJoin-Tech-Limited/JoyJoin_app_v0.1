@@ -104,24 +104,24 @@ describe('AC-20① UIUX-audit line rewrites (verbatim)', () => {
     const elephant = ARCHETYPE_RULE_TEMPLATES.elephant.find(
       (t) => t.role === 'inference' && t.requiredSlots.includes('interest'),
     );
-    expect(elephant?.text).toBe('聊到{interest}你是认真的很——约好的事，你会一直在');
+    expect(elephant?.text).toBe('聊到{interest}你会认真，约好的事一定在');
   });
 
   it('rooster reveal line is the audit rewrite', () => {
     const rooster = ARCHETYPE_RULE_TEMPLATES.rooster.find((t) => t.role === 'reveal');
-    expect(rooster?.text).toBe('热闹哪儿都有，你把{priority}放最前面，是想有人接得住你的热');
+    expect(rooster?.text).toBe('你把{priority}放在第一位，想找接得住你热度的人');
   });
 
   it('octopus interest-inference line is the audit rewrite', () => {
     const octopus = ARCHETYPE_RULE_TEMPLATES.octopus.find(
       (t) => t.role === 'inference' && t.requiredSlots.includes('interest'),
     );
-    expect(octopus?.text).toBe('一聊{interest}你的点子就停不下来，同桌的人只想听你再讲一个');
+    expect(octopus?.text).toBe('一聊{interest}你的点子就停不下来');
   });
 
   it('observation template one states the tap, not a moral claim', () => {
     expect(OBSERVATION_INTEREST_TEMPLATES[0].text).toBe(
-      '{interest}和{interest2}，是你最近点得最多的两项',
+      '{interest}和{interest2}最近常点这些',
     );
   });
 

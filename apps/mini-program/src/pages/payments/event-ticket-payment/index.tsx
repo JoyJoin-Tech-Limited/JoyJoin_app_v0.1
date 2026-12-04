@@ -140,6 +140,10 @@ export default function EventTicketPaymentPage() {
     discoverAnalytics.track('pay_cancel_retention_shown', undefined, { poolId })
   }, [cancelCount, cancelSheetDismissed, poolId])
   const [selectedPlan, setSelectedPlan] = useState<SelectedPlan>('single')
+  // Wave 2 P1 (2026-12-03): the plan list rests at two cards; the rest sit
+  // behind 更多方案. Lives here so plan_selector_impression reports the list
+  // that was actually visible.
+  const [plansExpanded, setPlansExpanded] = useState(false)
   const [showCouponDetail, setShowCouponDetail] = useState(false)
   const [isPageReady, setIsPageReady] = useState(false)
   const [pageError, setPageError] = useState<string>('')
@@ -434,13 +438,13 @@ export default function EventTicketPaymentPage() {
     hasTrackedPlanSelectorImpressionRef.current = true
     discoverAnalytics.track('plan_selector_impression', undefined, {
       poolId,
-      plansShown: buildPlansShown(vipMonthlyOffer !== null),
+      plansShown: buildPlansShown(vipMonthlyOffer !== null, plansExpanded),
       defaultPlan: selectedPlan,
       singlePrice,
       pack3Price,
       pack6Price,
     })
-  }, [isPageReady, poolId, planSelectorMetadataReady, selectedPlan, singlePrice, pack3Price, pack6Price, vipMonthlyOffer])
+  }, [isPageReady, poolId, planSelectorMetadataReady, selectedPlan, singlePrice, pack3Price, pack6Price, vipMonthlyOffer, plansExpanded])
 
   // 转化 P0d guardrail (AC-06): refund-guarantee line exposure for the
   // `checkout_cancel_rate` 灰度护栏 — fired once per page visit (ref-dedup,
@@ -1406,20 +1410,32 @@ export default function EventTicketPaymentPage() {
               isMultiEventPurchase={isMultiEventPurchase}
               purchaseHint={purchaseHint}
             />
+
+            {/* Wave 2 P1 (2026-12-03): the cost explanation lives inside the
+                ticket body, directly under the numbers it explains. The cost
+                block itself stays static. */}
+            <View
+              className='ticket-card__inclusion-link'
+              hoverClass='ticket-card__inclusion-link--pressed'
+              onClick={() => {
+                haptics('light')
+                setShowInclusionSheet(true)
+                discoverAnalytics.track('ticket_inclusion_sheet_open', undefined, { poolId })
+              }}
+            >
+              <Text className='ticket-card__inclusion-link-text'>{COST_SHEET_LINK}</Text>
+            </View>
         </ReservationTicket>
 
-        {/* Card-adjacent explanation link; the cost block itself stays static. */}
-        <View
-          className='ticket-card__inclusion-link'
-          hoverClass='ticket-card__inclusion-link--pressed'
-          onClick={() => {
-            haptics('light')
-            setShowInclusionSheet(true)
-            discoverAnalytics.track('ticket_inclusion_sheet_open', undefined, { poolId })
-          }}
-        >
-          <Text className='ticket-card__inclusion-link-text'>{COST_SHEET_LINK}</Text>
-        </View>
+        {/* 转化 P1a (AC-07): duo entry — sits directly under the ticket and
+            above the plan list (Wave 2 P1 moved it out of the policy cluster).
+            Fail-closed: renders nothing while the duo-status read is in flight,
+            on error, or when a duo lane already exists for this pool. Scroll-flow
+            row; it always precedes payment. */}
+        <DuoEntryLink
+          poolId={poolId}
+          enabled={Boolean(user?.id) && Boolean(poolId) && duoRegistrationEnabled}
+        />
 
         {/* ── Plan Selector ── */}
         {/* Tier-M wait (M1): while the order is being created, replace the
@@ -1442,6 +1458,8 @@ export default function EventTicketPaymentPage() {
             poolId={poolId}
             showWelcomeCouponHint={showWelcomeCouponHint}
             vipMonthlyPlan={vipMonthlyPlanView}
+            plansExpanded={plansExpanded}
+            onTogglePlans={() => setPlansExpanded((open) => !open)}
           />
         )}
 
@@ -1450,27 +1468,6 @@ export default function EventTicketPaymentPage() {
           <View className='ticket-trust-row__copy'>
             <Text className='ticket-trust-row__text'>微信支付 · 安全加密</Text>
           </View>
-        </View>
-        {/* 转化 P1a (AC-07): duo entry — trust-cluster text link between the
-            trust row and the refund policy link. Fail-closed: renders
-            nothing while the duo-status read is in flight, on error, or
-            when a duo lane already exists for this pool. Scroll-flow row —
-            the fixed footer (and its spacer derivation) is untouched. */}
-        <DuoEntryLink
-          poolId={poolId}
-          enabled={Boolean(user?.id) && Boolean(poolId) && duoRegistrationEnabled}
-        />
-        <View
-          className='ticket-refund-link'
-          hoverClass='ticket-refund-link--pressed'
-          onClick={() => {
-            haptics('light')
-            discoverAnalytics.track('refund_policy_viewed', undefined, { poolId, context: 'event-ticket-payment' })
-            Taro.navigateTo({ url: MINI_PROGRAM_ROUTES.terms })
-          }}
-        >
-          <Text className='ticket-refund-link__text'>查看退款与取消政策</Text>
-          <Text className='ticket-refund-link__arrow'>›</Text>
         </View>
 
         {/* ── Abandon link ── */}
@@ -1534,12 +1531,27 @@ export default function EventTicketPaymentPage() {
           )}
         </View>
 
-        {/* D3 refund-guarantee caption (flag preRevealRefundEnabled): one
-            quiet System-UI line directly under the CTA; renders nothing when
-            the flag is off. 转化 P0d: bucket 1 upgrades it to the two-line
-            caption stack (叙事行在上、事实行在下且永不删). The 退款政策 link
-            above stays untouched. Zero animation — 收银台编排预算为零. */}
-        <RefundGuaranteeLine visible={preRevealRefundEnabled} narrative={showRefundNarrativeStack} />
+        {/* D3 refund-guarantee caption (flag preRevealRefundEnabled) + the
+            policy entry, as ONE assurance block at the payment decision point
+            (Wave 2 P1, 2026-12-03). The guarantee line still renders nothing
+            when the flag is off; the policy link is always reachable. 转化 P0d:
+            bucket 1 upgrades the caption to the two-line stack (叙事行在上、
+            事实行在下且永不删). Zero animation — 收银台编排预算为零. */}
+        <View className='ticket-footer__assurance'>
+          <RefundGuaranteeLine visible={preRevealRefundEnabled} narrative={showRefundNarrativeStack} />
+          <View
+            className='ticket-footer__refund-link'
+            hoverClass='ticket-footer__refund-link--pressed'
+            onClick={() => {
+              haptics('light')
+              discoverAnalytics.track('refund_policy_viewed', undefined, { poolId, context: 'event-ticket-payment' })
+              Taro.navigateTo({ url: MINI_PROGRAM_ROUTES.terms })
+            }}
+          >
+            <Text className='ticket-footer__refund-link-text'>查看退款与取消政策</Text>
+            <Text className='ticket-footer__refund-link-arrow'>›</Text>
+          </View>
+        </View>
 
         {payment.error && (
           <View className='ticket-footer__error' role='alert'>

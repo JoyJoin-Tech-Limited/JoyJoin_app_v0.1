@@ -204,7 +204,7 @@ export function useInsightPosterShare(input: UseInsightPosterShareInput): UseIns
       logError('[InsightPoster] Generation failed', { message })
       analytics.errorOccurred('insight_poster_failed', message)
       if (!pageHiddenRef.current) {
-        void Taro.showToast({ title: '卡片生成遇到小状况，再试试~', icon: 'none', duration: 2500 })
+        void Taro.showToast({ title: '卡片没生成，再试一次。', icon: 'none', duration: 2500 })
       }
     } finally {
       isGeneratingRef.current = false

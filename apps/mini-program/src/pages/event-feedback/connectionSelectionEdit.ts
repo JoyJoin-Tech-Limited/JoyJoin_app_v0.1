@@ -164,8 +164,8 @@ export function buildSelectionUpdatedNotice(revealAt: string | null | undefined)
 export function buildSelectionAnticipationLine(revealAt: string | null | undefined): string {
   const label = formatRevealMomentLabel(revealAt)
   return label
-    ? `你选的人，如果也选了你，${label} 在连接里见`
-    : '你选的人，如果也选了你，互选揭晓后在连接里见'
+    ? `你选的人如果也选了你，${label} 在连接里见`
+    : '你选的人如果也选了你，互选揭晓后在连接里见'
 }
 
 /**

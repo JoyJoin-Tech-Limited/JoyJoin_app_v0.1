@@ -118,7 +118,7 @@ describe('keepsake card canvas (2026-10-16, item 19)', () => {
     }
     // The QR band copy is the vocab-whitelisted zero-inducement line.
     expect(recorded.fillTexts).toContain(KEEPSAKE_QR_COPY)
-    expect(KEEPSAKE_QR_COPY).toBe('扫码，遇见对味的局')
+    expect(KEEPSAKE_QR_COPY).toBe('遇见对味的局')
     expect(recorded.drawImages).toContain('tmp://qr.png')
   })
 

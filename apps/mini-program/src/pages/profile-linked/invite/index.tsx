@@ -105,7 +105,7 @@ export default function InvitePage() {
     const code = stats?.referralCode || (user as any)?.referralCode || ''
     const path = code ? buildReferralMiniProgramPath(code, activeSharePoolId) : '/pages/index/index'
     return {
-      title: '和我一起加入 JoyJoin，遇见同频的人',
+      title: '和我一起加入 JoyJoin，遇见合拍的人',
       path,
     }
   })

@@ -533,7 +533,7 @@ export default function PoolGroupDetailPage() {
           <View className='pool-group-detail__info-row'>
             <Text className='pool-group-detail__info-label'>&nbsp;</Text>
             <Text className='pool-group-detail__info-value pool-group-detail__info-value--tbd-hint'>
-              活动前一天会告诉你具体地点
+              活动开始前 24 小时确认场地
             </Text>
           </View>
         </Card>
@@ -568,7 +568,7 @@ export default function PoolGroupDetailPage() {
       {!isCollapsedGroup && vacatedSeatCount > 0 ? (
         <Card className='pool-group-detail__notice-card'>
           <Text className='pool-group-detail__notice-text'>
-            {`有位伙伴临时有事来不了，今晚是温馨的 ${groupSeatVacancy.displayCount} 人局`}
+            {`有位伙伴临时来不了，今晚这桌 ${groupSeatVacancy.displayCount} 人。`}
           </Text>
         </Card>
       ) : null}
