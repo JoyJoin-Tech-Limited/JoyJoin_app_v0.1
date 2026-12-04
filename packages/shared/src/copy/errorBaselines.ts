@@ -140,12 +140,12 @@ const ERROR_TEMPLATES: Record<ErrorCode, ErrorTemplate> = {
   'load-failed': {
     surface: 'full-page-error',
     default: '加载没成功',
-    mascot: '{{mascotName}}遇到点小麻烦~',
+    mascot: '{{mascotName}}遇到点小麻烦，再试一次~',
   },
   'generate-failed': {
     surface: 'full-page-error',
     default: '生成没成功',
-    mascot: '{{mascotName}}没编出来~',
+    mascot: '{{mascotName}}没编出来，再试一次~',
   },
   'payment-failed': {
     surface: 'toast-error',
@@ -154,7 +154,7 @@ const ERROR_TEMPLATES: Record<ErrorCode, ErrorTemplate> = {
   'payment-declined': {
     surface: 'full-page-error',
     default: '支付被拒绝了',
-    mascot: '{{mascotName}}确认过了，这次支付没通过',
+    mascot: '{{mascotName}}这次没通过，换种方式再试',
   },
   'session-expired': {
     surface: 'toast-error',
@@ -206,7 +206,7 @@ const ERROR_TEMPLATES: Record<ErrorCode, ErrorTemplate> = {
   'sync-failed': {
     surface: 'full-page-error',
     default: '同步没成功',
-    mascot: '{{mascotName}}同步时遇到点小状况~',
+    mascot: '{{mascotName}}同步遇到小状况，再试一次~',
   },
   // PR-8 onboarding failure surfaces — mascot variants feed the compact
   // inline error row (XiaoyueInlineError) via getErrorForSurface(code,
@@ -279,7 +279,7 @@ const ERROR_TEMPLATES: Record<ErrorCode, ErrorTemplate> = {
   PAYMENTS_DISABLED: {
     surface: 'full-page-error',
     default: '支付功能维护中',
-    mascot: '{{mascotName}}正在升级支付系统~',
+    mascot: '{{mascotName}}升级支付中，稍后回来试试~',
   },
   // Registration/payment-path codes emitted by the server. Without a template
   // every one of these collapsed to ERROR_CODE_GENERIC_FALLBACK in the client
@@ -328,7 +328,7 @@ const ERROR_TEMPLATES: Record<ErrorCode, ErrorTemplate> = {
   },
   PAYMENT_CREATION_FAILED: {
     surface: 'toast-error',
-    default: '支付创建失败',
+    default: '支付创建失败，请重试',
   },
   WECHAT_BINDING_REQUIRED: {
     surface: 'toast-error',
@@ -443,7 +443,7 @@ const ERROR_TEMPLATES: Record<ErrorCode, ErrorTemplate> = {
   },
   CUSTOM_INTERESTS_SAVE_FAILED: {
     surface: 'toast-error',
-    default: '兴趣没保存成功',
+    default: '兴趣没保存成功，再试一次',
   },
 };
 

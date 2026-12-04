@@ -99,7 +99,7 @@ function triggerLightHaptic() {
 
 /** Shared lock copy — used verbatim by the client pre-lock guard and the
  *  optimistic-rollback toast when the server rejects a mid-edit save. */
-const MATCH_COMPASS_LOCKED_TOAST = '活动前24小时锁定'
+const MATCH_COMPASS_LOCKED_TOAST = '活动前24小时锁定，可在「足迹」查看'
 
 /** Server rejects the PATCH with `{ code: "preferences_locked" }` when the
  *  preference window closed between render and save. */

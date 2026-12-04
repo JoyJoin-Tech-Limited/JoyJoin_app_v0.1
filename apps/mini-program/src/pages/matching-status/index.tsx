@@ -225,6 +225,9 @@ export default function MatchingStatusPage() {
         <Card className={`matching-status__special-card ${enableAnimations ? 'matching-status__special-state--enter' : ''}`}>
           <ArchetypeHead archetype={viewerArchetype} size={88} className='matching-status__special-icon' variant='head' />
             <Text className='matching-status__special-title'>这场活动已取消</Text>
+            {/* Copy freeze: a cancellation still owes the user an explanation.
+                The CTA below carries the next step, so the line stays short. */}
+            <Text className='matching-status__special-text'>很抱歉，这场活动未能按计划进行。</Text>
             <View className='matching-status__actions'>
               <Button className='matching-status__cta-btn' onClick={handleBrowsePools}>
                 去看看别的活动
@@ -347,9 +350,9 @@ export default function MatchingStatusPage() {
         {matchStatus !== 'pending' ? (
           <Text className='matching-status__status-hint'>
             {isCollapsedRegistration
-              ? '报名费已原路退回'
+              ? '报名费已原路退回。看看下一场。'
               : matchStatus === 'unmatched'
-                ? '这场没成行，报名费已原路退回'
+                ? '这场没成行，报名费已原路退回。看看下一场。'
                 : venueUnlocked
                   ? '桌友和活动信息已解锁，今晚的安排在下面'
                   : '桌友已经定了，活动详情在下一页'}
