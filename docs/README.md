@@ -51,6 +51,7 @@ The **Taro mini-program** (`apps/mini-program`) is the **launch-primary** client
 - [`design/button-design.md`](./design/button-design.md)
 - [`design/empty-state-visual-strategy-20261109.md`](./design/empty-state-visual-strategy-20261109.md) — no-data editorial empty-state decision tree, component governance, and render/native gates
 - [`design/mini-program-visual-consistency-audit-20261110.md`](./design/mini-program-visual-consistency-audit-20261110.md) — 47-route consistency/render audit, shared contracts, fixes and remaining native gates
+- [`design/2026-12-03-copy-compression-decision.md`](./design/2026-12-03-copy-compression-decision.md) — 文案压缩决策与下一波执行计划：3–4 内容层、四屏 16→12、报名 flow 7 状态审计
 - [`design/lovart-brief-gathering-room.md`](./design/lovart-brief-gathering-room.md)
 - [`design/lovart-skill-icon-brief-20261201.md`](./design/lovart-skill-icon-brief-20261201.md) — 12 attribute + 24 skill icon prompts, output specs, and integration notes
 - [`reference/ui-matching-reveal-improvements.md`](./reference/ui-matching-reveal-improvements.md)
