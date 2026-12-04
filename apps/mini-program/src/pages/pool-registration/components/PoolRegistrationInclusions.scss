@@ -29,6 +29,12 @@
     transform: none;
   }
 
+  // Wave 3A (2026-12-04): inside the Step 0 details disclosure the outer row
+  // owns the only toggle, so the tiles render directly with a tighter rhythm.
+  &--embedded {
+    margin-bottom: $spacing-sm;
+  }
+
   &__summary {
     display: flex;
     align-items: center;
