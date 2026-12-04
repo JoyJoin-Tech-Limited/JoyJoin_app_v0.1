@@ -21,6 +21,7 @@ Prerequisites:
 """
 
 import argparse
+import json
 import os
 import re
 import sys
@@ -37,6 +38,10 @@ REPO_ROOT = MINI_PROGRAM_ROOT.parent.parent
 SOURCE_FONT = MINI_PROGRAM_ROOT / "assets-source" / "fonts" / "AlimamaFangYuanTiVF-Thin-original.ttf"
 OUTPUT_DIR = MINI_PROGRAM_ROOT / "src" / "assets" / "fonts" / "Alimama"
 OUTPUT_FONT = OUTPUT_DIR / "AlimamaFangYuanTiVF-Thin.woff2"
+# Machine-readable coverage manifest consumed by
+# scripts/check/check-brand-font-coverage.mjs. Kept next to the font so a
+# regeneration cannot leave the gate reading a stale codepoint list.
+OUTPUT_MANIFEST = OUTPUT_DIR / "AlimamaFangYuanTiVF-Thin.manifest.json"
 
 # Directories to scan for Chinese text that might render in the display font.
 # Scan the whole shared tree rather than only copy/personality: budget tiers,
@@ -92,6 +97,27 @@ def gather_chinese_chars() -> set[str]:
     return chars
 
 
+def write_codepoint_manifest(subset_cmap, source_cmap) -> None:
+    """Write the codepoint lists the Node coverage gate compares against.
+
+    `subset` is what the shipped woff2 can render; `source` is what the
+    original TTF can render. A scanned character in `source` but not in
+    `subset` means the subset is stale and must be regenerated; a character
+    in neither means no regeneration can fix it and copy/font must change.
+    """
+    payload = {
+        "font": OUTPUT_FONT.name,
+        "generatedBy": "apps/mini-program/scripts/subset-brand-font.py",
+        "subset": sorted(subset_cmap.keys()),
+        "source": sorted(source_cmap.keys()),
+    }
+    OUTPUT_MANIFEST.write_text(
+        json.dumps(payload, ensure_ascii=False, separators=(",", ":")),
+        encoding="utf-8",
+    )
+    print(f"   📋 Coverage manifest: {OUTPUT_MANIFEST.name}")
+
+
 def format_size(bytes_count: int) -> str:
     if bytes_count > 1024 * 1024:
         return f"{bytes_count / (1024 * 1024):.2f} MB"
@@ -110,7 +136,28 @@ def main() -> int:
             "Must be re-run whenever copy changes."
         ),
     )
+    parser.add_argument(
+        "--manifest-only",
+        action="store_true",
+        help=(
+            "Only rewrite the coverage manifest from the existing output font "
+            "and source TTF (no font conversion)."
+        ),
+    )
     args = parser.parse_args()
+
+    if args.manifest_only:
+        if not OUTPUT_FONT.exists() or not SOURCE_FONT.exists():
+            print("❌ --manifest-only needs both the output woff2 and the source TTF")
+            return 1
+        subset_font = TTFont(str(OUTPUT_FONT))
+        source_font = TTFont(str(SOURCE_FONT))
+        OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
+        write_codepoint_manifest(
+            subset_font["cmap"].getBestCmap(),
+            source_font["cmap"].getBestCmap(),
+        )
+        return 0
 
     print("🔤 JoyJoin Brand Font Processor")
     print("=" * 50)
@@ -181,6 +228,8 @@ def main() -> int:
         print(f"\n   💡 If these characters are important, you need a different source font.")
     else:
         print("   ✅ All scanned characters are present in the original font")
+
+    write_codepoint_manifest(cmap, original_cmap)
 
     # ── 6. Recommendations ──────────────────────────────────────────
     print("\n✅ Done.")
