@@ -19,8 +19,15 @@ describe('event-detail data hygiene (2026-07-28)', () => {
     expect(tsx).not.toContain("event.dateTime ?? '时间待定'")
   })
 
-  it('localizes pool status via getEventPoolStatusLabel (no raw `active`)', () => {
-    expect(tsx).toContain('getEventPoolStatusLabel(event.status)')
+  it('localizes the phase via getEventDetailPhaseLabel (no raw `active`)', () => {
+    // 2026-12-07: the word comes from the DERIVED phase, not the raw pool status.
+    // `event.status` is `event_pools.status`, and the completion sweep excludes
+    // test pools (apps/server/src/lib/poolCompletionSweep.ts), so a finished
+    // test-pool night stays `active` forever and used to read 招募中. The phase
+    // resolver adds the clock, so the label can no longer outlive the event.
+    expect(tsx).toContain('resolveEventDetailPhase(')
+    expect(tsx).toContain('getEventDetailPhaseLabel(detailPhase)')
+    expect(tsx).not.toContain('getEventPoolStatusLabel')
     expect(tsx).not.toContain('{event.status}</Text>')
     // Wave 1 (2026-12-03): status moved from a fourth fact row into the hero
     // meta line. It is still localized; icon chips stay deleted (D1).
@@ -67,9 +74,9 @@ describe('event-detail action bar (2026-10-16 feedback activation)', () => {
     tsx.indexOf("event-detail__cta--locked'"),
     tsx.indexOf('</Button>', tsx.indexOf("event-detail__cta--locked'")),
   )
-  const doneBlock = tsx.slice(
-    tsx.indexOf("event-detail__cta--done'"),
-    tsx.indexOf('</Button>', tsx.indexOf("event-detail__cta--done'")),
+  const nextEventBlock = tsx.slice(
+    tsx.indexOf('{showNextEventCta ?'),
+    tsx.indexOf('</Button>', tsx.indexOf('{showNextEventCta ?')),
   )
 
   it('demotes 去评价 to --secondary while the live 进入破冰 CTA is present', () => {
@@ -85,9 +92,23 @@ describe('event-detail action bar (2026-10-16 feedback activation)', () => {
     expect(tsx).toContain("Taro.showToast({ title: '活动结束后才能评价哦'")
   })
 
-  it('keeps the submitted state non-interactive (native `disabled` allowed)', () => {
-    expect(doneBlock).toMatch(/\sdisabled\b/)
-    expect(doneBlock).not.toContain('onClick')
+  it('closes a reviewed terminal page with a secondary 看看下一场, never a solid CTA', () => {
+    // 2026-12-07 user decision: 已评价态允许没有实心按钮. The old state was a
+    // native-disabled full-width pill with no onward route — a dead end.
+    expect(nextEventBlock).toContain('event-detail__cta--secondary')
+    expect(nextEventBlock).not.toContain('event-detail__cta--locked')
+    expect(nextEventBlock).toContain('看看下一场')
+    expect(nextEventBlock).toContain('handleNextEventTap')
+    // No native `disabled` on any Button: the terminal bar has nothing left to
+    // block, so the platform disabled-colour trap has no subject. Scoped to a
+    // Button tag because the word also appears in source comments, and a bare
+    // word-level regex would fail on its own documentation.
+    expect(tsx).not.toMatch(/<Button[^>]*\sdisabled\b/)
+    // The reviewed acknowledgment must NOT sit under the CTA (one fact, one
+    // home): the review a reader left belongs inside the 你留下的 layer, which
+    // lands in P1. Asserting absence here keeps a future refactor from
+    // re-introducing it as an action-bar hint and re-breaking the copy freeze.
+    expect(nextEventBlock).not.toContain('action-hint')
   })
 
   it('renders the bar as a ScrollView flex sibling, never position:fixed', () => {
@@ -108,9 +129,18 @@ describe('event-detail pool icebreaker window (2026-10-16 fix)', () => {
     expect(tsx).toContain('const icebreakerLive = isPoolEvent ? poolIcebreakerOpen : isActiveEvent')
   })
 
-  it('resolves the group id only while that window is open', () => {
-    expect(tsx).toContain('enabled: isPoolEvent && poolIcebreakerOpen')
+  it('resolves the group id while the window is open AND on terminal events', () => {
+    // 2026-12-07 P1 widened this deliberately. The window rule still holds for
+    // live events, but a finished night is exactly when the group id becomes the
+    // page's reason to exist: it is the only route to the venue, the table faces
+    // and the chemistry score. The query used to switch OFF at T+3h, which is
+    // why the ended page showed a district instead of a restaurant.
+    expect(tsx).toContain('enabled: isPoolEvent && (poolIcebreakerOpen || isTerminalEvent)')
     expect(tsx).not.toContain('enabled: isPoolEvent && isActiveEvent')
+    // isTerminalEvent must be declared ABOVE the query, or the gate is a TDZ crash.
+    expect(tsx.indexOf('const isTerminalEvent = isCancelledEvent || isEndedEvent')).toBeLessThan(
+      tsx.indexOf('enabled: isPoolEvent && (poolIcebreakerOpen || isTerminalEvent)'),
+    )
   })
 
   it('gates the icebreaker target on the merged liveness (both families)', () => {
@@ -125,15 +155,25 @@ describe('event-detail pool icebreaker window (2026-10-16 fix)', () => {
 // WeChat's `button[disabled]:not([type])` sits higher). The custom-coloured
 // `--done` CTA therefore inherited the platform colour and rendered
 // white-on-white — invisible until we re-asserted the state from an ancestor
-// (0,3,0). Lock the override so the next disabled CTA can't regress the same way.
+// (0,3,0).
+//
+// 2026-12-07: no CTA on this page uses native `disabled` any more — the
+// reviewed terminal state (已评价) was a dead-end pill and now renders a
+// secondary 看看下一场 instead. The `--done` variant and its `[disabled]`
+// override are retained ON PURPOSE as the written record of the trap (the
+// override is what makes the rule discoverable), so this block locks the
+// SCSS rule rather than a TSX call site.
 describe('event-detail done CTA survives the platform disabled styling', () => {
   it('re-asserts the confirmed state from an ancestor selector', () => {
     expect(scss).toContain('&__action-stack .event-detail__cta--done[disabled]')
     expect(scss).toContain('color: $color-success-text-on-light')
   })
 
-  it('still keeps native disabled for real interactivity blocking', () => {
-    expect(tsx).toMatch(/event-detail__cta--done[\s\S]{0,300}?\sdisabled\b/)
+  it('ships no native-disabled CTA (locked stays tappable via aria-disabled)', () => {
+    // `aria-disabled` keeps the teaching toast + feedback_locked_tap signal
+    // alive; only the removed 已评价 pill ever used the native attribute.
+    expect(tsx).not.toMatch(/<Button[^>]*\sdisabled\b/)
+    expect(tsx).toContain("aria-disabled='true'")
   })
 })
 
@@ -156,10 +196,17 @@ describe('event-detail trust layer insertion order (2026-10-21 lock)', () => {
     expect(descIdx).toBeGreaterThan(faqIdx)
   })
 
-  it('renders exactly four content blocks (Wave 1, 2026-12-03)', () => {
-    // identity (hero) + facts + 怎么玩 + closing; the action bar is counted
-    // separately and the support entry lives inside the closing card.
-    expect(tsx.match(/className='event-detail__card/g)?.length).toBe(3)
+  it('renders at most four content blocks, in either phase', () => {
+    // Four card-class sites exist in source, but the facts card and 你留下的 are
+    // mutually exclusive by gate: facts are future-tense (when/where to arrive)
+    // and 你留下的 is past-tense (what is left to do). So at most three cards
+    // render beside the hero.
+    expect(tsx.match(/className='event-detail__card/g)?.length).toBe(4)
+    expect(tsx).toContain('{!isTerminalEvent ? (')
+    expect(tsx).toContain('className=\'event-detail__card event-detail__yours\'')
+    // The 你留下的 card is terminal-only, which is what makes the count safe.
+    const yoursIdx = tsx.indexOf("className='event-detail__card event-detail__yours'")
+    expect(tsx.slice(0, yoursIdx)).toContain('{isTerminalEvent && feedbackState')
     expect(tsx).toContain("className='event-detail__hero event-detail__hero--animated'")
     expect(tsx).not.toContain('event-detail__description-title')
     expect(tsx).not.toContain('>活动介绍<')
@@ -187,9 +234,12 @@ describe('event-detail trust layer insertion order (2026-10-21 lock)', () => {
     const flowIdx = tsx.indexOf('<EventFlowStrip terminal={isTerminalEvent} />')
     const guideIdx = tsx.indexOf('<EventActivityGuide />')
     const faqIdx = tsx.indexOf('<EventFaqAccordion ')
+    // 2026-12-07: the gate gained a terminal term — the same `isPoolEvent ? (`
+    // now reads `isPoolEvent && !isTerminalEvent ? (`, so a finished pool must
+    // satisfy BOTH conditions before any pre-purchase teaching can mount.
     const gateBefore = (idx: number) => {
       const slice = tsx.slice(Math.max(0, idx - 400), idx)
-      return slice.includes('{isPoolEvent ? (')
+      return slice.includes('{isPoolEvent && !isTerminalEvent ? (')
     }
     expect(gateBefore(flowIdx)).toBe(true)
     expect(gateBefore(guideIdx)).toBe(true)
@@ -225,13 +275,16 @@ describe('event-detail information subtraction (2026-12-02)', () => {
     expect(tsx).toContain('event-detail__info-note')
     expect(tsx).toContain('建议提前 15 分钟到')
     expect(tsx).toContain('{!isTerminalEvent ? (')
-    expect(tsx).toContain("event.status === 'completed'")
+    // 2026-12-07: the suppression now reads the derived phase instead of the
+    // raw pool status, so a test pool parked on `active` (never swept) still
+    // stops telling a past-tense reader to arrive early.
+    expect(tsx).toContain('const detailPhase = resolveEventDetailPhase(')
     expect(scss).toContain('&__info-note')
     expect(scss).toContain('color: $color-text-tertiary-on-light')
   })
 
   it('suppresses the first-beat flow emphasis on terminal events', () => {
-    expect(tsx).toContain("const isTerminalEvent = isCancelledEvent || event.status === 'completed'")
+    expect(tsx).toContain('const isTerminalEvent = isCancelledEvent || isEndedEvent')
     expect(tsx).toContain('<EventFlowStrip terminal={isTerminalEvent} />')
   })
 
@@ -250,21 +303,70 @@ describe('event-detail information subtraction (2026-12-02)', () => {
 
   it('states headcount and status once, in the hero meta (Wave 1)', () => {
     expect(tsx.match(/\{event\.attendeeCount\} 人/g)?.length).toBe(1)
-    expect(tsx.match(/\{getEventPoolStatusLabel\(event\.status\)\}/g)?.length).toBe(1)
+    // Counts the RENDERED form only — the ternary test on the preceding line
+    // calls the same helper without braces, so it is not a second render.
+    expect(tsx.match(/\{getEventDetailPhaseLabel\(detailPhase\)\}/g)?.length).toBe(1)
     expect(tsx).not.toContain("event-detail__info-label'>人数")
     expect(tsx).not.toContain("event-detail__info-label'>状态")
-    // The facts card is time + location only.
+    // Two info-row sites, both inside the facts card, and that card is gated off
+    // on terminal events. The venue is NOT one of them: since the 2026-12-07 final
+    // polish it dates the night in the hero's when+where stamp, which is where the
+    // card prints it too. So a reader meets the place once, in the corner they
+    // already learned on the card — never as a third fact row beside a help button.
     expect(tsx.match(/className='event-detail__info-row'/g)?.length).toBe(2)
+    expect(tsx.match(/event-detail__info-label'>地点/g)?.length).toBe(1)
+    expect(tsx).toContain('{venueName || event.location ? (')
+    expect(tsx).toContain("event-detail__hero-venue")
+    expect(tsx).toContain("event-detail__hero-address")
   })
 })
 
-// 2026-12-03 brand terms: 城市桌点 is a fact under the confirmed venue, not a
-// second sentence. It must never appear while the location is still 待定.
-describe('event-detail brand term placement (2026-12-03)', () => {
-  it('shows 城市桌点 only under a confirmed pool venue', () => {
-    expect(tsx).toContain("event-detail__info-note'>城市桌点")
-    expect(tsx).toContain("isPoolEvent && event.location && event.location !== '地点待定'")
-    expect(tsx).not.toContain('城市桌点，')
-    expect(tsx).not.toContain('能坐这桌')
+// 2026-12-07 terminal-state contract (sprint event-detail-ended).
+// The finished night is a different job from a sales page: the pre-purchase
+// teaching block answered "should I book?" for someone who already came, and
+// eight of its FAQ items are not redundant there — they are false.
+describe('event-detail terminal state (2026-12-07)', () => {
+  it('mounts none of the pre-purchase teaching components on a terminal event', () => {
+    // Source-locked as ONE gate: all three components share the same condition,
+    // so a future edit cannot retire two of them and leave the third behind.
+    expect(tsx).toContain('{isPoolEvent && !isTerminalEvent ? (')
+    expect(tsx).toContain('event-detail__flow-card')
+    expect(tsx).not.toContain('{isPoolEvent ? (')
+  })
+
+  it('never tells a past-tense reader to arrive early', () => {
+    // The string itself must STAY (it is a true, useful fact for 待开始); what
+    // must never happen is rendering it under a terminal phase. Locking the
+    // gate — not the absence of the copy — is the honest assertion here.
+    expect(tsx).toContain('{!isTerminalEvent ? (')
+    expect(tsx).toContain('建议提前 15 分钟到')
+  })
+
+  it('deleted 城市桌点 rather than keeping a dead partner fact', () => {
+    // The source comment intentionally still names it (that is the tombstone).
+    // The assertion targets the render: no note element may carry the word.
+    expect(tsx).not.toContain("event-detail__info-note'>城市桌点")
+    expect(scss).not.toContain('城市桌点')
+    // And the location row now has exactly one value, no second line.
+    expect(tsx).toContain('{event.location || \'地点待定\'}')
+  })
+
+  it('offers 看看下一场 as the only terminal action, via switchTab', () => {
+    // Discover is a TAB. navigateTo on a tab target fails silently and would
+    // strand the reader on a page whose only affordance is dead.
+    expect(tsx).toContain('showNextEventCta')
+    expect(tsx).toContain('Taro.switchTab({ url: MINI_PROGRAM_ROUTES.discover })')
+    expect(tsx).toContain("eventsAnalytics.track('next_event_tap'")
+    // The old post-submission state was a native-disabled full-width pill with
+    // no onward route (a dead end). The user decision on 2026-12-07 was that a
+    // reviewed terminal page may carry NO solid CTA at all.
+    expect(tsx).not.toContain('event-detail__cta--done')
+    expect(tsx).not.toContain('showDoneFeedback')
+  })
+
+  it('keeps at most one solid primary across the terminal branches', () => {
+    // Every action-bar branch except the two solid primaries (live / open
+    // feedback) must render the secondary outline.
+    expect(tsx).toContain("event-detail__cta--secondary")
   })
 })

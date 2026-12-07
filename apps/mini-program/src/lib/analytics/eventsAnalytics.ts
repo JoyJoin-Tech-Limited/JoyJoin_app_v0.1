@@ -16,6 +16,10 @@ const EventsAnalyticsEventSchema = z.object({
     // Native WeChat customer-service session taps (open-type="contact"),
     // 2026-07-28 — replaces the placeholder QR support cards.
     'support_contact_tap',
+    // Terminal-state onward action (2026-12-07): the ended detail page no longer
+    // offers a solid CTA, so its one affordance is 看看下一场 → Discover. Without
+    // this signal the page has no way to report whether "done" readers return.
+    'next_event_tap',
   ]),
   metadata: z.record(z.string(), z.unknown()).optional(),
   timestamp: z.number(),

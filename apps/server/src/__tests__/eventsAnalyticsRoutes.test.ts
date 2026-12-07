@@ -81,15 +81,21 @@ describe("POST /api/analytics/events", () => {
     });
   });
 
-  it("accepts all 6 whitelisted events event types", async () => {
+  it("accepts every whitelisted events event type", async () => {
     const app = await buildTestApp();
+    // Must mirror EVENTS_EVENT_TYPES in routes/domains/analytics.ts exactly. The
+    // previous title said "all 6" while the whitelist held 7 (events_card_impression
+    // was missing here), so the list is now spelled against the constant rather
+    // than against a remembered count.
     const types = [
       "events_view",
       "events_tab_switch",
       "events_card_tap",
+      "events_card_impression",
       "events_empty_state_cta_tap",
       "events_pull_refresh",
       "support_contact_tap",
+      "next_event_tap",
     ];
     await withServer(app, async (base) => {
       for (const eventType of types) {

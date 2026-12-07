@@ -1,15 +1,15 @@
 {
   "version": 1,
-  "note": "Frozen post-Wave-1/2/3a visible-copy totals. Regenerate only when a PR deliberately ships a net copy change; the merge gate is total chars delta <= 0.",
-  "totalStrings": 1175,
-  "totalChars": 11130,
+  "note": "Frozen post-Wave-1/2/3a visible-copy totals. Regenerate only when a PR deliberately ships a net copy change; the merge gate is total chars delta <= 0. 2026-12-07 deliberate re-freeze: 活动详情 129 -> 163 (+34), because docs/design/2026-12-04-copy-compression-4x5-baseline.md §3 now ASSIGNS the 已结束 state three layers (这场局 / 这桌人 / 你留下的) by name, so those sentences are mandated product copy rather than unassigned bloat. Paid for in rendered space, not source space: the same PR gates off ~1,000rpx (EventFlowStrip + EventActivityGuide + EventFaqAccordion) and absorbs the 时间/地点 facts card into the hero on terminal events. Reviewed by the PM and UIUX agents in the 2026-12-07 event-detail review.",
+  "totalStrings": 1181,
+  "totalChars": 11164,
   "screens": {
     "共享文案": 7451,
     "报名/其他": 1798,
     "结果": 306,
     "排桌中": 1182,
     "兴趣": 264,
-    "活动详情": 129
+    "活动详情": 163
   },
   "files": {
     "packages/shared/src/copy/onboardingVoice.ts": 2234,
@@ -34,7 +34,7 @@
     "apps/mini-program/src/pages/event-feedback/feedbackOptions.ts": 176,
     "apps/mini-program/src/pages/matching-status/MatchCompassSections.tsx": 170,
     "packages/shared/src/copy/eventActivityGuide.ts": 131,
-    "apps/mini-program/src/pages/event-detail/index.tsx": 129,
+    "apps/mini-program/src/pages/event-detail/index.tsx": 163,
     "apps/mini-program/src/pages/matching-status/useMatchingStatusController.ts": 126,
     "packages/shared/src/copy/guidanceCopy.ts": 125,
     "apps/mini-program/src/pages/event-feedback/steps/WrapupStep.tsx": 100,

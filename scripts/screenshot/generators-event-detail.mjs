@@ -86,6 +86,25 @@ export function registerEventDetailGenerators(ctx) {
                   venueName: poolBase.venueName,
                   groupId: GROUP_ID,
                   finalDateTime: dateTime,
+                  // Post-event facts (2026-12-07). The ended detail page reads
+                  // these straight off the joined-events row — venue name + long
+                  // address, the seat-ordered archetypes behind 这桌人, the
+                  // chemistry score, and the theme line — so a fixture without
+                  // them would render a page that looks ended-but-empty and
+                  // would pass for the wrong reason.
+                  venueAddress: '悦聚测试路 1 号 2 层',
+                  groupSize: 6,
+                  matchScore: 85,
+                  theme: '高能充电站',
+                  themeSubtitle: '行动派和脑洞星人的碰撞',
+                  memberArchetypes: [
+                    'social-butterfly',
+                    'energizer',
+                    'observer',
+                    'challenger',
+                    'empath',
+                    'storyteller',
+                  ],
                 },
               ]
             : [],
@@ -178,11 +197,14 @@ export function registerEventDetailGenerators(ctx) {
         withGroup: false,
       })
       await page.waitForFunction(() => {
-        const done = document.querySelector('.event-detail__cta--done')
-        if (!done || !(done.textContent || '').includes('已评价')) return false
-        // Rendering guard (2026-10-16 bug): the platform's built-in disabled
-        // styling outranks a single class and painted this label white-on-white.
-        return !/^rgba?\(255,\s*255,\s*255/.test(getComputedStyle(done).color)
+        // 2026-12-07: 已评价 stopped rendering as a native-disabled pill. The
+        // reviewed state now closes on the only thing a finished reader can still
+        // do — 看看下一场 — as a single secondary. The old wait for
+        // `.event-detail__cta--done` timed out silently into an empty capture.
+        const next = document.querySelector('.event-detail__cta--secondary')
+        if (!next || !(next.textContent || '').includes('看看下一场')) return false
+        // At most one solid primary may render; a terminal page owes zero.
+        return document.querySelectorAll('.event-detail__cta:not(.event-detail__cta--secondary)').length === 0
       }, undefined, { timeout: 10000 })
       await page.waitForTimeout(500)
       return page.screenshot({ fullPage: false })
@@ -204,7 +226,89 @@ export function registerEventDetailGenerators(ctx) {
       return page.screenshot({ fullPage: false })
     }))
 
-  // ─── 转化 trust-layer captures (2026-10-21, audit G9 unblock) ──────────
+  // ─── 已结束 captures (2026-12-07, review finding: the hole that hid the bug) ─
+  // Every capture above is `fullPage: false`, so the ~1,000rpx of pre-purchase
+  // teaching content never entered frame and the page read as "fine" right up
+  // until a tester scrolled. These capture the WHOLE terminal page and assert
+  // the absence of the block that should not be there — a screenshot alone
+  // cannot fail a build, so the assertions are the real gate.
+  async function openEndedDetail(page, feedbackState) {
+    await openEventDetail(page, {
+      status: 'completed',
+      startOffsetMs: -5 * HOUR_MS,
+      feedbackState,
+      withGroup: true,
+    })
+    // The hero stamp is the 割裂感 fix: date + venue + street in the corner the
+    // card prints them. If only the table layer rendered, the page would be a
+    // post-event block grafted onto a pre-purchase hero.
+    await page.waitForSelector('.event-detail__hero-stamp', { state: 'visible', timeout: 10000 })
+    await page.waitForSelector('.event-detail__table-faces', { state: 'visible', timeout: 10000 })
+    const teaching = await page.evaluate(() => ({
+      flow: document.querySelectorAll('.event-flow-strip').length,
+      faq: document.querySelectorAll('.event-faq-accordion').length,
+      guide: document.querySelectorAll('.event-activity-guide').length,
+      facts: document.querySelectorAll('.event-detail__info-row').length,
+    }))
+    if (teaching.flow || teaching.faq || teaching.guide) {
+      throw new Error(
+        `terminal page mounted pre-purchase teaching (flow=${teaching.flow} faq=${teaching.faq} guide=${teaching.guide})`,
+      )
+    }
+    if (teaching.facts !== 0) {
+      throw new Error(`terminal facts card must be absorbed into the hero (rows=${teaching.facts})`)
+    }
+    const faceCount = await page.evaluate(
+      () => document.querySelectorAll('.event-detail__table-face, .event-detail__table-face-unknown').length,
+    )
+    if (faceCount !== 6) throw new Error(`expected 6 seats in 这桌人, got ${faceCount}`)
+  }
+
+  for (const feedbackState of ['open', 'submitted', 'closed']) {
+    register(`event-detail-ended-${feedbackState}`, () =>
+      withBrowserPage(VIEWPORT_375, async (page) => {
+        await openEndedDetail(page, feedbackState)
+        await page.waitForTimeout(500)
+        return page.screenshot({ fullPage: true })
+      }))
+  }
+
+  register('event-detail-ended-cancelled', () =>
+    withBrowserPage(VIEWPORT_375, async (page) => {
+      // A cancelled night has no table to show. It must still read as the same
+      // page (hero stamp + one 看看下一场) rather than falling back to a template.
+      await openEventDetail(page, {
+        status: 'cancelled',
+        startOffsetMs: -5 * HOUR_MS,
+        feedbackState: 'ineligible',
+        withGroup: false,
+      })
+      await page.waitForFunction(
+        () => Boolean(document.querySelector('.event-detail__cta--secondary')),
+        undefined,
+        { timeout: 10000 },
+      )
+      await page.waitForTimeout(500)
+      return page.screenshot({ fullPage: true })
+    }))
+
+  // H1 must be the brand face. The page once rendered a synthetic PingFang 900
+  // here — the only major Chinese headline in the app outside Alimama — and no
+  // amount of happy-path screenshots could catch a font-family.
+  register('event-detail-ended-hero-typeface', () =>
+    withBrowserPage(VIEWPORT_320, async (page) => {
+      await openEndedDetail(page, 'open')
+      const family = await page.evaluate(() => {
+        const title = document.querySelector('.event-detail__title')
+        return title ? getComputedStyle(title).fontFamily : ''
+      })
+      if (!/alimama/i.test(family)) {
+        throw new Error(`hero title must render in the brand display face, got "${family}"`)
+      }
+      return page.screenshot({ fullPage: false })
+    }))
+
+
   // Six states across the two short-phone reference viewports:
   //   flow   — EventFlowStrip in view + FAQ collapsed + action bar visible in
   //            the same viewport (CTA first-screen composition check)
@@ -324,11 +428,18 @@ export function registerEventDetailGenerators(ctx) {
 
   async function captureFaq(page, viewportLabel, { openFirst }) {
     await openTrustLayerDetail(page)
-    await page.evaluate(() => {
-      document
-        .querySelector('.event-detail__faq-card')
-        ?.scrollIntoView({ behavior: 'instant', block: 'start' })
+    // The wrapper `.event-detail__faq-card` was deleted 2026-12-02 when the FAQ
+    // moved inside the shared flow card. The optional chain kept swallowing the
+    // miss, so every "FAQ" capture silently framed the page top while still
+    // asserting answer counts — a screenshot that proved nothing. Scroll to the
+    // accordion itself and fail loudly if it is gone.
+    const faqFound = await page.evaluate(() => {
+      const faq = document.querySelector('.event-faq-accordion')
+      if (!faq) return false
+      faq.scrollIntoView({ behavior: 'instant', block: 'start' })
+      return true
     })
+    if (!faqFound) throw new Error(`${viewportLabel}: .event-faq-accordion not found to frame`)
     if (openFirst) {
       await page.click('.event-faq-accordion__row')
       // Enter animation is 250ms; with reduced motion the swap is instant.

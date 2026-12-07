@@ -600,6 +600,11 @@ const EVENTS_EVENT_TYPES = [
   "events_pull_refresh",
   // Native WeChat customer-service session taps (2026-07-28).
   "support_contact_tap",
+  // Terminal-state onward action (2026-12-07). Client ceiling is the zod enum in
+  // apps/mini-program/src/lib/analytics/eventsAnalytics.ts — the two lists are
+  // kept in lockstep by eventsAnalyticsRoutes.test.ts; adding one side alone
+  // makes the other silently drop the event at the boundary.
+  "next_event_tap",
 ] as const;
 
 type EventsEventType = (typeof EVENTS_EVENT_TYPES)[number];

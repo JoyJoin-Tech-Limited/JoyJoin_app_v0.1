@@ -29,6 +29,28 @@
     padding: $container-padding;
   }
 
+  // Terminal page rhythm (2026-12-07 polish). A finished night is four layers
+  // with nothing left to sell between them, so every layer boundary carries the
+  // SAME 40rpx of air. The pre-event 24rpx card-to-card step exists to keep
+  // sales sections close together; inherited here it made 你留下的 hug the
+  // closing card, as if the sentence were part of the venue/support block.
+  // Scoped to the modifier so the pre-event stack keeps its own rhythm.
+  &__scroll-inner--terminal {
+    .event-detail__card {
+      margin-bottom: $spacing-lg;
+    }
+
+    // One card, two hairlines, 40rpx either side = 162rpx of separator air
+    // inside a three-block footer. That is more air than the card's own 40rpx
+    // frame, so the blocks read as detached cards whose frames vanished, and
+    // the glass-between-black-squares look is the opposite of 简洁. 16rpx makes
+    // the pair read as one framed paragraph and puts the internal gap back
+    // below the section gap.
+    .event-detail__flow-divider {
+      margin: $spacing-sm 0;
+    }
+  }
+
   &--exiting {
     opacity: 0;
     transform: translate3d(-18rpx, 0, 0) scale(0.986);
@@ -66,7 +88,10 @@
     padding: $spacing-xl $spacing-lg;
     margin-bottom: $spacing-lg;
     background: $card-gradient-warm;
-    border-radius: $card-radius-sm;
+    // Radius audit (2026-12-07): the hero was 24rpx while every body card was
+    // 32rpx, so the page disagreed with itself about its own corner language.
+    // One raised surface, one radius.
+    border-radius: $card-radius;
     overflow: hidden;
 
     &--animated {
@@ -79,11 +104,15 @@
     z-index: 1;
   }
 
+  // H1 typeface (2026-12-07): this block used `font-weight: $font-weight-black`
+  // (900) with no display-face include, so it inherited PingFang — and PingFang
+  // has no black cut, so 900 was synthesized. It was the only major Chinese
+  // headline in the app rendered outside the brand face, four screens away from
+  // the events card whose title uses the same 40rpx in Alimama 700. `type-heading`
+  // supplies family + size + weight + colour + line-height, so nothing else here.
   &__title {
+    @include type-heading;
     display: block;
-    font-size: $type-heading;
-    font-weight: $font-weight-black;
-    color: $color-text-primary;
     margin-bottom: $spacing-sm;
   }
 
@@ -99,9 +128,233 @@
     padding: $spacing-xs $spacing-md;
     border-radius: $card-radius-sm;
     background: $color-primary-light;
-    color: $color-primary;
+    // #8B5CF6 on the #EDE9FE fill measured 3.57:1 at 24rpx — below AA for body
+    // text, and this pill is the last rung before the eye leaves the hero.
+    // primary-dark is the same ink the CTA fix landed on (5.70:1 on white) and
+    // measures 4.80:1 here.
+    color: $color-primary-dark;
     font-size: $type-caption;
     font-weight: $font-weight-medium;
+  }
+
+  // Hero corner vignette (2026-12-07 P1): the events card's own type
+  // illustration, reused so the ended page opens on the surface the reader just
+  // tapped. It is a motif, not a photograph — the card never had this night's
+  // picture either, and inventing one would be a provenance lie. Decorative
+  // only: aria-hidden and click-through.
+  //
+  // Not the card's 0.26 (polish, same day): the card parks its motif in a column
+  // holding nothing but a date, while this hero's bottom-right band carries the
+  // meta pills. An OPAQUE pill crossing a 26% art plate cuts a hard lilac notch
+  // out of the illustration, so it reads as a smudge behind the last pill rather
+  // than as texture — and whether it happens at all depends on how long the
+  // event's type label is, which is not a composition. 208rpx at 0.20 and 16rpx
+  // further out keeps the family motif while leaving no edge sharp enough to
+  // notice being cut.
+  &__hero-vignette {
+    position: absolute;
+    right: -40rpx;
+    bottom: -24rpx;
+    width: 208rpx;
+    height: 208rpx;
+    opacity: 0.2;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  // Terminal stamp = "when + where", right-aligned above the title. The card
+  // prints its date and venue top-right too, so tapping the card lands on the
+  // same corner of the same object, one beat later.
+  //
+  // Ink (polish): the warm gradient's three stops are named in $card-gradient-warm
+  // (do not repeat the hexes here — the brand-color guard scans comments too), and
+  // $color-text-secondary measured 4.59 / 4.38 / 4.33 across it — under 4.5:1 on
+  // the middle and right of EVERY line of small print in this hero, at a 12px
+  // effective size that gets no large-text exemption. -on-light is the token that
+  // exists for exactly this surface and measures 5.95 / 5.68 / 5.61.
+  &__hero-stamp {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    margin-bottom: $spacing-sm;
+    text-align: right;
+  }
+
+  // The date anchors the stamp, so it takes full-strength ink and the heaviest
+  // weight; the venue and street below separate by weight alone. A fourth font
+  // size would be a fourth type role, and the page has three.
+  &__hero-date {
+    display: block;
+    font-size: $type-caption;
+    font-weight: $font-weight-semibold;
+    color: $color-text-primary;
+  }
+
+  &__hero-venue {
+    display: block;
+    margin-top: 2rpx; // optical: closes the line box, not a spacing step
+    font-size: $type-caption;
+    font-weight: $font-weight-medium;
+    color: $color-text-secondary-on-light;
+  }
+
+  &__hero-address {
+    display: block;
+    font-size: $type-caption;
+    font-weight: $font-weight-normal;
+    line-height: 1.5;
+    color: $color-text-secondary-on-light;
+  }
+
+  // Theme identity, carried over from the card. One row: the table's own name for
+  // itself in body size, the reason trailing on the same baseline in metadata
+  // size. The gap is the separator — no dash, no ruled block, no 主题 label. The
+  // label earned its place on the card, where it separates the theme from its
+  // neighbours inside a 288rpx object; the hero has exactly one theme.
+  &__theme {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: $spacing-xs;
+    margin-bottom: $spacing-md;
+  }
+
+  &__theme-value {
+    font-size: $type-body;
+    font-weight: $font-weight-semibold;
+    color: $color-text-primary;
+  }
+
+  &__theme-rationale {
+    flex: 1 1 auto;
+    min-width: 0;
+    font-size: $type-caption;
+    line-height: 1.5;
+    // The one sentence explaining why this table existed was also the smallest
+    // and dimmest thing in the hero. hero ink, see __hero-stamp.
+    color: $color-text-secondary-on-light;
+  }
+
+  // ─── L2 这桌人 (2026-12-07 P1) ──────────────────────────────────────────────
+  // Flat by design: no card, no shadow, no divider. The other two layers are
+  // records of the night; this one is the people, and lifting them onto a panel
+  // made them read as one more event attribute.
+  &__table {
+    // Text column, not surface edge (polish). The hero and the two cards are
+    // surfaces at x=40 whose TEXT is inset to x=80; this block has no surface,
+    // so it must join the text column. Left unpadded it was the only layer on
+    // the page starting at 40 — its label hung 40rpx left of the hero title, and
+    // its right-aligned 合拍度 ended 40rpx right of both the hero date stamp and
+    // the venue value. One page, one left edge, one right edge.
+    padding: 0 $spacing-lg;
+    margin-bottom: $spacing-lg;
+  }
+
+  &__table-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: $spacing-md;
+  }
+
+  // The same 24rpx secondary label the fact rows use, so a reader recognises a
+  // field name rather than a new kind of heading.
+  &__table-label {
+    font-size: $type-caption;
+    color: $color-text-secondary;
+    letter-spacing: 0.08em;
+  }
+
+  // The chemistry score is the only number on a terminal page and the whole
+  // reason this table was worth sitting at, yet it rendered at the same size,
+  // weight and ink as the label it shares a line with — so the flat block had no
+  // focal fact and read as a band of empty space. Promoted inside the same 24rpx
+  // role: nothing here can outrank the 40rpx title.
+  &__table-score {
+    font-size: $type-caption;
+    font-weight: $font-weight-semibold;
+    color: $color-text-primary;
+  }
+
+  &__table-faces {
+    display: flex;
+    align-items: center;
+  }
+
+  // 56rpx faces with the product's single overlap step scaled to the disc
+  // (-20rpx at 56rpx vs the card's -16rpx at 40rpx) so the cluster still reads
+  // as one table rather than a fan of cards.
+  &__table-face {
+    box-sizing: border-box;
+    width: 56rpx;
+    height: 56rpx;
+    border-radius: 50%;
+    border: 2rpx solid;
+    overflow: hidden;
+    background: $color-surface;
+    flex-shrink: 0;
+
+    &:not(:first-child) {
+      margin-left: -20rpx;
+    }
+  }
+
+  // A seat whose tablemate has no archetype on file keeps its slot (placeholder
+  // artwork, never initials) so the row can never disagree with the headcount.
+  &__table-face-unknown {
+    flex-shrink: 0;
+
+    &:not(:first-child) {
+      margin-left: -20rpx;
+    }
+  }
+
+  // The page's only outward link. 88rpx minimum tap height even though the label
+  // is 24rpx — a link sized to its own text is a link users miss.
+  &__table-link {
+    display: flex;
+    align-items: center;
+    min-height: 88rpx;
+    margin-top: $spacing-xs;
+    font-size: $type-caption;
+    font-weight: $font-weight-semibold;
+    color: $color-primary-dark;
+
+    &:active {
+      opacity: 0.7;
+    }
+
+    // WeChat documents only class / id / element / ::before / ::after selectors
+    // in WXSS and recommends hover-class for press feedback, so a link whose
+    // device feedback was a haptic alone had no visual press. Mirrors :active so
+    // both renderers agree.
+    &--pressed {
+      opacity: 0.7;
+    }
+  }
+
+  // ─── L3 你留下的 (2026-12-07 P1) ────────────────────────────────────────────
+  // Same card shell as the facts card it replaces, one sentence of state, no
+  // CTA — the action bar owns the verb, so this layer never puts the same action
+  // in two places. It carries its own padding because it is a two-line status
+  // block, not a content card: the shell's uniform $spacing-lg would leave 40rpx
+  // of empty box around a 28rpx sentence.
+  &__yours {
+    padding: $spacing-md $spacing-lg;
+  }
+
+  &__yours-label {
+    display: block;
+    margin-bottom: $spacing-xs;
+    font-size: $type-caption;
+    color: $color-text-secondary;
+    letter-spacing: 0.08em;
+  }
+
+  &__yours-line {
+    display: block;
+    font-size: $type-body;
+    color: $color-text-primary;
   }
 
   &__card {
@@ -244,12 +497,18 @@
 
     // Live + feedback-open overlap (blind-box events still 'ongoing' past the
     // +3h feedback gate): the live CTA owns primary, feedback stays reachable
-    // as a brand-secondary outline — enforces the "at most one solid primary"
-    // rule for every lifecycle combination, not just the happy path.
+    // as a brand-secondary outline — enforces "at most one solid primary" for
+    // every lifecycle combination, not just the happy path.
+    //
+    // Terminal (2026-12-07): this is also the only action on a finished night
+    // (看看下一场), so its label is the page's primary affordance and must pass
+    // 4.5:1. `$color-primary` on white measured 4.24:1; `$color-primary-dark`
+    // measures 5.70:1. The border rides the same lift so the outline matches
+    // the ink instead of reading fainter than the word inside it.
     &--secondary {
       background: $color-surface;
-      border: 2rpx solid rgba($color-primary, 0.35);
-      color: $color-primary;
+      border: 2rpx solid rgba($color-primary, 0.45);
+      color: $color-primary-dark;
       box-shadow: none;
     }
 

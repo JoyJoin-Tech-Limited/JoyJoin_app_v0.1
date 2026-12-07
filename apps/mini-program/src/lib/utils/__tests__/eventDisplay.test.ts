@@ -5,10 +5,12 @@ import {
   formatEventDateTime,
   formatEventDateTimeParts,
   formatEventFactDateTime,
+  getEventDetailPhaseLabel,
   getEventPoolStatusLabel,
   getJoinedEventDisplayDateTime,
   getJoinedEventStatusLabel,
   isJoinedEventTerminal,
+  resolveEventDetailPhase,
 } from '../eventDisplay'
 
 describe('eventDisplay', () => {
@@ -203,6 +205,81 @@ describe('eventDisplay', () => {
       expect(isJoinedEventTerminal('confirmed')).toBe(false)
       expect(isJoinedEventTerminal('venue_unlocked')).toBe(false)
       expect(isJoinedEventTerminal('upcoming')).toBe(false)
+    })
+  })
+
+  // 2026-12-07 (sprint event-detail-ended). The pool status alone cannot answer
+  // "is this over?" — apps/server/src/lib/poolCompletionSweep.ts excludes test
+  // pools (`or(isNull(isTestPool), eq(isTestPool, false))`), so a finished
+  // test-pool night stays `active` forever and the detail page rendered 招募中
+  // on an event that had already happened. The resolver adds the clock, which
+  // is the only signal the client always has.
+  describe('resolveEventDetailPhase (2026-12-07 — terminal truth)', () => {
+    const HOUR = 60 * 60 * 1000
+    const start = new Date('2026-12-04T18:59:00+08:00').getTime()
+
+    it('maps every finished status to ended', () => {
+      for (const status of ['completed', 'attended', 'no_show']) {
+        expect(resolveEventDetailPhase({ status, dateTime: new Date(start).toISOString() }, start + HOUR)).toBe('ended')
+      }
+    })
+
+    it('maps every cancelled-family status to cancelled', () => {
+      for (const status of ['cancelled', 'declined', 'archived']) {
+        expect(resolveEventDetailPhase({ status, dateTime: new Date(start).toISOString() }, start)).toBe('cancelled')
+      }
+    })
+
+    it('reads a stale `active` past the clock as ended (the test-pool hole)', () => {
+      // 5h after start: past the 3h icebreaker tail the server itself uses.
+      expect(resolveEventDetailPhase({ status: 'active', dateTime: new Date(start).toISOString() }, start + 5 * HOUR)).toBe('ended')
+    })
+
+    it('reads live inside the lead-in / tail window', () => {
+      const iso = new Date(start).toISOString()
+      expect(resolveEventDetailPhase({ status: 'active', dateTime: iso }, start - 30 * 60 * 1000)).toBe('live')
+      expect(resolveEventDetailPhase({ status: 'active', dateTime: iso }, start)).toBe('live')
+      expect(resolveEventDetailPhase({ status: 'active', dateTime: iso }, start + 2 * HOUR)).toBe('live')
+    })
+
+    it('keeps the pre-event vocabulary before the lead-in', () => {
+      const iso = new Date(start).toISOString()
+      const before = start - 6 * HOUR
+      expect(resolveEventDetailPhase({ status: 'active', dateTime: iso }, before)).toBe('recruiting')
+      expect(resolveEventDetailPhase({ status: 'matching', dateTime: iso }, before)).toBe('matching')
+      expect(resolveEventDetailPhase({ status: 'matched', dateTime: iso }, before)).toBe('upcoming')
+      expect(resolveEventDetailPhase({ status: 'confirmed', dateTime: iso }, before)).toBe('upcoming')
+    })
+
+    it('lets the clock overrule an explicit live status, but keeps the status when it has no clock', () => {
+      // Contradictory data: the stored status says started while the timestamp
+      // says the night is hours away. The clock wins (an entry into a session
+      // that is not happening is worse than a missing entry), and a live status
+      // with no timestamp keeps its only remaining signal.
+      expect(resolveEventDetailPhase({ status: 'started' }, start + HOUR)).toBe('live')
+      expect(resolveEventDetailPhase({ status: 'ongoing', dateTime: new Date(start).toISOString() }, start - 8 * HOUR)).toBe('upcoming')
+      // ...but `completed` is never overruled: the night happened.
+      expect(resolveEventDetailPhase({ status: 'completed', dateTime: new Date(start).toISOString() }, start - 8 * HOUR)).toBe('ended')
+    })
+
+    it('returns unknown only when it has nothing to go on', () => {
+      expect(resolveEventDetailPhase({})).toBe('unknown')
+      expect(resolveEventDetailPhase({ status: null, dateTime: null })).toBe('unknown')
+      expect(resolveEventDetailPhase({ status: '', dateTime: undefined })).toBe('unknown')
+    })
+
+    it('never renders a label for unknown, and labels every other phase', () => {
+      expect(getEventDetailPhaseLabel('unknown')).toBe('')
+      expect(getEventDetailPhaseLabel('recruiting')).toBe('招募中')
+      expect(getEventDetailPhaseLabel('matching')).toBe('排桌中')
+      expect(getEventDetailPhaseLabel('upcoming')).toBe('已成局')
+      expect(getEventDetailPhaseLabel('live')).toBe('进行中')
+      expect(getEventDetailPhaseLabel('ended')).toBe('已结束')
+      expect(getEventDetailPhaseLabel('cancelled')).toBe('已取消')
+    })
+
+    it('cannot be talked out of ended by a malformed dateTime on a finished status', () => {
+      expect(resolveEventDetailPhase({ status: 'completed', dateTime: 'not-a-date' })).toBe('ended')
     })
   })
 

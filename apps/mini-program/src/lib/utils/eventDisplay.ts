@@ -5,6 +5,8 @@
  * Center Hub, and any future surfaces stay consistent.
  */
 
+import { POOL_ICEBREAKER_LEAD_IN_MS, POOL_ICEBREAKER_TAIL_MS } from './eventLiveWindow'
+
 // Statuses eligible to use the finalized group time as the displayed datetime.
 const FINAL_DATE_TARGET_STATUSES = new Set(['upcoming', 'pending', 'registered', 'matched', 'confirmed', 'venue_unlocked'])
 
@@ -219,6 +221,95 @@ export function getEventPoolStatusLabel(status?: string | null): string {
       return '已取消'
     case 'archived':
       return '已关闭'
+    default:
+      return ''
+  }
+}
+
+/**
+ * Lifecycle phase for the event-DETAIL surface (2026-12-07 ended-state rework).
+ *
+ * Why this exists: `event-detail` used to label the hero from the RAW
+ * `event_pools.status` via `getEventPoolStatusLabel`. That is a *state-machine*
+ * value, not a user-facing truth — a pool that was never swept (test pools are
+ * excluded from `poolCompletionSweep`) keeps `status: 'active'` forever, so a
+ * finished dinner advertised 「招募中」 and the page kept selling a table the
+ * user had already sat at.
+ *
+ * The card never had this bug because it renders a server-derived
+ * `displayStatus` + `isHistorical` (tab membership). The detail page has no tab
+ * to belong to, so it must derive the phase itself — and the clock is the
+ * authority that the status enum cannot be trusted to have kept up with.
+ *
+ * Order matters:
+ *   1. The datetime wins once the night is provably over (`start + 3h`, the same
+ *      boundary that opens feedback). A stale `active` cannot outvote the clock.
+ *   2. Terminal enums win over the clock only in the cancellation family, which
+ *      is never time-derived.
+ *   3. Otherwise the enum decides, and an absent/unparseable event degrades to
+ *      `unknown` (no pill) rather than fabricating 招募中.
+ *
+ * Return type is a plain union — total, no throws, no I/O.
+ */
+export type EventDetailPhase =
+  | 'recruiting'
+  | 'matching'
+  | 'upcoming'
+  | 'live'
+  | 'ended'
+  | 'cancelled'
+  | 'unknown'
+
+const DETAIL_CANCELLED_STATUSES = new Set(['cancelled', 'declined', 'archived'])
+const DETAIL_FINISHED_STATUSES = new Set(['completed', 'attended', 'no_show'])
+const DETAIL_LIVE_STATUSES = new Set(['started', 'ongoing'])
+const DETAIL_UPCOMING_STATUSES = new Set(['matched', 'confirmed', 'venue_unlocked'])
+const DETAIL_MATCHING_STATUSES = new Set(['matching', 'pending', 'registered'])
+
+export function resolveEventDetailPhase(
+  event: { status?: string | null; dateTime?: string | null },
+  now: number = Date.now(),
+): EventDetailPhase {
+  const status = event.status ?? ''
+
+  if (DETAIL_CANCELLED_STATUSES.has(status)) return 'cancelled'
+  if (DETAIL_FINISHED_STATUSES.has(status)) return 'ended'
+
+  const startMs = event.dateTime ? new Date(event.dateTime).getTime() : Number.NaN
+  const hasClock = !Number.isNaN(startMs)
+
+  if (hasClock) {
+    if (now > startMs + POOL_ICEBREAKER_TAIL_MS) return 'ended'
+    if (now >= startMs - POOL_ICEBREAKER_LEAD_IN_MS) return 'live'
+  }
+
+  if (DETAIL_LIVE_STATUSES.has(status)) return hasClock ? 'upcoming' : 'live'
+  if (DETAIL_UPCOMING_STATUSES.has(status)) return 'upcoming'
+  if (DETAIL_MATCHING_STATUSES.has(status)) return 'matching'
+  if (!status && !hasClock) return 'unknown'
+
+  return 'recruiting'
+}
+
+/**
+ * Phase → user-facing label. One vocabulary per phase, and 已结束 is the single
+ * word for a finished night (the 足迹 tab already says 已结束; the card's
+ * 已参加/已完成 drift is tracked separately).
+ */
+export function getEventDetailPhaseLabel(phase: EventDetailPhase): string {
+  switch (phase) {
+    case 'recruiting':
+      return '招募中'
+    case 'matching':
+      return '排桌中'
+    case 'upcoming':
+      return '已成局'
+    case 'live':
+      return '进行中'
+    case 'ended':
+      return '已结束'
+    case 'cancelled':
+      return '已取消'
     default:
       return ''
   }
