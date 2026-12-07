@@ -13,6 +13,7 @@ import { clearUserBanCache } from "../../middleware/auth";
 import { getMatchingMetricsSnapshot } from "../../matchingMetrics";
 import { getStalledOnboardingUsers } from "../../repositories/onboardingTerminalRepo";
 import {
+  countNewUsers,
   countPendingRefunds,
   countPendingReports,
   countStuckOnboarding,
@@ -292,6 +293,18 @@ export function registerAdminUserRoutes(app: Express): void {
       // `isSampled` instead of silently truncating.
       const COMPLETENESS_SAMPLE_CAP = 20_000;
 
+      // 新增用户 now delegates to `countNewUsers` (single metric source). The
+      // inline pair of `created_at >= NOW() - INTERVAL '7 days'` queries that
+      // used to live here counted test bots and staff accounts, so the v1
+      // rollback dashboard could disagree with 运营指挥台 by exactly the number
+      // of synthetic accounts.
+      const now = new Date();
+      const thisWeekRange = { from: new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000), to: now };
+      const prevWeekRange = {
+        from: new Date(now.getTime() - 14 * 24 * 60 * 60 * 1000),
+        to: thisWeekRange.from,
+      };
+
       const [
         totalUsersResult,
         subscribedUsersResult,
@@ -309,8 +322,8 @@ export function registerAdminUserRoutes(app: Express): void {
       ] = await Promise.all([
         db.execute(sql`SELECT COUNT(*)::int as count FROM ${users}`),
         db.execute(sql`SELECT COUNT(*)::int as count FROM ${subscriptions} WHERE status = 'active'`),
-        db.execute(sql`SELECT COUNT(*)::int as count FROM ${users} WHERE created_at >= NOW() - INTERVAL '7 days'`),
-        db.execute(sql`SELECT COUNT(*)::int as count FROM ${users} WHERE created_at >= NOW() - INTERVAL '14 days' AND created_at < NOW() - INTERVAL '7 days'`),
+        countNewUsers(thisWeekRange),
+        countNewUsers(prevWeekRange),
         // TODO(metrics): duplicate of the revenue sums in lib/adminMetrics.ts
         // (`getRevenueSplit`). This is a calendar-month window over an unfiltered
         // `payment_type`, so 单场局票 and 预付 (连局包/月卡) cash are added
@@ -351,8 +364,8 @@ export function registerAdminUserRoutes(app: Express): void {
 
       const totalUsers = Number((totalUsersResult.rows[0] as any).count) || 0;
       const subscribedUsers = Number((subscribedUsersResult.rows[0] as any).count) || 0;
-      const newUsersThisWeek = Number((newUsersThisWeekResult.rows[0] as any).count) || 0;
-      const newUsersPrevWeek = Number((newUsersPrevWeekResult.rows[0] as any).count) || 0;
+      const newUsersThisWeek = newUsersThisWeekResult.users;
+      const newUsersPrevWeek = newUsersPrevWeekResult.users;
       const monthlyRevenue = Number((monthlyRevenueResult.rows[0] as any).total) || 0;
       const eventsThisMonth = Number((eventsThisMonthResult.rows[0] as any).count) || 0;
 
@@ -603,10 +616,28 @@ export function registerAdminUserRoutes(app: Express): void {
   // User Management - Get all users with filters and pagination
   app.get("/api/admin/users", requireAdmin, async (req, res) => {
     try {
-      const { search, filter, city, archetype, intent, interest, minCompleteness, maxCompleteness } = req.query;
+      const { search, filter, city, archetype, intent, interest, minCompleteness, maxCompleteness, within } = req.query;
       const page = parseInt(req.query.page as string) || 1;
       const limit = parseInt(req.query.limit as string) || 50;
       const offset = (page - 1) * limit;
+
+      /**
+       * 新注册 drill-down (`?status=new&within=N`).
+       *
+       * The 新增注册用户 KPI counts non-test, non-staff accounts created in the
+       * window, so this list must apply the SAME two exclusions in SQL. Filtering
+       * them after pagination would make `pagination.total` disagree with the
+       * card that linked here — the exact "the dashboard says 2, the list shows
+       * 0" class of bug this page exists to avoid.
+       */
+      const isNewFilter = filter === "new";
+      const withinDays = Math.min(
+        Math.max(Number.parseInt(String(within ?? ""), 10) || 30, 1),
+        365,
+      );
+      const createdAfter = isNewFilter
+        ? new Date(Date.now() - withinDays * 24 * 60 * 60 * 1000)
+        : undefined;
 
       // `subscribed` is a known-empty filter (subscription state is not
       // projected here) — short-circuit before touching the DB.
@@ -624,6 +655,8 @@ export function registerAdminUserRoutes(app: Express): void {
         banned: filter === "banned",
         city: typeof city === "string" ? city : undefined,
         archetype: typeof archetype === "string" ? archetype : undefined,
+        ...(createdAfter ? { createdAfter } : {}),
+        ...(isNewFilter ? { excludeTestBots: true, excludeAdmins: true } : {}),
       });
 
       const userIds = rawUsers.map((user: any) => user.id);

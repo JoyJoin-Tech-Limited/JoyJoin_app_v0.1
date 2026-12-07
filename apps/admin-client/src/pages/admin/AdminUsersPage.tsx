@@ -92,9 +92,9 @@ const USER_FILTER_DEFAULTS: {
   within: "30",
 };
 
-type UserStatusFilter = "all" | "banned" | "stuck";
+type UserStatusFilter = "all" | "banned" | "stuck" | "new";
 
-const USER_STATUS_VALUES: readonly string[] = ["all", "banned", "stuck"];
+const USER_STATUS_VALUES: readonly string[] = ["all", "banned", "stuck", "new"];
 
 interface AdminUsersResponse {
   users: AdminUser[];
@@ -164,6 +164,10 @@ export default function AdminUsersPage() {
       const params = new URLSearchParams();
       if (debouncedSearchQuery) params.append("search", debouncedSearchQuery);
       if (filterStatus !== "all") params.append("filter", filterStatus);
+      // 新注册 window. The server applies `created_at >= now - within days`
+      // plus the test-bot / staff exclusions, so this list and the 新增注册用户
+      // card that links here count the same rows.
+      if (filterStatus === "new") params.append("within", String(withinDays));
       if (cityFilter) params.append("city", cityFilter);
       if (archetypeFilter) params.append("archetype", archetypeFilter);
       if (maxCompleteness) params.append("maxCompleteness", maxCompleteness);
@@ -171,7 +175,7 @@ export default function AdminUsersPage() {
       params.append("limit", String(limitArg));
       return params;
     },
-    [debouncedSearchQuery, filterStatus, cityFilter, archetypeFilter, maxCompleteness],
+    [debouncedSearchQuery, filterStatus, cityFilter, archetypeFilter, maxCompleteness, withinDays],
   );
 
   const {
@@ -189,6 +193,7 @@ export default function AdminUsersPage() {
         city: cityFilter,
         archetype: archetypeFilter,
         maxCompleteness,
+        within: filterStatus === "new" ? withinDays : undefined,
         page,
         limit: USERS_PAGE_SIZE,
         search: debouncedSearchQuery,
@@ -456,6 +461,7 @@ export default function AdminUsersPage() {
             <Tabs value={filterStatus} onValueChange={(v) => setUserFilter("status", v)}>
               <TabsList>
                 <TabsTrigger value="all" data-testid="filter-all">全部</TabsTrigger>
+                <TabsTrigger value="new" data-testid="filter-new">新注册</TabsTrigger>
                 <TabsTrigger value="banned" data-testid="filter-banned">已封禁</TabsTrigger>
                 <TabsTrigger value="stuck" data-testid="filter-stuck">卡壳用户</TabsTrigger>
               </TabsList>
@@ -545,6 +551,12 @@ export default function AdminUsersPage() {
           "终端步骤分布仅超级管理员可见"
         )}
       </p>
+
+      {filterStatus === "new" && (
+        <p className="mb-3 text-xs text-muted-foreground" data-testid="text-new-users-window">
+          近 {withinDays} 天新注册 · 不含测试账号与管理员账号
+        </p>
+      )}
 
       {filterStatus === "stuck" && terminalStepFilter && (
         <div className="mb-3 flex items-center gap-2 text-xs" data-testid="row-terminal-step-chip">

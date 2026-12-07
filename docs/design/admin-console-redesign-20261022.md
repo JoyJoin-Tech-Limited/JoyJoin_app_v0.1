@@ -239,8 +239,9 @@
 ```
 ┌─ Header ────────────────────────────────────────────────────────────────┐
 │ 今日看板      [今天|近7天|近30天|自定义]   数据截至 14:23 · 刷新 · 导出   │
-├─ KPI Strip（5 张，等宽，单行）─────────────────────────────────────────┤
-│ 新增报名 · 成行率 · 排桌审批时延 · 每场实收单价 · 券核销→支付转化        │
+├─ KPI Strip（7 张，等宽；2xl 4 列）─────────────────────────────────────┤
+│ 新增注册用户 · 新增报名 · 成行率 · 排桌时延 P50 · 每场实收单价 ·        │
+│ 预付递延 · 券核销→支付转化                                              │
 ├─ 主体：左 8 列 = 运营动作队列    │  右 4 列 = 洞察栏（≤5 句）           │
 ├─ 异常优先台账（全宽表格，按 riskScore 降序）───────────────────────────┤
 └─ 折叠：今日活动（3 行摘要 → 现场值守）──────────────────────────────────┘
@@ -255,11 +256,18 @@
 - baseline 规则：`今天/近7天/近30天` → 前一等长区间；自定义 → 前一个等长区间；区间长度 < 3 天时，基线标签显示「基线不足」且 delta 不渲染（不画一个假的 ±0%）。
 - 状态：Range 存入 URL query（`?range=7d&from=&to=`），可分享、可刷新保持。
 
-### 5.3 KPI Strip（≤5，每个都必须有：命名基线 + delta + sparkline + 下钻）
+### 5.3 KPI Strip（7 张，每个都必须有：命名基线 + delta + sparkline + 下钻）
+
+> **2026-12-07 修订（为什么多了一张"新增注册用户"）**：原 5 张卡里唯一的人口指标是
+> **新增报名**，它统计 `event_pool_registrations` 且按设计排除测试局。于是"我自己和
+> 测试者已经注册了两个账号，控制台却显示 0 新增"读起来像数据丢了——实际是**两个不同
+> 颗粒度**：注册用户（`users.created_at`）与报名（`event_pool_registrations`）。
+> 现在两个颗粒度各自成数、各自可下钻，且任何被排除的测试数据都在基线行披露数量。
 
 | KPI | 定义（精确） | 命名基线 | 下钻 |
 |---|---|---|---|
-| **新增报名** | `COUNT(*) FROM event_pool_registrations WHERE created_at ∈ range` | 「较上一等长周期」 | `/admin/event-pools?registeredWithin={range}` |
+| **新增注册用户** | `COUNT(*) FROM users WHERE created_at ∈ range` 且 `is_test_bot IS NOT TRUE` 且 `is_admin IS NOT TRUE`；同窗口 `is_test_bot IS TRUE` 的行数作为「已排除 N 个测试账号」披露 | 「较上一等长周期」+ 排除量 | `/admin/users?status=new&within={7\|30\|90}` |
+| **新增报名** | 人次 `COUNT(*) FROM event_pool_registrations WHERE registered_at ∈ range`；同查询内用 `COUNT(DISTINCT user_id)` 得**报名人数**。口径 `p.is_test_pool IS NOT TRUE`（可空列，`= false` 会漏掉 NULL 真实池），被排除的测试局报名数在基线行披露（「N 人报名（按用户去重）· 已排除 M 条测试局报名」） | 「较上一等长周期」+ 人数 + 排除量 | `/admin/event-pools?registeredFrom={range}` |
 | **成行率** | **分母（唯一时间锚）**：`date_time ∈ range` 且 `date_time < NOW() − 3h` 且 `is_test_pool = false` 的池数。3h 是 `lib/poolCompletionSweep.ts` 的 `POOL_COMPLETION_BUFFER_MS`——未过 buffer 的场次还没被落成 `completed`，把它算进分母等于把「尚未揭晓」判成「未成行」。**分子**：同一分母集合中 `status IN ('matched','completed')` 的池数 | 「较上一等长周期」+「目标 70%」（目标值 Phase 2 由人类设定，之前显示「目标待定」） | `/admin/event-pools?outcome=unformed&dateWithin={range}` |
 | **排桌时延 P50** | **主口径（恒有样本）**：`(matched_at − registration_deadline)/3600` 小时，样本 = 期内 `matched_at` 非空的池。**次口径（仅当 `matchingOperatorReviewEnabled=true`）**：`(operator_reviewed_at − matched_at)/3600`，即人工审批段 | 「较上一周期」；审批段开启时追加「SLA 4h」 | 主口径 → `/admin/event-pools?matchedWithin={range}`；次口径 → `/admin/matching-reviews?reviewedWithin={range}` |
 | **每场实收单价** | `SUM(payments.final_amount) WHERE status='completed' AND created_at ∈ range` / 期内成行场次数 | 「较上一周期」+「上一周期单场局票均价 ¥88」（可配置基线） | `/admin/pricing?tab=plans&range={range}` |

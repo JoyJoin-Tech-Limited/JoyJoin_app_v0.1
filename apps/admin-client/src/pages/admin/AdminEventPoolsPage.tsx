@@ -130,12 +130,15 @@ const POOL_FILTER_DEFAULTS: {
   eventsFilter: EventsFilter;
   sortBy: SortOption;
   q: string;
+  /** 新增报名 KPI drill-down (`?registeredFrom=ISO`). Free text: not allow-listed. */
+  registeredFrom: string;
 } = {
   cityFilter: "all",
   waitingFilter: "all",
   eventsFilter: "all",
   sortBy: "newest",
   q: "",
+  registeredFrom: "",
 };
 
 const POOL_FILTER_ALLOWED = {
@@ -218,7 +221,19 @@ export default function AdminEventPoolsPage() {
     error: poolsError,
     refetch: refetchPools,
   } = useQuery<AdminEventPool[]>({
-    queryKey: ["/api/admin/event-pools"],
+    // `registeredFrom` is part of the key so clearing the banner refetches; the
+    // server (not the client) applies the window, because the response is capped
+    // at 200 pools and a later client-side filter could hide a real match.
+    queryKey: ["/api/admin/event-pools", filters.registeredFrom],
+    queryFn: async () => {
+      const res = await apiRequest(
+        "GET",
+        filters.registeredFrom
+          ? `/api/admin/event-pools?registeredFrom=${encodeURIComponent(filters.registeredFrom)}`
+          : "/api/admin/event-pools",
+      );
+      return (await res.json()) as AdminEventPool[];
+    },
   });
 
   // 列表滚动位置恢复（切走再回来接着看）。必须放在所有 early return 之前。
@@ -722,6 +737,27 @@ export default function AdminEventPoolsPage() {
       />
         )}
       </div>
+
+      {/* 新增报名 KPI 下钻：只显示窗口内有报名的局，必须可清除 */}
+      {filters.registeredFrom && (
+        <div
+          className="flex flex-wrap items-center gap-3 rounded-md border border-dashed px-3 py-2 text-sm"
+          data-testid="banner-registered-from"
+        >
+          <span className="text-muted-foreground">
+            仅显示 {safeFormat(filters.registeredFrom, "MM-dd HH:mm")} 之后收到过报名的局
+          </span>
+          <Button
+            variant="ghost"
+            size="sm"
+            className="h-7 px-2"
+            onClick={() => setFilter("registeredFrom", "")}
+            data-testid="button-clear-registered-from"
+          >
+            查看全部
+          </Button>
+        </div>
+      )}
 
       {/* 顶部指标：总数 / 招募中 / 有等待 / 有成局 */}
       <EventPoolMetrics

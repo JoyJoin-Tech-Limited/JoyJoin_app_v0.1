@@ -68,6 +68,20 @@ function buildInsights(kpis: AdminKpi[], queue: ActionQueueRow[] | undefined): s
     );
   }
 
+  const signups = kpis.find((k) => k.key === "new_users");
+  const bookings = kpis.find((k) => k.key === "new_registrations");
+  if (signups && bookings && signups.value !== null) {
+    // 注册 and 报名 are different granularities: an account can exist without a
+    // booking. Saying both numbers in one sentence is what stops "I registered,
+    // why is this 0" from being read as a data bug.
+    const booked = bookings.value ?? 0;
+    out.push(
+      booked === 0 && signups.value > 0
+        ? `本期新注册 ${signups.value} 个账号，新增报名 0 条：有账号但没人报名，先看报名入口和可报名的局。`
+        : `本期新注册 ${signups.value} 个账号，新增报名 ${booked} 条。`,
+    );
+  }
+
   const formation = kpis.find((k) => k.key === "formation_rate");
   if (formation && formation.value !== null && formation.deltaPct !== null) {
     if (formation.deltaPct <= -5) {
@@ -176,9 +190,9 @@ export default function AdminDashboardV2() {
           onRetry={() => kpiQuery.refetch()}
         />
       ) : (
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
           {kpiQuery.isLoading
-            ? Array.from({ length: 5 }).map((_, i) => <KpiCard key={i} kpi={null as never} loading />)
+            ? Array.from({ length: 7 }).map((_, i) => <KpiCard key={i} kpi={null as never} loading />)
             : kpiQuery.data?.kpis.map((kpi) => <KpiCard key={kpi.key} kpi={kpi} />)}
         </div>
       )}

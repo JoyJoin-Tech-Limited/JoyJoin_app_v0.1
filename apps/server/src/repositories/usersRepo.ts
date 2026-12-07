@@ -70,6 +70,16 @@ export interface AdminUserFilters {
   banned?: boolean;
   city?: string;
   archetype?: string;
+  /** Only accounts created at/after this instant — the 新增注册用户 drill-down. */
+  createdAfter?: Date;
+  /**
+   * Drop matching-test fixtures. The 新增注册用户 KPI excludes `is_test_bot`,
+   * so its drill-down must apply the same filter or the list total disagrees
+   * with the number that linked to it.
+   */
+  excludeTestBots?: boolean;
+  /** Drop staff accounts — `countNewUsers` treats them as non-demand too. */
+  excludeAdmins?: boolean;
 }
 
 export interface UsersRepository {
@@ -137,6 +147,18 @@ export const usersRepo: UsersRepository = {
     }
     if (filters.archetype) {
       conditions.push(eq(users.archetype, filters.archetype));
+    }
+    if (filters.createdAfter) {
+      conditions.push(sql`${users.createdAt} >= ${filters.createdAfter.toISOString()}`);
+    }
+    // `IS NOT TRUE`, not `= false`: both columns are nullable and a NULL must
+    // read as "not a test row" / "not staff" here, exactly as it does in
+    // `adminMetrics` (where the same predicate guards the KPI).
+    if (filters.excludeTestBots) {
+      conditions.push(sql`${users.isTestBot} IS NOT TRUE`);
+    }
+    if (filters.excludeAdmins) {
+      conditions.push(sql`${users.isAdmin} IS NOT TRUE`);
     }
 
     if (conditions.length === 0) {

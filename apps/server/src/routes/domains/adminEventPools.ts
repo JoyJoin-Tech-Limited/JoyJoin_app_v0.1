@@ -8,7 +8,7 @@ import {
   adminAccounts,
   insertEventPoolSchema,
 } from "@shared/schema";
-import { eq, and, desc, inArray } from "drizzle-orm";
+import { eq, and, desc, inArray, sql } from "drizzle-orm";
 import { requireAdmin, requireOperatorOrAbove } from "../../adminAuth";
 import { logger } from "../../lib/logger";
 import { getActingAdminId } from "../../lib/getActingAdminId";
@@ -115,6 +115,22 @@ export function registerAdminEventPoolRoutes(app: Express): void {
       const limit = Math.min(parseInt(req.query.limit as string) || 100, 200);
       const offset = parseInt(req.query.offset as string) || 0;
 
+      /**
+       * 新增报名 drill-down (`?registeredFrom=ISO`).
+       *
+       * The KPI card links here with the window start, so this list must apply
+       * the same window in SQL. It cannot be a client-side filter: the response
+       * is capped at 200 pools, so filtering after the fact would report "no
+       * pools" when the matching pool simply fell past the cap.
+       */
+      const registeredFromRaw =
+        typeof req.query.registeredFrom === "string" ? req.query.registeredFrom : "";
+      const registeredFromParsed = registeredFromRaw ? new Date(registeredFromRaw) : null;
+      const registeredFrom =
+        registeredFromParsed && !Number.isNaN(registeredFromParsed.getTime())
+          ? registeredFromParsed
+          : null;
+
       const pools = await db
         .select({
           id: eventPools.id,
@@ -151,6 +167,15 @@ export function registerAdminEventPoolRoutes(app: Express): void {
           guaranteedDealId: eventPools.guaranteedDealId,
         })
         .from(eventPools)
+        .where(
+          registeredFrom
+            ? sql`EXISTS (
+                SELECT 1 FROM event_pool_registrations r
+                WHERE r.pool_id = ${eventPools.id}
+                  AND r.registered_at >= ${registeredFrom.toISOString()}
+              )`
+            : undefined,
+        )
         .orderBy(desc(eventPools.createdAt))
         .limit(limit)
         .offset(offset);

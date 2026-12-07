@@ -15,7 +15,14 @@
  *   pricing seed (`monthly` = 9800 = ¥98). Convert only at the presentation edge.
  * - `event_pool_registrations.registered_at` is the registration timestamp.
  *   There is no `created_at` on that table; use the former.
- * - Test pools (`is_test_pool = true`) are excluded from every operator metric.
+ * - Test pools are excluded from every operator metric with `is_test_pool IS NOT
+ *   TRUE`, never `= false`. The column is nullable and the user-facing pool list
+ *   treats NULL as a real pool (`userEventPools.ts`), so `= false` would hide a
+ *   pool that users can see. Metrics that drop rows this way report the excluded
+ *   count (`RegistrationCounts.excludedTestPoolRegistrations`) — a smaller number
+ *   without a disclosure is the defect this console exists to prevent.
+ * - User counts exclude synthetic and staff rows: `is_test_bot` accounts are
+ *   matching-test fixtures and `is_admin` accounts are staff, neither is demand.
  * - Cancelled pools are excluded from formation-rate denominators but still
  *   count toward registration volume (people did register before the cancel).
  */
@@ -83,9 +90,22 @@ export function describeAdminRange(range: AdminMetricRange): string {
   return `近 ${days} 天`;
 }
 
+/**
+ * The users list only offers 7 / 30 / 90 day windows. A drill link carrying any
+ * other value would be ignored by the page and land on an unfiltered list, so
+ * snap to the nearest bucket instead of emitting a parameter nobody reads.
+ */
+export function drillWindowDays(range: AdminMetricRange): 7 | 30 | 90 {
+  const days = Math.round((range.to.getTime() - range.from.getTime()) / (24 * 60 * 60 * 1000));
+  if (days <= 7) return 7;
+  if (days <= 30) return 30;
+  return 90;
+}
+
 // ============ KPI envelope ============
 
 export type AdminKpiKey =
+  | "new_users"
   | "new_registrations"
   | "formation_rate"
   | "match_latency_p50"
@@ -216,20 +236,137 @@ async function scalar(query: ReturnType<typeof sql>): Promise<number | null> {
 // ============ Individual metrics ============
 
 /**
- * 新增报名 — registrations created in the window.
+ * 新增报名 / 报名用户 — the two registration granularities.
+ *
+ * `registrations` counts 人次 (one row per user per pool); `registrantUsers`
+ * counts 人 (distinct `user_id`). They are computed in ONE query on purpose: a
+ * user booking three pools is 3 人次 / 1 人, and if the two numbers came from
+ * separate filters they could disagree on screen.
+ *
  * A cancelled pool still counts: the registration did happen.
  */
-export async function countNewRegistrations(range: AdminMetricRange): Promise<number> {
-  return (
-    (await scalar(sql`
-      SELECT COUNT(*)::int AS count
-      FROM event_pool_registrations r
-      JOIN event_pools p ON p.id = r.pool_id
-      WHERE r.registered_at >= ${range.from}
-        AND r.registered_at < ${range.to}
-        AND p.is_test_pool = false
-    `)) ?? 0
-  );
+export interface RegistrationCounts {
+  /** 报名人次 — every row in the window. */
+  registrations: number;
+  /** 报名人数 — distinct `user_id` in the window. */
+  registrantUsers: number;
+  /** Rows hidden because their pool is a test pool. Always disclosed. */
+  excludedTestPoolRegistrations: number;
+}
+
+export async function countNewRegistrations(range: AdminMetricRange): Promise<RegistrationCounts> {
+  const result = await db.execute(sql`
+    SELECT
+      COUNT(*) FILTER (WHERE p.is_test_pool IS NOT TRUE)::int AS counted,
+      COUNT(DISTINCT r.user_id) FILTER (WHERE p.is_test_pool IS NOT TRUE)::int AS users,
+      COUNT(*) FILTER (WHERE p.is_test_pool IS TRUE)::int AS excluded
+    FROM event_pool_registrations r
+    JOIN event_pools p ON p.id = r.pool_id
+    WHERE r.registered_at >= ${range.from}
+      AND r.registered_at < ${range.to}
+  `);
+  const row = (result.rows[0] ?? {}) as Record<string, unknown>;
+  return {
+    registrations: safeNumber(row.counted) ?? 0,
+    registrantUsers: safeNumber(row.users) ?? 0,
+    excludedTestPoolRegistrations: safeNumber(row.excluded) ?? 0,
+  };
+}
+
+/**
+ * 新增注册用户 — accounts created in the window.
+ *
+ * This is the OTHER granularity from 新增报名: a user can register an account
+ * without ever booking a pool, which is exactly the state that made the console
+ * read 0 while two people had signed up. Test bots are reported as excluded
+ * rather than silently dropped.
+ */
+export interface NewUserCounts {
+  users: number;
+  excludedTestAccounts: number;
+}
+
+export async function countNewUsers(range: AdminMetricRange): Promise<NewUserCounts> {
+  const result = await db.execute(sql`
+    SELECT
+      COUNT(*) FILTER (
+        WHERE u.is_test_bot IS NOT TRUE AND u.is_admin IS NOT TRUE
+      )::int AS counted,
+      COUNT(*) FILTER (WHERE u.is_test_bot IS TRUE)::int AS excluded
+    FROM users u
+    WHERE u.created_at >= ${range.from}
+      AND u.created_at < ${range.to}
+  `);
+  const row = (result.rows[0] ?? {}) as Record<string, unknown>;
+  return {
+    users: safeNumber(row.counted) ?? 0,
+    excludedTestAccounts: safeNumber(row.excluded) ?? 0,
+  };
+}
+
+/**
+ * 用户规模 — every registered account on the platform, minus synthetic rows.
+ *
+ * Same population as `countNewUsers` on purpose: 「用户规模」 and 「新增注册用户」
+ * sit on the same screen (data insights), and a total that counted the
+ * `is_test_bot` rows the card beside it excludes would break the only
+ * arithmetic relationship the two numbers have (`total >= new`). Excluded rows
+ * are reported, never silently subtracted.
+ */
+export interface UserPopulation {
+  users: number;
+  excludedTestAccounts: number;
+}
+
+export async function countUserPopulation(): Promise<UserPopulation> {
+  const result = await db.execute(sql`
+    SELECT
+      COUNT(*) FILTER (
+        WHERE u.is_test_bot IS NOT TRUE AND u.is_admin IS NOT TRUE
+      )::int AS counted,
+      COUNT(*) FILTER (WHERE u.is_test_bot IS TRUE)::int AS excluded
+    FROM users u
+  `);
+  const row = (result.rows[0] ?? {}) as Record<string, unknown>;
+  return {
+    users: safeNumber(row.counted) ?? 0,
+    excludedTestAccounts: safeNumber(row.excluded) ?? 0,
+  };
+}
+
+/**
+ * Daily 新增注册用户 points for the growth chart.
+ *
+ * Deliberately NOT the 7-day bucketed `getKpiSeries` shape: the chart plots one
+ * point per calendar day. Both queries carry the identical `is_test_bot` /
+ * `is_admin` filter, which is the contract — the third copy of this filter used
+ * to live inline in `getInsightsData`, so the chart and the card above it could
+ * disagree about who counts as a user.
+ */
+export interface NewUserDailyPoint {
+  date: Date | string;
+  count: number;
+}
+
+export async function getNewUserDailySeries(
+  range: AdminMetricRange,
+): Promise<NewUserDailyPoint[]> {
+  const result = await db.execute(sql`
+    SELECT DATE(u.created_at) AS date, COUNT(*)::int AS count
+    FROM users u
+    WHERE u.created_at >= ${range.from}
+      AND u.created_at < ${range.to}
+      AND u.is_test_bot IS NOT TRUE
+      AND u.is_admin IS NOT TRUE
+    GROUP BY DATE(u.created_at)
+    ORDER BY date DESC
+  `);
+  return result.rows as unknown as NewUserDailyPoint[];
+}
+
+/** ` · 已排除 N 条测试局报名` — empty when nothing was hidden. */
+function excludedSuffix(count: number, unit: string): string {
+  return count > 0 ? ` · 已排除 ${count} ${unit}` : "";
 }
 
 /**
@@ -249,7 +386,7 @@ export async function getFormationRate(
       FROM event_pools p
       WHERE p.registration_deadline >= ${range.from}
         AND p.registration_deadline < ${range.to}
-        AND p.is_test_pool = false
+        AND p.is_test_pool IS NOT TRUE
         AND p.status <> 'cancelled'
     )
     SELECT
@@ -293,7 +430,7 @@ export async function getMatchLatencyHours(
     WHERE p.matched_at IS NOT NULL
       AND p.matched_at >= ${range.from}
       AND p.matched_at < ${range.to}
-      AND p.is_test_pool = false
+      AND p.is_test_pool IS NOT TRUE
   `);
   const row = result.rows[0] as Record<string, unknown> | undefined;
   return {
@@ -322,7 +459,7 @@ export async function getApprovalLatencyHours(
       AND p.matched_at IS NOT NULL
       AND p.operator_reviewed_at >= ${range.from}
       AND p.operator_reviewed_at < ${range.to}
-      AND p.is_test_pool = false
+      AND p.is_test_pool IS NOT TRUE
   `);
   const row = result.rows[0] as Record<string, unknown> | undefined;
   return {
@@ -379,7 +516,7 @@ export async function getRevenueSplit(range: AdminMetricRange): Promise<RevenueS
       FROM event_pools p
       WHERE p.date_time >= ${range.from}
         AND p.date_time < ${range.to}
-        AND p.is_test_pool = false
+        AND p.is_test_pool IS NOT TRUE
         AND p.status <> 'cancelled'
         AND EXISTS (
           SELECT 1 FROM event_pool_groups g
@@ -525,7 +662,7 @@ export async function getKpiSeries(
           JOIN event_pools p ON p.id = r.pool_id
           WHERE r.registered_at >= b.bucket_start
             AND r.registered_at < LEAST(b.bucket_start + interval '7 days', ${range.to}::timestamptz)
-            AND p.is_test_pool = false
+            AND p.is_test_pool IS NOT TRUE
         ) AS value
       FROM buckets b
       ORDER BY b.bucket_start
@@ -544,14 +681,14 @@ export async function getKpiSeries(
           SELECT COUNT(*)::int FROM event_pools p
           WHERE p.registration_deadline >= b.bucket_start
             AND p.registration_deadline < LEAST(b.bucket_start + interval '7 days', ${range.to}::timestamptz)
-            AND p.is_test_pool = false
+            AND p.is_test_pool IS NOT TRUE
             AND p.status <> 'cancelled'
         ) AS due,
         (
           SELECT COUNT(*)::int FROM event_pools p
           WHERE p.registration_deadline >= b.bucket_start
             AND p.registration_deadline < LEAST(b.bucket_start + interval '7 days', ${range.to}::timestamptz)
-            AND p.is_test_pool = false
+            AND p.is_test_pool IS NOT TRUE
             AND p.status <> 'cancelled'
             AND EXISTS (
               SELECT 1 FROM event_pool_groups g
@@ -574,6 +711,35 @@ export async function getKpiSeries(
       ORDER BY b.bucket_start
     `),
   ]);
+
+  // 新增注册用户 uses the same buckets so the two funnel cards trend against the
+  // same clock. `is_test_bot`/`is_admin` are excluded exactly as in `countNewUsers`
+  // — a series that skipped synthetic rows but a card that counted them would
+  // draw a shape that does not belong to its own number.
+  const userRows = await db.execute(sql`
+    WITH buckets AS (
+      SELECT generate_series(
+        ${range.from}::timestamptz,
+        ${range.to}::timestamptz - interval '1 second',
+        interval '7 days'
+      ) AS bucket_start
+    )
+    SELECT
+      b.bucket_start AS bucket,
+      (
+        SELECT COUNT(*)::int FROM users u
+        WHERE u.created_at >= b.bucket_start
+          AND u.created_at < LEAST(b.bucket_start + interval '7 days', ${range.to}::timestamptz)
+          AND u.is_test_bot IS NOT TRUE
+          AND u.is_admin IS NOT TRUE
+      ) AS value
+    FROM buckets b
+    ORDER BY b.bucket_start
+  `);
+
+  const newUsers = (userRows.rows as Array<{ value: number | string }>).map(
+    (row) => Number(row.value) || 0,
+  );
 
   const registrations = (registrationRows.rows as Array<{ value: number | string }>).map(
     (row) => Number(row.value) || 0,
@@ -598,6 +764,7 @@ export async function getKpiSeries(
   });
 
   return {
+    new_users: newUsers,
     new_registrations: registrations,
     formation_rate: formationRate,
     revenue_per_formed_event: revenuePerEvent,
@@ -610,6 +777,8 @@ export async function buildAdminKpis(range: AdminMetricRange): Promise<AdminKpi[
   const prevBaseline = `上一${baseline.replace("近 ", "")}期`;
 
   const [
+    usersCurrent,
+    usersPrevious,
     regCurrent,
     regPrevious,
     formationCurrent,
@@ -621,6 +790,8 @@ export async function buildAdminKpis(range: AdminMetricRange): Promise<AdminKpi[
     couponCurrent,
     couponPrevious,
   ] = await Promise.all([
+    countNewUsers(range),
+    countNewUsers(prev),
     countNewRegistrations(range),
     countNewRegistrations(prev),
     getFormationRate(range),
@@ -633,7 +804,8 @@ export async function buildAdminKpis(range: AdminMetricRange): Promise<AdminKpi[
     getCouponToPaidRate(prev),
   ]);
 
-  const registrationsDelta = computeDelta(regCurrent, regPrevious);
+  const usersDelta = computeDelta(usersCurrent.users, usersPrevious.users);
+  const registrationsDelta = computeDelta(regCurrent.registrations, regPrevious.registrations);
   const formationDelta = computeDelta(formationCurrent.rate, formationPrevious.rate);
   const latencyDelta = computeDelta(latencyCurrent.p50, latencyPrevious.p50);
   const revenueDelta = computeDelta(
@@ -650,13 +822,33 @@ export async function buildAdminKpis(range: AdminMetricRange): Promise<AdminKpi[
 
   return [
     {
+      key: "new_users",
+      label: "新增注册用户",
+      value: usersCurrent.users,
+      unit: "count",
+      previous: usersPrevious.users,
+      ...usersDelta,
+      baseline: `期间新注册账号${excludedSuffix(
+        usersCurrent.excludedTestAccounts,
+        "个测试账号",
+      )}；对比${prevBaseline}`,
+      drill: {
+        label: "查看新注册",
+        href: `/admin/users?status=new&within=${drillWindowDays(range)}`,
+      },
+      asOf,
+    },
+    {
       key: "new_registrations",
       label: "新增报名",
-      value: regCurrent,
+      value: regCurrent.registrations,
       unit: "count",
-      previous: regPrevious,
+      previous: regPrevious.registrations,
       ...registrationsDelta,
-      baseline: `对比${prevBaseline}`,
+      baseline: `${regCurrent.registrantUsers} 人报名（按用户去重）${excludedSuffix(
+        regCurrent.excludedTestPoolRegistrations,
+        "条测试局报名",
+      )}；对比${prevBaseline}`,
       drill: {
         label: "查看报名",
         href: `/admin/event-pools?registeredFrom=${encodeURIComponent(range.from.toISOString())}`,
@@ -891,7 +1083,7 @@ async function queryMatchingQualityCohorts(from: Date, to: Date): Promise<Matchi
       JOIN event_pools p ON p.id = g.pool_id
       WHERE g.created_at >= ${from}
         AND g.created_at < ${to}
-        AND p.is_test_pool = false
+        AND p.is_test_pool IS NOT TRUE
         AND g.status <> 'cancelled'
         AND COALESCE(g.operator_review_status, 'none') NOT IN ('pending', 'rejected')
     )
@@ -1057,7 +1249,7 @@ export async function getUnderfilledPoolsClosingSoon(hoursAhead = 24): Promise<L
     FROM event_pools p
     WHERE p.registration_deadline > NOW()
       AND p.registration_deadline <= NOW() + (${hoursAhead} * INTERVAL '1 hour')
-      AND p.is_test_pool = false
+      AND p.is_test_pool IS NOT TRUE
       AND p.status = 'active'
       AND (SELECT COUNT(*) FROM event_pool_registrations r WHERE r.pool_id = p.id)
           < (p.min_group_size * p.target_groups)
@@ -1113,7 +1305,7 @@ export async function countPendingOperatorReviews(): Promise<number> {
       SELECT COUNT(*)::int AS count
       FROM event_pools
       WHERE operator_review_status = 'pending'
-        AND is_test_pool = false
+        AND is_test_pool IS NOT TRUE
     `)) ?? 0
   );
 }
@@ -1168,7 +1360,7 @@ export async function countUnassignedUpcomingVenues(): Promise<number> {
       JOIN event_pools p ON p.id = g.pool_id
       WHERE g.venue_assignment_status = 'unassigned'
         AND g.status <> 'cancelled'
-        AND p.is_test_pool = false
+        AND p.is_test_pool IS NOT TRUE
         AND COALESCE(g.final_date_time, p.date_time) >= NOW()
     `)) ?? 0
   );
