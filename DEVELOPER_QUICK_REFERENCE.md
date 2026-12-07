@@ -1494,6 +1494,27 @@ honest and are the reference when adding a new console page.
   are cleared (they show 0 instead of disappearing), and every row links to a view that can
   actually resolve it. Under-fill is measured against `min_group_size × target_groups` and
   excludes test pools; the matching-success denominator counts due pools only.
+- **Two signup granularities, never one.** 新增注册用户 counts `users.created_at`
+  (`is_test_bot IS NOT TRUE AND is_admin IS NOT TRUE`) and 新增报名 counts
+  `event_pool_registrations.registered_at` with `is_test_pool IS NOT TRUE`, carrying
+  报名人数 (`COUNT(DISTINCT user_id)`) from the same query. They answer different
+  questions — an account can exist with no booking — so the console renders both and
+  states 「有账号但没人报名」 instead of leaving two numbers to argue. Losing this made
+  "I registered two people, why is this 0" read as a data bug (2026-12-07).
+  No third copy: `/api/admin/insights` (`legacyStorageRepo.getInsightsData`) delegates
+  to `countNewUsers` / `countUserPopulation` / `getNewUserDailySeries` instead of
+  re-deriving a user count — 数据洞察 and the console must not disagree about who
+  counts as a user (the inline `INTERVAL '7 days'` copy it replaced counted test bots).
+- **Test-data exclusion is disclosed, and it is `IS NOT TRUE`, not `= false`.**
+  `is_test_pool` / `is_test_bot` / `is_admin` are nullable; `= false` silently drops a
+  NULL row that the user-facing pool list shows as real. Every metric that drops rows
+  reports the excluded count on its baseline line (已排除 N 条测试局报名 /
+  已排除 N 个测试账号) — a smaller number without a disclosure is the defect.
+- **A drill-down must honour its own parameter.** 新增注册用户 →
+  `/admin/users?status=new&within={7|30|90}` (the `new` filter converts the window to a
+  SQL `created_at >= …` plus the same two exclusions, so the list total equals the card;
+  `drillWindowDays` snaps to a bucket the page actually accepts). 新增报名 →
+  `/admin/event-pools?registeredFrom=…`.
 - **Revenue is two lines, never one.** 单场票实收/场 is a rate (`payment_type='event'` cash
   divided by formed events); 预付递延 · 已收未交付 is a liability and deliberately has no
   trend line. Summing bundle/subscription payments into per-event cash inflated the figure

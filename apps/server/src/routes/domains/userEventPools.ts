@@ -79,6 +79,7 @@ function createEmptyInsightsData() {
       avgEventsPerUser: 0,
       newUsers7Days: 0,
       newUsersPrevious7Days: 0,
+      newUsersExcludedTestAccounts: 0,
     },
     userGrowth: [],
     eventTrends: [],

@@ -42,6 +42,7 @@ interface InsightsData {
     avgEventsPerUser: number;
     newUsers7Days: number;
     newUsersPrevious7Days: number;
+    newUsersExcludedTestAccounts?: number;
   };
   userGrowth: { date: string; count: number }[];
   eventTrends: { date: string; count: number }[];
@@ -221,7 +222,7 @@ export default function AdminDataInsightsPage() {
                 </div>
                 <div className="space-y-2 text-sm">
                   <div className="flex items-center justify-between">
-                    <span className="text-muted-foreground">新增用户（7天）</span>
+                    <span className="text-muted-foreground">新增注册用户（7天）</span>
                     <span className="font-medium" data-testid="text-new-users-7d">
                       +{insights?.engagementMetrics.newUsers7Days || 0}
                     </span>
@@ -232,6 +233,19 @@ export default function AdminDataInsightsPage() {
                       {insights?.engagementMetrics.activeUsers || 0}
                     </span>
                   </div>
+                  <p
+                    className="text-[11px] leading-relaxed text-muted-foreground"
+                    data-testid="text-new-users-scope"
+                  >
+                    以上用户数不含测试账号与管理员账号
+                    {(insights?.engagementMetrics.newUsersExcludedTestAccounts ?? 0) > 0 && (
+                      <>
+                        {" · 近 7 天已排除 "}
+                        {insights?.engagementMetrics.newUsersExcludedTestAccounts}
+                        {" 个测试账号"}
+                      </>
+                    )}
+                  </p>
                   {insights && (
                     <div className="pt-1">
                       <TrendIndicator

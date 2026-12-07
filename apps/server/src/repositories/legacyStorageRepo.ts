@@ -26,7 +26,14 @@ import { eq, and, desc, sql, or, gte, lte, inArray } from "drizzle-orm";
 import type { NodePgDatabase } from "drizzle-orm/node-postgres";
 import * as schema from "@shared/schema";
 import { logAdminAudit } from "../lib/adminAuditLogger";
-import { getFormationRate, resolveAdminRange } from "../lib/adminMetrics";
+import {
+  countNewUsers,
+  countUserPopulation,
+  getFormationRate,
+  getNewUserDailySeries,
+  previousAdminRange,
+  resolveAdminRange,
+} from "../lib/adminMetrics";
 import { applyConnectionSelection } from "./connectionSelectionRepo";
 
 /**
@@ -560,35 +567,23 @@ export class LegacyStorageRepo implements LegacyStorage {
 
   // ============ DATA INSIGHTS ============
   async getInsightsData(): Promise<any> {
+    // User counts are NEVER re-derived here. `lib/adminMetrics.ts` owns who counts
+    // as a user (`is_test_bot`/`is_admin` excluded) and how the comparison window
+    // is defined, so this page cannot drift from the operator console. The inline
+    // `COUNT(*) FROM users ... INTERVAL '7 days'` that used to live here counted
+    // synthetic accounts and was the third implementation of 新增用户.
+    const userPopulation = await countUserPopulation();
+    const newUsersRange = resolveAdminRange({ days: 7 });
+    const newUsers7Days = await countNewUsers(newUsersRange);
+    const newUsersPrevious7Days = await countNewUsers(previousAdminRange(newUsersRange));
+    const userGrowth = await getNewUserDailySeries(resolveAdminRange({ days: 30 }));
+
     // Basic engagement metrics
-    const totalUsers = await db.execute(sql`SELECT COUNT(*)::int as count FROM users`);
     const activeUsers = await db.execute(sql`
       SELECT COUNT(DISTINCT user_id)::int as count FROM blind_box_events 
       WHERE created_at >= NOW() - INTERVAL '30 days'
     `);
     const totalEvents = await db.execute(sql`SELECT COUNT(*)::int as count FROM blind_box_events`);
-    
-    // New users last 7 days
-    const newUsers7Days = await db.execute(sql`
-      SELECT COUNT(*)::int as count FROM users 
-      WHERE created_at >= NOW() - INTERVAL '7 days'
-    `);
-    
-    // New users previous 7 days (for growth calculation)
-    const newUsersPrevious7Days = await db.execute(sql`
-      SELECT COUNT(*)::int as count FROM users 
-      WHERE created_at >= NOW() - INTERVAL '14 days' 
-      AND created_at < NOW() - INTERVAL '7 days'
-    `);
-    
-    // User growth (last 30 days)
-    const userGrowth = await db.execute(sql`
-      SELECT DATE(created_at) as date, COUNT(*)::int as count 
-      FROM users 
-      WHERE created_at >= NOW() - INTERVAL '30 days'
-      GROUP BY DATE(created_at)
-      ORDER BY date DESC
-    `);
 
     // Event trends (last 30 days)
     const eventTrends = await db.execute(sql`
@@ -608,8 +603,8 @@ export class LegacyStorageRepo implements LegacyStorage {
       ORDER BY count DESC
     `);
 
-    const avgEventsPerUser = (totalUsers.rows[0] as any).count > 0 
-      ? (totalEvents.rows[0] as any).count / (totalUsers.rows[0] as any).count 
+    const avgEventsPerUser = userPopulation.users > 0 
+      ? (totalEvents.rows[0] as any).count / userPopulation.users 
       : 0;
 
     // ============ 1. MATCHING EFFICIENCY ANALYSIS ============
@@ -641,8 +636,8 @@ export class LegacyStorageRepo implements LegacyStorage {
     const avgMatchTime = avgMatchTimeResult.rows[0]?.avg_hours || 0;
     
     // Attempts per user (total events / total users)
-    const attemptsPerUser = (totalUsers.rows[0] as any).count > 0
-      ? (totalEvents.rows[0] as any).count / (totalUsers.rows[0] as any).count
+    const attemptsPerUser = userPopulation.users > 0
+      ? (totalEvents.rows[0] as any).count / userPopulation.users
       : 0;
 
     // ============ 2. USER RETENTION ANALYSIS ============
@@ -679,11 +674,6 @@ export class LegacyStorageRepo implements LegacyStorage {
     }));
     
     // User segments
-    const newUsersSegment = await db.execute(sql`
-      SELECT COUNT(*)::int as count FROM users 
-      WHERE created_at >= NOW() - INTERVAL '7 days'
-    `);
-    
     const activeUsersSegment = await db.execute(sql`
       SELECT COUNT(DISTINCT user_id)::int as count FROM blind_box_events 
       WHERE created_at >= NOW() - INTERVAL '30 days'
@@ -792,8 +782,8 @@ export class LegacyStorageRepo implements LegacyStorage {
       WHERE status = 'completed'
     `);
     
-    const conversionRate = (totalUsers.rows[0] as any).count > 0
-      ? ((paidUsers.rows[0] as any).count / (totalUsers.rows[0] as any).count) * 100
+    const conversionRate = userPopulation.users > 0
+      ? ((paidUsers.rows[0] as any).count / userPopulation.users) * 100
       : 0;
     
     // Revenue breakdown
@@ -818,8 +808,8 @@ export class LegacyStorageRepo implements LegacyStorage {
     
     const totalRevenue = (subscriptionRevenue.rows[0] as any).total + (eventRevenue.rows[0] as any).total;
     
-    const arpu = (totalUsers.rows[0] as any).count > 0
-      ? totalRevenue / (totalUsers.rows[0] as any).count
+    const arpu = userPopulation.users > 0
+      ? totalRevenue / userPopulation.users
       : 0;
     
     // Conversion funnel
@@ -842,14 +832,16 @@ export class LegacyStorageRepo implements LegacyStorage {
 
     return {
       engagementMetrics: {
-        totalUsers: totalUsers.rows[0].count,
+        totalUsers: userPopulation.users,
         activeUsers: activeUsers.rows[0].count,
         totalEvents: totalEvents.rows[0].count,
         avgEventsPerUser,
-        newUsers7Days: newUsers7Days.rows[0].count,
-        newUsersPrevious7Days: newUsersPrevious7Days.rows[0].count,
+        newUsers7Days: newUsers7Days.users,
+        newUsersPrevious7Days: newUsersPrevious7Days.users,
+        // Reported, never silently subtracted — same contract as the console KPI.
+        newUsersExcludedTestAccounts: newUsers7Days.excludedTestAccounts,
       },
-      userGrowth: userGrowth.rows,
+      userGrowth,
       eventTrends: eventTrends.rows,
       personalityDistribution: personalityDistribution.rows,
       
@@ -863,7 +855,10 @@ export class LegacyStorageRepo implements LegacyStorage {
       retention: {
         weeklyRetention: weeklyRetention,
         userSegments: {
-          new: newUsersSegment.rows[0].count,
+          // Same 7-day window and same population as 新增注册用户 above — the pie
+          // and the card used to disagree because this was a fourth inline
+          // `INTERVAL '7 days'` count with no `is_test_bot` filter.
+          new: newUsers7Days.users,
           active: activeUsersSegment.rows[0].count,
           dormant: dormantUsers.rows[0].count,
           churned: churnedUsers.rows[0].count,
@@ -889,7 +884,7 @@ export class LegacyStorageRepo implements LegacyStorage {
         },
         arpu: arpu,
         conversionFunnel: {
-          registered: totalUsers.rows[0].count,
+          registered: userPopulation.users,
           browsedEvents: browsedEvents.rows[0].count,
           signedUp: signedUpUsers.rows[0].count,
           paid: paidUsers.rows[0].count,
