@@ -391,8 +391,15 @@
     gap: $spacing-md;
   }
 
+  // `min-width: 0` is load-bearing: `flex: 1` alone resolves to `flex-basis: 0`
+  // with `min-width: auto`, and CJK min-content width is exactly one glyph
+  // because every character is a break opportunity. The capture showed 需要帮忙？
+  // stacked one character per line with the button pushed out of frame — the
+  // text column had collapsed to its min-content. `flex: 1 1 auto` lets it claim
+  // real space and `min-width: 0` stops that floor from ever being the layout.
   &__support-subtitle {
-    flex: 1;
+    flex: 1 1 auto;
+    min-width: 0;
     display: block;
     font-size: $type-caption;
     color: $color-text-secondary;
@@ -400,6 +407,11 @@
   }
 
   &__support-btn {
+    // `width: auto` overrides the platform <Button> base width. Taro's H5 button
+    // element ships a full-width default; without this the button claimed the
+    // whole row, which is what squeezed the subtitle to one character and hid
+    // the button itself behind the card edge.
+    width: auto;
     flex-shrink: 0;
     min-width: 168rpx;
     height: 72rpx;

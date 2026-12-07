@@ -35,8 +35,13 @@ const REQUIREMENTS = [
     page: 'pages/profile/index.wxss',
     selectors: [
       'profile-page__identity-stage{position:relative;display:flex',
-      'profile-page__identity-stage-art{position:absolute',
-      'profile-page__identity-stage-body{',
+      // 2026-12-07 pass revamp: the hero is one object (art window → seal →
+      // body → stub). These four are the composition's structural rules — a
+      // style-split that drops any of them blanks the pass on device.
+      'profile-page__identity-stage-window{position:relative',
+      'profile-page__identity-stage-scene{position:absolute',
+      'profile-page__identity-seal{position:relative',
+      'profile-page__identity-body{',
       // P6 profile first-visit guidance tip (2026-09-11): GuidanceTipCard
       // carries no TSX-side SCSS import; its rules are @use'd by the page
       // SCSS and must reach the profile page WXSS — same subpackage

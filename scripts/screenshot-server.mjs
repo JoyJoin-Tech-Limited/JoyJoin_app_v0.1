@@ -987,6 +987,13 @@ async function interceptAuthUserOverrides(page, overrides) {
   // Static fulfill: fetch the mock user once and apply overrides. (Do not call
   // the route fetch method and then fulfill with both a response object and a
   // json body — mixing them does not reliably override the body.)
+  //
+  // Fail-soft fallback (2026-12-07): this used to hard-fail when the live API was
+  // unreachable, which made every generator unrunnable against a static H5 build
+  // — even the ones that mock every other endpoint. A capture harness exists to
+  // document screens without a database, so an absent backend must degrade to a
+  // fixture, not an error. Callers override the fields they care about anyway,
+  // so the base only has to be structurally valid.
   let base
   try {
     const res = await fetch(`${H5_BASE_URL}/api/auth/user`)
@@ -995,8 +1002,16 @@ async function interceptAuthUserOverrides(page, overrides) {
     }
     base = await res.json()
   } catch (err) {
-    console.error('[screenshot-server] failed to fetch auth/user mock base', err)
-    throw err
+    console.warn(
+      `[screenshot-server] auth/user unavailable (${err.message}); using the local fixture`,
+    )
+    base = {
+      id: 'screenshot-user',
+      displayName: '截图用户',
+      nextStep: 'discover',
+      profileEssentialComplete: true,
+      features: {},
+    }
   }
   const merged = { ...base, ...overrides }
   if (overrides.features) {

@@ -32,10 +32,42 @@ export function registerEventDetailGenerators(ctx) {
 
   const VIEWPORT = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 }
 
+  // Every other endpoint in this generator is mocked, so requiring a live API
+  // just to read a base object was an accident of history: the capture failed
+  // with "event-pools mock returned 404/403" whenever the dev server was not
+  // running, which is most of the time. The fallback below is the same shape the
+  // pool route serves, so the mocks derived from it are unchanged. Live data is
+  // still preferred when it is genuinely there.
+  const POOL_FALLBACK = {
+    id: POOL_ID,
+    title: '单人调试局',
+    // `eventType` is localized by the API, not by the client: the shared
+    // `EVENT_TICKET_TAIL_ASSETS` map is keyed on '饭局' | '酒局', and no
+    // type→label mapper exists anywhere in the mini-program. Inventing a
+    // machine slug here made the hero pill read `dinner` in the capture.
+    eventType: '饭局',
+    venueName: '悦聚调试小馆',
+    city: '深圳',
+    district: '南山区',
+    description: '六个人，一桌饭，不用自己找话题。',
+    registrationCount: 6,
+    currentParticipants: 6,
+    maxParticipants: 6,
+    status: 'active',
+  }
+
   async function loadPoolBase() {
-    const res = await fetch(`${H5_BASE_URL}/api/event-pools/${POOL_ID}`)
-    if (!res.ok) throw new Error(`event-pools mock returned ${res.status}`)
-    return res.json()
+    try {
+      const res = await fetch(`${H5_BASE_URL}/api/event-pools/${POOL_ID}`)
+      if (res.ok) {
+        const json = await res.json()
+        if (json && typeof json === 'object' && json.id) return json
+      }
+      console.warn(`[event-detail] pool base unavailable (${res.status}); using the local fixture`)
+    } catch (err) {
+      console.warn(`[event-detail] pool base unreachable (${err.message}); using the local fixture`)
+    }
+    return POOL_FALLBACK
   }
 
   /**
@@ -97,14 +129,13 @@ export function registerEventDetailGenerators(ctx) {
                   matchScore: 85,
                   theme: '高能充电站',
                   themeSubtitle: '行动派和脑洞星人的碰撞',
-                  memberArchetypes: [
-                    'social-butterfly',
-                    'energizer',
-                    'observer',
-                    'challenger',
-                    'empath',
-                    'storyteller',
-                  ],
+                  // Canonical V4 archetype ids, not translated slugs. The first
+                  // pass invented English descriptors ('social-butterfly'), which
+                  // `resolveArchetype` could not resolve, so every seat fell
+                  // through to the unknown-seat placeholder and the capture showed
+                  // six broken images instead of six heads — a fixture bug that
+                  // looked exactly like a production asset regression.
+                  memberArchetypes: ['corgi', 'fox', 'owl', 'koala', 'spider', 'cat'],
                 },
               ]
             : [],
