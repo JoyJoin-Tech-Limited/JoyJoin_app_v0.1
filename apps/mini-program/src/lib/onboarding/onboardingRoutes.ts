@@ -29,6 +29,10 @@ export const MINI_PROGRAM_PAGE_PATHS = {
   matchingStatus: 'pages/matching-status/index',
   squadUnboxing: 'pages/squad-unboxing/index',
   poolGroupDetail: 'pages/pool-group-detail/index',
+  // Durable recap of one finished table (2026-12-07). Served by
+  // GET /api/pool-groups/:groupId/recap; the card only offers the entry when
+  // the joined-events row says hasRecap, so this page is never a dead promise.
+  eventRecap: 'pages/pool-group-detail/recap/index',
   poolGroupCredential: 'pages/pool-group-detail/credential/index',
   gatheringRoom: 'pages/gathering-room/index',
   gatheringRoomMemory: 'pages/gathering-room/memory/index',
@@ -77,6 +81,7 @@ export const MINI_PROGRAM_ROUTES = {
   matchingStatus: `/${MINI_PROGRAM_PAGE_PATHS.matchingStatus}`,
   squadUnboxing: `/${MINI_PROGRAM_PAGE_PATHS.squadUnboxing}`,
   poolGroupDetail: `/${MINI_PROGRAM_PAGE_PATHS.poolGroupDetail}`,
+  eventRecap: `/${MINI_PROGRAM_PAGE_PATHS.eventRecap}`,
   gatheringRoom: `/${MINI_PROGRAM_PAGE_PATHS.gatheringRoom}`,
   gatheringRoomMemory: `/${MINI_PROGRAM_PAGE_PATHS.gatheringRoomMemory}`,
   icebreakerSession: `/${MINI_PROGRAM_PAGE_PATHS.icebreakerSession}`,
@@ -169,6 +174,7 @@ export const MINI_PROGRAM_PAGES = [
   MINI_PROGRAM_PAGE_PATHS.poolRegistration,
   MINI_PROGRAM_PAGE_PATHS.squadUnboxing,
   MINI_PROGRAM_PAGE_PATHS.poolGroupDetail,
+  MINI_PROGRAM_PAGE_PATHS.eventRecap,
 ] as const
 
 export const MINI_PROGRAM_FEATURES_SUBPACKAGE_ROOT = 'pages/icebreaker-session' as const
@@ -224,6 +230,11 @@ export const MINI_PROGRAM_POOL_GROUP_DETAIL_SUBPACKAGE_ROOT = 'pages/pool-group-
 export const MINI_PROGRAM_POOL_GROUP_DETAIL_SUBPACKAGE_PAGES = [
   'index',
   'credential/index',
+  // The recap of a finished night is a sibling view of the table that produced
+  // it: same groupId, same package, same hero language. Shipping it inside this
+  // subpackage keeps the main package inside its budget and means a reader who
+  // already loaded 看看这桌 pays nothing extra for the archival view.
+  'recap/index',
 ] as const
 
 export const MINI_PROGRAM_GATHERING_ROOM_SUBPACKAGE_ROOT = 'pages/gathering-room' as const
@@ -324,6 +335,10 @@ export const MINI_PROGRAM_PRELOAD_RULES = {
     network: 'all',
     packages: [MINI_PROGRAM_GATHERING_ROOM_SUBPACKAGE_ROOT],
   },
+  // No preload rule for the recap (2026-12-07). It is reached from the card or
+  // from 看看这桌, which already lives in the same subpackage, and its only
+  // onward link goes back to that same page — so there is nothing to warm up.
+  // A rule here would only preload a package the reader is not heading toward.
   [MINI_PROGRAM_PAGE_PATHS.eventDetail]: {
     network: 'all',
     packages: [

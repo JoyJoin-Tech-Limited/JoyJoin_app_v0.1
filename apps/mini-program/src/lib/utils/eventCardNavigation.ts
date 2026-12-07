@@ -107,6 +107,17 @@ export function buildEventCardUrl(
   if (!options.isHistorical && event.registrationId && !isTerminal) {
     return `${MINI_PROGRAM_ROUTES.matchingStatus}?registrationId=${encodeURIComponent(event.registrationId)}`
   }
+
+  // The recap outranks the event record for a finished night (2026-12-07).
+  // `翻翻这场回顾` was previously a promise with no object: the hint rendered on
+  // every completed card while this function sent the reader to the event
+  // detail page, which has no recap in it. Now the entry exists only when the
+  // artifact does (`hasRecap`, projected server-side from the snapshot table),
+  // and when it exists this is where the tap lands.
+  if (isTerminal && event.hasRecap === true && event.groupId) {
+    return `${MINI_PROGRAM_ROUTES.eventRecap}?groupId=${encodeURIComponent(event.groupId)}`
+  }
+
   return `${MINI_PROGRAM_ROUTES.eventDetail}?id=${encodeURIComponent(event.id)}`
 }
 

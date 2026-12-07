@@ -388,14 +388,20 @@ describe('FootprintOracleCard table identity (Phase 2 + 3)', () => {
     expect(container.querySelector('.footprint-oracle-card__theme-row')).toHaveTextContent('高能充电站·周日晚风')
   })
 
-  it('points at the next step from the footer, and flips it for a finished table', () => {
+  it('points at the next step from the footer, and flips it for a finished table with a recap', () => {
     const upcoming = render(<FootprintOracleCard event={makeCardEvent({ groupId: 'group-1', groupSize: 4 })} />)
     expect(upcoming.container.querySelector('.footprint-oracle-card__footer-hint')).toHaveTextContent('看看这桌的合拍度')
     upcoming.unmount()
 
     const finished = render(
       <FootprintOracleCard
-        event={makeCardEvent({ groupId: 'group-2', groupSize: 4, displayStatus: 'completed', status: 'completed' })}
+        event={makeCardEvent({
+          groupId: 'group-2',
+          groupSize: 4,
+          displayStatus: 'completed',
+          status: 'completed',
+          hasRecap: true,
+        })}
       />,
     )
     expect(finished.container.querySelector('.footprint-oracle-card__footer-hint')).toHaveTextContent('翻翻这场回顾')
@@ -405,11 +411,31 @@ describe('FootprintOracleCard table identity (Phase 2 + 3)', () => {
     // not invite the viewer to "see this table's chemistry" — the night is over.
     const historical = render(
       <FootprintOracleCard
-        event={makeCardEvent({ groupId: 'group-3', groupSize: 4, displayStatus: 'matched', status: 'matched' })}
+        event={makeCardEvent({
+          groupId: 'group-3',
+          groupSize: 4,
+          displayStatus: 'matched',
+          status: 'matched',
+          hasRecap: true,
+        })}
         isHistorical
       />,
     )
     expect(historical.container.querySelector('.footprint-oracle-card__footer-hint')).toHaveTextContent('翻翻这场回顾')
+  })
+
+  it('says nothing about a recap when the artifact does not exist', () => {
+    // The hint is a promise about a destination. `hasRecap` is projected from
+    // the snapshot table, and absence is a supported state (fail-open capture,
+    // pre-existing events, and the window between T+3h and the TTL sweep), so a
+    // finished card without a snapshot must stay silent rather than invite the
+    // reader into an empty room.
+    const noRecap = render(
+      <FootprintOracleCard
+        event={makeCardEvent({ groupId: 'group-4', groupSize: 4, displayStatus: 'completed', status: 'completed' })}
+      />,
+    )
+    expect(noRecap.container.querySelector('.footprint-oracle-card__footer-hint')).toBeNull()
   })
 })
 

@@ -311,10 +311,17 @@ export default React.memo(function FootprintOracleCard({
   // cannot: who they are and how well you fit (designer B2).
   // 2026-11-11: a sealed table carries the capsule instead — the hint must not
   // compete with it, and it was the wrong voice for an unopened box anyway.
+  // 2026-12-11: the recap hint is now conditional on the artifact existing.
+  // `翻翻这场回顾` used to render on every completed card while the destination
+  // was the event record, so the promise and the page disagreed. The server
+  // projects `hasRecap` from the snapshot table; when it is false the card says
+  // nothing rather than inviting a reader into an empty room.
   const ctaHint = isSealedTable
     ? undefined
     : status === 'completed' || status === 'attended' || isHistoricalNonterminal
-      ? '翻翻这场回顾'
+      ? event.hasRecap === true
+        ? '翻翻这场回顾'
+        : undefined
       : hasAssignedTable
         ? '看看这桌的合拍度'
         : undefined

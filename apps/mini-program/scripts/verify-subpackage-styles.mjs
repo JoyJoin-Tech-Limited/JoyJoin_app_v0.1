@@ -114,6 +114,22 @@ const REQUIREMENTS = [
     ],
   },
   {
+    // 这场回顾 (2026-12-07, recap snapshot) — a sibling view of the table that
+    // produced it, living in the same subpackage so a reader who already loaded
+    // 看看这桌 pays nothing extra. Its own stylesheet must ship with the page:
+    // the recap is the only surface that renders a moment list, and a chunk that
+    // lands in sub-common.wxss would blank it on device while looking fine in H5.
+    page: 'pages/pool-group-detail/recap/index.wxss',
+    selectors: [
+      'event-recap__hero{',
+      'event-recap__headline',
+      'event-recap__moment-text',
+      'event-recap__closing',
+      'event-recap__aigc{',
+      'event-recap__link',
+    ],
+  },
+  {
     // Zero-CSS regression (2026-07-26): the table-transition line shipped with
     // NO stylesheet at all (the "giant circles" incident) — its classes now
     // live in the page SCSS and must reach the page WXSS. (The SquadTableCard

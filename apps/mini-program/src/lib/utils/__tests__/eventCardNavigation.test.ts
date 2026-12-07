@@ -31,6 +31,22 @@ describe('eventCardNavigation', () => {
       expect(buildEventCardUrl(event)).toBe('/pages/event-detail/index?id=event-1')
     })
 
+    it('routes a terminal event with a recap to the recap, not the event record', () => {
+      // 2026-12-07: the card's `翻翻这场回顾` hint used to render on every
+      // completed row while this function sent the reader to the event detail
+      // page, which holds no recap. Now the hint and the destination are gated
+      // on the same fact, so the promise cannot outlive the artifact.
+      const event = makeEvent({ displayStatus: 'completed', groupId: 'group-9', hasRecap: true })
+      expect(buildEventCardUrl(event)).toBe('/pages/pool-group-detail/recap/index?groupId=group-9')
+    })
+
+    it('keeps a terminal event without a recap on event-detail', () => {
+      // Absence is the supported state: a fail-open capture can drop a tick, and
+      // events that ended before the snapshot table existed never get one.
+      const event = makeEvent({ displayStatus: 'completed', groupId: 'group-9' })
+      expect(buildEventCardUrl(event)).toBe('/pages/event-detail/index?id=event-1')
+    })
+
     it('routes events without registrationId to event-detail', () => {
       const event = makeEvent({ displayStatus: 'registered' })
       expect(buildEventCardUrl(event)).toBe('/pages/event-detail/index?id=event-1')

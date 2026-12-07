@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import type { ApiTransport, ApiTransportRequest } from './core.js'
 import type { GroupAnalysisResponse } from '../types/groupAnalysis.js'
+import type { EventRecapResponse } from './user.js'
 
 export type PoolNarrativePivot = 'rare' | 'present' | 'dominant' | 'empty'
 export type PoolUserTypeRarity = 'rare' | 'present' | 'dominant'
@@ -369,6 +370,23 @@ export function getPoolGroupDetails(
 ): Promise<PoolGroupDetailsResponse> {
   return api<PoolGroupDetailsResponse>({
     path: `/api/pool-groups/${encodeURIComponent(groupId)}`,
+  })
+}
+
+/**
+ * Durable recap of one finished table (2026-12-07).
+ *
+ * `null` is a normal, successful answer: most tables never reached the recap
+ * phase, and a table whose snapshot never persisted is not an error the reader
+ * can act on. Callers must therefore treat `recap: null` as "no entry", not as
+ * a failure to retry.
+ */
+export function getEventRecap(
+  api: ApiTransport,
+  groupId: string
+): Promise<EventRecapResponse> {
+  return api<EventRecapResponse>({
+    path: `/api/pool-groups/${encodeURIComponent(groupId)}/recap`,
   })
 }
 

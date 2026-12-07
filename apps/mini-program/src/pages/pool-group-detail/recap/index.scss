@@ -1,0 +1,159 @@
+@use '../../../styles/variables' as *;
+@use '../../../styles/mixins' as *;
+
+// 这场回顾 (2026-12-07). The archival surface inherited from the ended detail
+// page's L1: one raised warm block, display-face headline, everything else small
+// print in a single neutral ink. Three type roles only — 40 / 28 / 24 — so the
+// reader's eye has exactly one place to land before the moments.
+.event-recap {
+  // Canonical zero-scroll shell (AGENTS §6 / viewport-zero-scroll). Using the
+  // shared mixin rather than hand-rolled viewport-height literals keeps this page
+  // on the same root contract as event-detail and event-feedback — and the design
+  // audit regexes the stylesheet source, comments included, so the literal must
+  // not be spelled out here either.
+  @include no-scroll-page-shell;
+  background: $color-bg-gradient;
+
+  &__scroll {
+    flex: 1;
+    min-height: 0;
+  }
+
+  &__inner {
+    padding: $container-padding;
+  }
+
+  // ─── L1 这场回顾 ───
+  &__hero {
+    padding: $spacing-xl $spacing-lg;
+    margin-bottom: $spacing-lg;
+    background: $card-gradient-warm;
+    border-radius: $card-radius;
+    overflow: hidden;
+  }
+
+  &__eyebrow {
+    display: block;
+    margin-bottom: $spacing-xs;
+    font-size: $type-caption;
+    font-weight: $font-weight-semibold;
+    letter-spacing: 0.08em;
+    color: $color-text-secondary-on-light;
+  }
+
+  &__headline {
+    @include type-heading;
+    display: block;
+  }
+
+  &__aigc {
+    display: inline-block;
+    margin-top: $spacing-sm;
+    padding: 2rpx $spacing-xs;
+    border-radius: $card-radius-sm;
+    background: rgba($color-text-primary, 0.06);
+    font-size: $type-caption;
+    color: $color-text-secondary-on-light;
+  }
+
+  // ─── moments ───
+  &__moments {
+    margin-bottom: $spacing-lg;
+  }
+
+  &__moment {
+    display: flex;
+    align-items: flex-start;
+
+    &:not(:last-child) {
+      margin-bottom: $spacing-md;
+    }
+  }
+
+  &__moment-index {
+    flex-shrink: 0;
+    width: 40rpx;
+    margin-right: $spacing-xs;
+    font-size: $type-caption;
+    font-weight: $font-weight-semibold;
+    line-height: 1.6;
+    color: $color-text-tertiary;
+  }
+
+  &__moment-text {
+    flex: 1;
+    min-width: 0;
+    font-size: $type-body;
+    line-height: $line-height-relaxed;
+    color: $color-text-primary;
+  }
+
+  &__closing {
+    display: block;
+    margin-bottom: $spacing-lg;
+    padding-left: $spacing-sm;
+    border-left: 4rpx solid rgba($color-primary, 0.32);
+    font-size: $type-body;
+    line-height: $line-height-relaxed;
+    color: $color-text-secondary;
+  }
+
+  &__highlights {
+    display: block;
+    margin-bottom: $spacing-lg;
+    font-size: $type-caption;
+    line-height: $line-height-relaxed;
+    color: $color-text-tertiary;
+  }
+
+  &__link {
+    display: flex;
+    align-items: center;
+    min-height: 88rpx;
+    font-size: $type-caption;
+    font-weight: $font-weight-semibold;
+    color: $color-primary-dark;
+
+    &:active {
+      opacity: 0.7;
+    }
+  }
+
+  // ─── states (missing / error / empty) ───
+  &--static {
+    justify-content: center;
+  }
+
+  &__notice {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 0 $spacing-xl;
+    text-align: center;
+  }
+
+  &__notice-title {
+    font-size: $type-body;
+    font-weight: $font-weight-semibold;
+    color: $color-text-primary;
+  }
+
+  &__notice-body {
+    margin-top: $spacing-xs;
+    font-size: $type-caption;
+    line-height: 1.6;
+    color: $color-text-secondary;
+  }
+
+  &__notice-action {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 88rpx;
+    margin-top: $spacing-md;
+    padding: 0 $spacing-lg;
+    font-size: $type-caption;
+    font-weight: $font-weight-semibold;
+    color: $color-primary-dark;
+  }
+}
