@@ -13,7 +13,8 @@ import {
 } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
-import { users } from './_definitions.js';
+import { events, eventPoolGroups, users } from './_definitions.js';
+import type { AIGCMeta } from '../types/aiMeta.js';
 
 export const socialIcebreakerSessions = pgTable("social_icebreaker_sessions", {
   id: varchar("id").primaryKey(),
@@ -303,3 +304,40 @@ export const socialIcebreakerMiniscriptSecrets = pgTable(
   },
   (table) => [index('idx_miniscript_secrets_session').on(table.socialSessionId)],
 );
+
+/**
+ * Durable copy of a finished table's recap (2026-12-07, spec
+ * `docs/design/2026-12-07-event-recap-snapshot-spec.md`).
+ *
+ * The recap only ever lived in `social_icebreaker_sessions.state_json`
+ * (`recapSnapshot.recapSummary`) and was destroyed when the session hit its 6h
+ * TTL, so 我的足迹's 翻翻这场回顾 link pointed at an artifact that no longer
+ * existed. The row is written once, at the sweep seam right before the
+ * tombstone, and is keyed by `pool_group_id` (one recap per table).
+ *
+ * Honest boundary: a table that never reached the recap phase has no row.
+ * Absence is the normal case, not an error — the read path answers
+ * `{ recap: null }` and the client renders no entry.
+ *
+ * `session_id` is provenance for operators and is never exposed to clients.
+ */
+export const eventRecapSnapshots = pgTable("event_recap_snapshots", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  poolGroupId: varchar("pool_group_id").notNull().references(() => eventPoolGroups.id, { onDelete: "cascade" }),
+  eventId: varchar("event_id").references(() => events.id, { onDelete: "set null" }),
+  recapHeadline: text("recap_headline").notNull(),
+  recapMoments: jsonb("recap_moments").$type<string[]>().notNull().default([]),
+  recapClosingLine: text("recap_closing_line").notNull(),
+  /** AIGC badge payload (`AIResponseMeta.aigc`). Null = no badge (fail-closed). */
+  recapAigc: jsonb("recap_aigc").$type<AIGCMeta | null>(),
+  /** Wave 3 aggregate session highlights body (`state.highlights`). */
+  highlights: text("highlights"),
+  /** `social_icebreaker_sessions.id` the recap came from. Server-only. */
+  sessionId: varchar("session_id").notNull(),
+  capturedAt: timestamp("captured_at").defaultNow().notNull(),
+}, (table) => [
+  uniqueIndex("event_recap_snapshots_pool_group_id_uidx").on(table.poolGroupId),
+  index("idx_event_recap_snapshots_event_id").on(table.eventId),
+]);
+
+export type EventRecapSnapshotRow = typeof eventRecapSnapshots.$inferSelect;

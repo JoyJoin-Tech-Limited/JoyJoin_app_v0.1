@@ -40,6 +40,7 @@ import { attendanceRepo } from "../../repositories/attendanceRepo";
 import { equipmentRepository } from "../../repositories/equipmentRepo";
 import { buildPoolPersonaSnapshot } from "../../repositories/eventPoolPersonaRepo";
 import { computeHasGuaranteedDeal, getGroupVenueDeal } from "../../repositories/venueDealsRepo";
+import { findEventRecapSnapshotByPoolGroupId } from "../../repositories/eventRecapSnapshotsRepo";
 import { loadInterestSignalsByUserIds } from "./helpers";
 import { recordPoolCardCopyCache } from "../../middleware/metrics";
 import { enrichProfileFromRegistration } from "../../lib/profileEnrichment";
@@ -148,6 +149,58 @@ async function requireAuth(req: Request, res: any, next: any) {
     return res.status(401).json({ message: "Unauthorized" });
   }
   next();
+}
+
+/**
+ * The single pool-group membership gate.
+ *
+ * One definition for "is this user allowed to see this table": the group must
+ * exist (404) and the caller must hold a registration assigned to it (403).
+ * `GET /api/pool-groups/:groupId` and `GET /api/pool-groups/:groupId/recap`
+ * both authorize through here so the recap can never be wider than the table
+ * it belongs to.
+ *
+ * Coded errors per repo convention (`code` is what the client maps to copy).
+ */
+type PoolGroupMembershipResult =
+  | { ok: true; group: any; userRegistration: any }
+  | { ok: false; status: 403 | 404; body: Record<string, unknown> };
+
+async function loadPoolGroupMembership(
+  groupId: string,
+  userId: string,
+): Promise<PoolGroupMembershipResult> {
+  const group = await db.query.eventPoolGroups.findFirst({
+    where: (groups: any, { eq }: any) => eq(groups.id, groupId),
+  });
+
+  if (!group) {
+    return {
+      ok: false,
+      status: 404,
+      // Reuses the existing `not-found` template instead of minting a new code:
+      // the copy budget is a freeze ("delete before add"), and a missing table
+      // needs no bespoke wording.
+      body: { message: "Group not found", code: "not-found" },
+    };
+  }
+
+  const userRegistration = await db.query.eventPoolRegistrations.findFirst({
+    where: (regs: any, { eq, and }: any) => and(
+      eq(regs.assignedGroupId, groupId),
+      eq(regs.userId, userId)
+    ),
+  });
+
+  if (!userRegistration) {
+    return {
+      ok: false,
+      status: 403,
+      body: { message: "You are not a member of this group", code: "NOT_GROUP_MEMBER" },
+    };
+  }
+
+  return { ok: true, group, userRegistration };
 }
 
 export function registerUserEventPoolRoutes(app: Express): void {
@@ -1589,14 +1642,12 @@ export function registerUserEventPoolRoutes(app: Express): void {
         const groupId = req.params.groupId;
         const userId = (req.session as any).userId as string;
 
-        // Get group info
-        const group = await db.query.eventPoolGroups.findFirst({
-          where: (groups: any, { eq }: any) => eq(groups.id, groupId),
-        });
-
-        if (!group) {
-          return res.status(404).json({ message: "Group not found" });
+        // Group + membership (single gate shared with GET /recap).
+        const membership = await loadPoolGroupMembership(groupId, userId);
+        if (!membership.ok) {
+          return res.status(membership.status).json(membership.body);
         }
+        const { group, userRegistration } = membership;
 
         // Get pool info
         const pool = await db.query.eventPools.findFirst({
@@ -1604,19 +1655,7 @@ export function registerUserEventPoolRoutes(app: Express): void {
         });
 
         if (!pool) {
-          return res.status(404).json({ message: "Event pool not found" });
-        }
-
-        // Check if user is in this group
-        const userRegistration = await db.query.eventPoolRegistrations.findFirst({
-          where: (regs: any, { eq, and }: any) => and(
-            eq(regs.assignedGroupId, groupId),
-            eq(regs.userId, userId)
-          ),
-        });
-
-        if (!userRegistration) {
-          return res.status(403).json({ message: "You are not a member of this group" });
+          return res.status(404).json({ message: "Event pool not found", code: "POOL_NOT_FOUND" });
         }
 
         // Get all group members with their profile info
@@ -1729,6 +1768,43 @@ export function registerUserEventPoolRoutes(app: Express): void {
       } catch (error) {
         logger.error("Error fetching pool group details:", { error: String(error) });
         res.status(500).json({ message: "Failed to fetch group details" });
+      }
+    });
+
+    // 活动回顾 (2026-12-07, spec
+    // docs/design/2026-12-07-event-recap-snapshot-spec.md §4).
+    //
+    // The durable recap of a finished table, captured at the social-icebreaker
+    // TTL sweep before the live session was tombstoned. `null` is a NORMAL 200
+    // response: a table that never reached the recap phase has no artifact, and
+    // that is the common case — the client renders no entry rather than an
+    // empty page. Never turn absence into 404; that would make "no recap" and
+    // "no such table" indistinguishable to the client.
+    app.get("/api/pool-groups/:groupId/recap", requireAuth, async (req, res) => {
+      try {
+        const groupId = req.params.groupId;
+        const userId = (req.session as any).userId as string;
+
+        // Same gate as GET /api/pool-groups/:groupId — a recap is never wider
+        // than the table it belongs to.
+        const membership = await loadPoolGroupMembership(groupId, userId);
+        if (!membership.ok) {
+          return res.status(membership.status).json(membership.body);
+        }
+
+        const recap = await findEventRecapSnapshotByPoolGroupId(groupId);
+        return res.json({ recap });
+      } catch (error) {
+        logger.error("[PoolGroupRecap] failed to read recap snapshot", {
+          groupId: req.params.groupId,
+          error: error instanceof Error ? error.message : String(error),
+        });
+        return res.status(500).json({
+          message: "Failed to load recap",
+          // Existing `load-failed` template — a transient read failure, not a
+          // missing artifact (absence is a 200 `{recap: null}`).
+          code: "load-failed",
+        });
       }
     });
 

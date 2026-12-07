@@ -14,6 +14,7 @@ export {
   socialIcebreakerPhaseMetrics,
   socialIcebreakerMiniscriptSecrets,
   momentCardInteractions,
+  eventRecapSnapshots,
 } from './_definitions_social.js';
 
 export type {
@@ -25,4 +26,5 @@ export type {
   SocialIcebreakerPhasePulseCheckRow,
   SocialIcebreakerPhaseMetricRow,
   MomentCardInteractionRow,
+  EventRecapSnapshotRow,
 } from './_definitions_social.js';

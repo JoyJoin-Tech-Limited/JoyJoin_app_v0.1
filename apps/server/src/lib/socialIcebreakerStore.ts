@@ -26,9 +26,15 @@ import {
   preGenerationResults,
   userInterests,
   users,
+  eventPoolGroups,
 } from '@shared/schema';
 import { getFeatureFlag } from './featureFlags';
 import { logger } from './logger';
+import { extractEventRecapSnapshot, readPoolGroupIdForRecap } from './eventRecapSnapshot';
+import {
+  insertEventRecapSnapshots,
+  type EventRecapSnapshotInsert,
+} from '../repositories/eventRecapSnapshotsRepo';
 import type {
   SocialIcebreakerPhase,
   SocialSessionParticipantSummary,
@@ -1078,6 +1084,29 @@ export async function sweepExpiredSessions(): Promise<void> {
     });
   }
 
+  // 活动回顾 snapshot (2026-12-07, spec
+  // docs/design/2026-12-07-event-recap-snapshot-spec.md): the recap artifact
+  // only lives in `state_json` and the tombstone below destroys it. This is the
+  // one seam where it still exists, so it is lifted into
+  // `event_recap_snapshots` before the purge. Same fail-open discipline as the
+  // metric above — a snapshot failure logs and must never block housekeeping.
+  // Idempotent by `pool_group_id`, so a repeated sweep writes nothing.
+  try {
+    const snapshotsWritten = await captureEventRecapSnapshotsForExpiringSessions(now);
+    if (snapshotsWritten > 0) {
+      logger.info('[EventRecap] recap snapshots captured before tombstone', {
+        component: 'social_icebreaker_ttl_sweep',
+        rowsWritten: snapshotsWritten,
+      });
+    }
+  } catch (error) {
+    logger.warn('[EventRecap] recap snapshot capture failed; continuing sweep', {
+      component: 'social_icebreaker_ttl_sweep',
+      failOpen: true,
+      error: error instanceof Error ? error.message : String(error),
+    });
+  }
+
   await db.transaction(async (tx: any) => {
     // 1) Tombstone expired live sessions (idempotent marker guard).
     await tx
@@ -1287,6 +1316,67 @@ export async function recordRecapDwellForExpiringSessions(now: Date): Promise<nu
       target: [socialIcebreakerPhaseMetrics.socialSessionId, socialIcebreakerPhaseMetrics.phase],
     });
   return values.length;
+}
+
+/**
+ * Sweep path: lift the recap artifact out of every expiring session that
+ * produced one into `event_recap_snapshots`, immediately before the tombstone
+ * destroys `state_json` (2026-12-07, spec
+ * `docs/design/2026-12-07-event-recap-snapshot-spec.md`).
+ *
+ * This is NOT the pool completion sweep (T+3h): the icebreaker session is
+ * still alive then and the recap has not been generated yet. The last moment
+ * the artifact exists is here.
+ *
+ * Honest boundary: only sessions that reached the recap phase carry
+ * `recapSnapshot.recapSummary`; a session with no recap writes no row. Only
+ * real pool-group sessions carry `poolGroupContext`, so blind-box, legacy and
+ * single-test sessions are excluded — and test sessions are excluded again
+ * explicitly, because a bot simulation must never surface a recap to a person.
+ *
+ * Idempotent: the insert conflicts on `pool_group_id` (one recap per table),
+ * so a repeated sweep — or two replicas sweeping the same row — adds nothing.
+ *
+ * @returns number of rows actually inserted
+ */
+export async function captureEventRecapSnapshotsForExpiringSessions(now: Date): Promise<number> {
+  const rows = await db
+    .select({
+      sessionId: socialIcebreakerSessions.id,
+      stateJson: socialIcebreakerSessions.stateJson,
+      // Canonical events.id of the table, when the group already has one.
+      eventId: eventPoolGroups.eventId,
+    })
+    .from(socialIcebreakerSessions)
+    .leftJoin(
+      eventPoolGroups,
+      sql`(${eventPoolGroups.id} = ((${socialIcebreakerSessions.stateJson} -> 'poolGroupContext') ->> 'eventPoolGroupId'))`,
+    )
+    .where(
+      and(
+        lt(socialIcebreakerSessions.expiresAt, now),
+        eq(socialIcebreakerSessions.isTestSession, false),
+        sql`${socialIcebreakerSessions.stateJson} ->> ${SESSION_EXPIRED_MARKER} IS DISTINCT FROM 'true'`,
+        sql`(${socialIcebreakerSessions.stateJson} -> 'recapSnapshot') -> 'recapSummary' IS NOT NULL`,
+        sql`(${socialIcebreakerSessions.stateJson} -> 'poolGroupContext') ->> 'eventPoolGroupId' IS NOT NULL`,
+      ),
+    );
+
+  const inserts: EventRecapSnapshotInsert[] = [];
+  for (const row of rows) {
+    const content = extractEventRecapSnapshot(row.stateJson);
+    const poolGroupId = readPoolGroupIdForRecap(row.stateJson);
+    if (!content || !poolGroupId) continue;
+    inserts.push({
+      poolGroupId,
+      eventId: row.eventId ?? null,
+      sessionId: row.sessionId,
+      content,
+      capturedAt: now,
+    });
+  }
+
+  return insertEventRecapSnapshots(inserts);
 }
 
 // ---------------------------------------------------------------------------

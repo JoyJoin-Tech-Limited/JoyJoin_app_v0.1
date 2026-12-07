@@ -792,6 +792,13 @@
       "when": 1796284699755,
       "tag": "0111_payment_ritual_events",
       "breakpoints": true
+    },
+    {
+      "idx": 112,
+      "version": "7",
+      "when": 1796803099755,
+      "tag": "0112_event_recap_snapshots",
+      "breakpoints": true
     }
   ]
 }

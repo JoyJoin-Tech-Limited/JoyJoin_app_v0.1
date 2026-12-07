@@ -142,7 +142,52 @@ export interface JoinedEventSummary {
    * absent/false for events where feedback does not apply.
    */
   feedbackPending?: boolean
+  /**
+   * True when a durable recap snapshot exists for this event's table
+   * (2026-12-07). Set only for pool events whose group finished the
+   * icebreaker recap; derived by the joined-events projection from
+   * `event_recap_snapshots`, never guessed from the event date or status.
+   *
+   * The 足迹 card renders 翻翻这场回顾 ONLY when this is true. An ended
+   * event without a recap is the normal case (the table never reached the
+   * recap phase), so the entry must not be rendered at all rather than
+   * rendered and pointed at the detail page.
+   */
+  hasRecap?: boolean
   [key: string]: unknown
+}
+
+/**
+ * One finished table's durable recap (2026-12-07).
+ *
+ * Served by `GET /api/pool-groups/:groupId/recap` as `{ recap: EventRecapSnapshot | null }`.
+ * `null` is a normal 200 response — a table that never reached the recap
+ * phase has no artifact, and the client renders no entry.
+ *
+ * Provenance (the originating social session id) is deliberately absent:
+ * the recap is an artifact of the table, not of the live session that
+ * produced it.
+ */
+export interface EventRecapSnapshot {
+  /** AI-generated or curated headline for the night. */
+  headline: string
+  /** Ordered moments, most telling first. The client renders at most 3. */
+  moments: string[]
+  /** Closing line of the recap. */
+  closingLine: string
+  /**
+   * AIGC badge payload. Null when the recap carried no AI metadata, in which
+   * case the client renders NO badge (fail-closed) — never an inferred one.
+   */
+  aigc: { aiGenerated: boolean; labelType?: 'ai-generated' | 'ai-assisted' } | null
+  /** Aggregate session highlights body, when the table had one. */
+  highlights: string | null
+  /** ISO-8601 capture time (the TTL sweep that persisted the snapshot). */
+  capturedAt: string
+}
+
+export interface EventRecapResponse {
+  recap: EventRecapSnapshot | null
 }
 
 /**

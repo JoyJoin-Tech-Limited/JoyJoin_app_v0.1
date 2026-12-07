@@ -19,6 +19,7 @@ import { POOL_COMPLETION_BUFFER_MS } from "../lib/poolCompletionSweep";
 import { FEEDBACK_ELIGIBLE_MATCH_STATUSES } from "../lib/feedbackStateResolver";
 import { clampThemeTitle, THEME_TAGLINE_MAX_GRAPHEMES } from "../lib/themeTitleClamp";
 import { resolveRosterArchetype } from "@shared/personality/archetypeNames";
+import { findPoolGroupIdsWithRecap } from "./eventRecapSnapshotsRepo";
 
 /**
  * Derive a user-facing status for pool events from the matching + venue lifecycle.
@@ -162,7 +163,9 @@ async function loadSubmittedFeedbackEventIds(
 
 /**
  * Fetch all events a user has joined (legacy + pool) as JoinedEventSummary[].
- * N+1-free: exactly 2 DB round-trips in parallel.
+ * N+1-free: a fixed set of batched queries (legacy rows, pool rows, one
+ * archetype lookup and one recap-existence lookup over the viewer's groups),
+ * never one query per event.
  */
 export async function getUserJoinedEventsSummary(userId: string): Promise<JoinedEventSummary[]> {
   // 1. Legacy events via eventAttendance (1 round-trip)
@@ -297,6 +300,13 @@ export async function getUserJoinedEventsSummary(userId: string): Promise<Joined
     }
   }
 
+  // 2.6 hasRecap — durable recap existence per table (2026-12-07). The recap
+  //     artifact used to be destroyed with the social session's 6h TTL, so the
+  //     足迹 card could not know whether 翻翻这场回顾 had anything behind it.
+  //     One batched lookup for every group the viewer belongs to; no per-card
+  //     query.
+  const groupsWithRecap = await findPoolGroupIdsWithRecap(groupIds);
+
   // 3. feedbackPending derivation — batch existence check over the eligible
   //    candidates (1 extra round-trip). Candidate = eligible + window passed,
   //    ignoring submission; the flag additionally requires no feedback row.
@@ -394,6 +404,12 @@ export async function getUserJoinedEventsSummary(userId: string): Promise<Joined
       isPoolCandidate(row) && !submittedEventIds.has(row.canonicalEventId as string)
         ? true
         : undefined,
+    // 2026-12-07: only a table with a durable recap may advertise 翻翻这场回顾.
+    // Explicit boolean (not absent-on-false) so the client can branch without
+    // treating "unknown" as "maybe".
+    hasRecap: row.assignedGroupId
+      ? groupsWithRecap.has(row.assignedGroupId)
+      : false,
   }));
 
   // 5. Merge and sort by dateTime descending
