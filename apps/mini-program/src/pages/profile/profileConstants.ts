@@ -1,12 +1,14 @@
 import type { PoolRegistrationSummary } from '@shared/api'
 import type { AuthUser } from '../../hooks/useAuth'
 import { MILESTONE_BADGES } from '../../lib/milestoneBadges'
-
-export const FIRST_EVENT_BADGE = MILESTONE_BADGES.firstEvent
-export const STREAK_3_BADGE = MILESTONE_BADGES.streak3
 // Profile is a main-package tab, so its always-visible artwork must not depend
 // on an Alang subpackage having already been downloaded on this device.
 export const PROFILE_STORY_ARTWORK_PATH = '/assets/lovart/alang-result-candidate.webp'
+
+// Badge art for the two rungs that own artwork. The 6/12 rungs are label-only
+// since 2026-12-02 (the retired 5/10/20 art bakes its numbers into the pixels).
+export const FIRST_EVENT_BADGE = MILESTONE_BADGES.firstEvent
+export const STREAK_3_BADGE = MILESTONE_BADGES.streak3
 
 export interface MilestoneConfig {
   key: string
@@ -17,21 +19,6 @@ export interface MilestoneConfig {
    *  cells a gold medallion. Wire the CDN path here when the art lands. */
   badge: string | null
   ariaLabel: string
-}
-
-export interface ProfileGrowthInput {
-  experiencePoints?: number | null
-  nextLevelInfo?: {
-    progress?: number | null
-    xpNeeded?: number | null
-  } | null
-}
-
-export interface ProfileGrowthSummary {
-  current: number
-  nextTarget: number | null
-  progress: number
-  isMaxLevel: boolean
 }
 
 /**
@@ -71,29 +58,6 @@ export function getProfileV17DataPolicy(
       && user?.features?.profilePixelAvatarEnabled === true,
     personalStoryEnabled: profileV17Enabled
       && user?.features?.personalStoryEnabled === true,
-  }
-}
-
-/**
- * Convert the existing gamification response into the compact progress model
- * used by the Profile identity stage. No presentation defaults are invented:
- * the next target is only shown when the API supplies a real xpNeeded value.
- */
-export function getProfileGrowthSummary(input?: ProfileGrowthInput | null): ProfileGrowthSummary {
-  const rawCurrent = Number(input?.experiencePoints ?? 0)
-  const current = Number.isFinite(rawCurrent) ? Math.max(0, Math.round(rawCurrent)) : 0
-  const rawNeeded = input?.nextLevelInfo?.xpNeeded
-  const hasNextLevel = typeof rawNeeded === 'number' && Number.isFinite(rawNeeded) && rawNeeded > 0
-  const rawProgress = Number(input?.nextLevelInfo?.progress ?? (hasNextLevel ? 0 : 100))
-  const progress = Number.isFinite(rawProgress)
-    ? Math.max(0, Math.min(100, Math.round(rawProgress)))
-    : 0
-
-  return {
-    current,
-    nextTarget: hasNextLevel ? current + Math.round(rawNeeded) : null,
-    progress,
-    isMaxLevel: !hasNextLevel,
   }
 }
 
@@ -149,135 +113,6 @@ export const ARCHETYPE_FAMILY_NAME: Record<string, string> = {
 }
 
 /**
- * P0-4 streak capsule ladder — mirrors the server awards in
- * apps/server/src/gamificationService.ts (3/6/12 weeks → +200/+500/+1000 XP).
- * If the server ladder changes, update this AND the contract test below.
- */
-export const STREAK_MILESTONE_LADDER: ReadonlyArray<{ weeks: number; xp: number }> = [
-  { weeks: 3, xp: 200 },
-  { weeks: 6, xp: 500 },
-  { weeks: 12, xp: 1000 },
-]
-
-/**
- * P0-4: near-milestone teaser for the streak capsule. Returns the rung only
- * when the user is exactly ONE week away (streak + 1 hits a ladder rung);
- * null otherwise. The naive `3 - (N % 3) === 1` check misfires at N=8 (9 is
- * not a rung) — the ladder lookup is the correct gate.
- */
-export function getStreakMilestoneTeaser(streak: number): { weeks: number; xp: number } | null {
-  if (!Number.isFinite(streak) || streak < 0) return null
-  return STREAK_MILESTONE_LADDER.find((rung) => rung.weeks === streak + 1) ?? null
-}
-
-// ---- Full-marks Wave A (2026-10-23, PM plan) -------------------------------
-
-/** Monday 00:00Z of the UTC ISO week containing `time` (ms). */
-function getUtcIsoWeekStart(time: number): number {
-  const day = new Date(time).getUTCDay() // 0=Sun..6=Sat
-  return time - ((day + 6) % 7) * 86_400_000
-}
-
-/**
- * A5-1: streak-continuation target (streak + 1) when the user must attend
- * THIS week to keep the flame alive; null when the streak is safe (already
- * attended this week), at zero, or unrecoverable (server will reset).
- *
- * Truth condition mirrors apps/server/src/gamificationService.ts
- * updateStreak: lastActivityDate is stored as a UTC date string
- * ('YYYY-MM-DD' via toISOString) and the streak increments when the ISO-week
- * gap is exactly 1 (or 2 with an unused freeze card). We reproduce the gap
- * with UTC week starts so a +08:00 device cannot disagree with the UTC
- * container by up to 8h at the Monday boundary. Year-boundary parity was
- * checked against the server's getWeeksDiff (correct for gaps ≤ 2).
- */
-export function getStreakContinuationTarget(
-  activityStreak: number,
-  lastActivityDate: string | null | undefined,
-  streakFreezeAvailable: boolean,
-  now: Date = new Date(),
-): number | null {
-  if (!Number.isFinite(activityStreak) || activityStreak <= 0) return null
-  if (!lastActivityDate) return null
-  const last = Date.parse(`${lastActivityDate}T00:00:00Z`)
-  if (Number.isNaN(last)) return null
-  const todayUtc = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate())
-  const weeksDiff = Math.round(
-    (getUtcIsoWeekStart(todayUtc) - getUtcIsoWeekStart(last)) / (7 * 86_400_000),
-  )
-  if (weeksDiff <= 0) return null
-  if (weeksDiff === 1) return activityStreak + 1
-  if (weeksDiff === 2 && streakFreezeAvailable) return activityStreak + 1
-  return null
-}
-
-/**
- * A5-2: next upcoming registration — pending or matched with the event time
- * still in the future, soonest first. `finalDateTime` (revealed time) wins
- * over `poolDateTime` when present, matching the server's precedence.
- */
-export function getNextUpcomingRegistration(
-  registrations: PoolRegistrationSummary[] | null | undefined,
-  now: Date = new Date(),
-): PoolRegistrationSummary | null {
-  if (!registrations?.length) return null
-  const nowMs = now.getTime()
-  let best: PoolRegistrationSummary | null = null
-  let bestMs = Infinity
-  for (const reg of registrations) {
-    if (reg.matchStatus !== 'pending' && reg.matchStatus !== 'matched') continue
-    const timeStr = reg.finalDateTime ?? reg.poolDateTime
-    if (!timeStr) continue
-    const ms = Date.parse(timeStr)
-    if (Number.isNaN(ms) || ms <= nowMs) continue
-    if (ms < bestMs) {
-      best = reg
-      bestMs = ms
-    }
-  }
-  return best
-}
-
-/**
- * A4-3: event-day greeting — when the user has an event TODAY the greeting
- * line becomes concrete (time + district) instead of the daily rotation.
- * Copy decision (PM plan): factual 「今天 HH:mm 有局 · {district}见」 — no
- * 今晚 (morning events exist), no exclamation inflation. Wall-clock fields
- * use device-local time because this is a user-facing clock, unlike the
- * streak math above which must match the UTC server.
- */
-export function getEventDayGreeting(
-  registrations: PoolRegistrationSummary[] | null | undefined,
-  now: Date = new Date(),
-): string | null {
-  const next = getNextUpcomingRegistration(registrations, now)
-  if (!next) return null
-  const timeStr = next.finalDateTime ?? next.poolDateTime
-  if (!timeStr) return null
-  const ms = Date.parse(timeStr)
-  if (Number.isNaN(ms)) return null
-  const eventDate = new Date(ms)
-  const sameDay =
-    eventDate.getFullYear() === now.getFullYear() &&
-    eventDate.getMonth() === now.getMonth() &&
-    eventDate.getDate() === now.getDate()
-  if (!sameDay) return null
-  const hh = String(eventDate.getHours()).padStart(2, '0')
-  const mm = String(eventDate.getMinutes()).padStart(2, '0')
-  const district = next.poolDistrict ? ` · ${next.poolDistrict}见` : ''
-  return `今天 ${hh}:${mm} 有局${district}`
-}
-
-/** A2-3: 「M月D日」 for the story title's chapter date. */
-export function formatChapterDate(iso: string | null | undefined): string | null {
-  if (!iso) return null
-  const ms = Date.parse(iso)
-  if (Number.isNaN(ms)) return null
-  const d = new Date(ms)
-  return `${d.getMonth() + 1}月${d.getDate()}日`
-}
-
-/**
  * P0 (re-audit #3, 2026-10-23): the server's canonical chapter title is
  * `${YYYY.MM.DD} · ${activityType}` (formatPersonalStoryChapterTitle, locked
  * by server test) — the date is already IN the title. A2-3 appends
@@ -292,23 +127,6 @@ export function stripChapterDatePrefix(title: string | null | undefined): string
 }
 
 /**
- * A5-3: badge proximity — the first locked milestone within `maxRemaining`
- * events. Returns null when nothing is close (no nagging from far away).
- */
-export function getBadgeProximity(
-  joinedEventsCount: number,
-  maxRemaining = 3,
-): { label: string; remaining: number } | null {
-  if (!Number.isFinite(joinedEventsCount)) return null
-  const next = MILESTONES.find((milestone) => milestone.threshold > joinedEventsCount)
-  if (!next) return null
-  const remaining = next.threshold - joinedEventsCount
-  return remaining > 0 && remaining <= maxRemaining
-    ? { label: next.label, remaining }
-    : null
-}
-
-/**
  * 2026-12-02 (growth-system sprint): the single growth line under the data
  * band — level on the left, distance to the next label on the right.
  *
@@ -317,39 +135,50 @@ export function getBadgeProximity(
  *
  * Returns null when the event count is unknown. An unknown count must not
  * render as "0 场" (AC-17: no placeholder zeros).
+ *
+ * 2026-12-07 (profile-pass): `compact` renders the same two facts for the
+ * hero's hairline stub, where both ends share ONE 22rpx row at 320px. It only
+ * shortens the ink — the milestone ladder, the level fallback and the null
+ * contract stay identical, so there is still one owner for the sentences.
  */
 export function buildGrowthLine(input: {
   level?: number | null
   levelNameCn?: string | null
   joinedEventsCount?: number | null
+  compact?: boolean
 }): { left: string; right: string } | null {
   const count = input.joinedEventsCount
   if (typeof count !== 'number' || !Number.isFinite(count) || count < 0) return null
 
+  const compact = input.compact === true
   const level = typeof input.level === 'number' && input.level > 0 ? input.level : 1
   const levelName = (input.levelNameCn ?? '').trim()
-  const left = levelName ? `悦历 Lv.${level} ${levelName}` : `悦历 Lv.${level}`
+  const levelLabel = !compact && levelName ? `悦历 Lv.${level} ${levelName}` : `悦历 Lv.${level}`
+  // The stub leads with the count (its left end), so the two ends never repeat
+  // the same number.
+  const left = compact && count > 0 ? `${count} 局 · ${levelLabel}` : levelLabel
 
   if (count === 0) {
-    return { left, right: `第一场之后，你会是「${MILESTONES[0].label}」` }
+    return {
+      left,
+      right: compact
+        ? `第一场 · ${MILESTONES[0].label}`
+        : `第一场之后，你会是「${MILESTONES[0].label}」`,
+    }
   }
 
   const next = MILESTONES.find((milestone) => milestone.threshold > count)
   if (!next) {
     const last = MILESTONES[MILESTONES.length - 1]
-    return { left, right: `${count} 场了，「${last.label}」就是你家` }
+    return {
+      left,
+      right: compact ? `已是「${last.label}」` : `${count} 场了，「${last.label}」就是你家`,
+    }
   }
 
-  return { left, right: `再 ${next.threshold - count} 场，就是「${next.label}」` }
-}
-
-export function getProfileCompletion(user?: AuthUser | null): number {
-  if (!user) return 0
-  const essential = user.profileEssentialComplete ? 40 : 0
-  const extended = user.profileExtendedComplete ? 30 : 0
-  // const archetype = user.archetype ? 30 : 0
-  const archetype = (user.archetype ?? user.primaryArchetype) ? 30 : 0
-  const bioBonus =
-    typeof user.bio === 'string' && user.bio.trim().length > 0 ? 10 : 0
-  return Math.min(100, essential + extended + archetype + bioBonus)
+  const remaining = next.threshold - count
+  return {
+    left,
+    right: compact ? `再 ${remaining} 场 · ${next.label}` : `再 ${remaining} 场，就是「${next.label}」`,
+  }
 }

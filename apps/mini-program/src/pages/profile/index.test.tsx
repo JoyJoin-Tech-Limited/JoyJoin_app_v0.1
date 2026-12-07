@@ -119,7 +119,14 @@ vi.mock('../../components/ui/Button', () => ({
 }))
 
 vi.mock('../../lib/utils/archetypeAssets', () => ({
-  ARCHETYPE_ASSET_MAP: {},
+  // The hero seal renders the watercolour medallion for a resolved archetype;
+  // an empty map would silently exercise the flat-head fallback instead.
+  ARCHETYPE_ASSET_MAP: {
+    corgi: {
+      webp: 'https://cdn.test/archetype-corgi.webp',
+      png: 'https://cdn.test/archetype-corgi.png',
+    },
+  },
 }))
 
 vi.mock('../../lib/utils/haptics', () => ({ haptics: vi.fn() }))
@@ -188,22 +195,26 @@ describe('Profile — 4-block reduction (sprint profile-page-reduction)', () => 
     ;(profileAnalytics.track as ReturnType<typeof vi.fn>).mockClear()
   })
 
-  it('does not layer the code placeholder behind an available pixel character', () => {
+  it('2026-12-07: the seal renders the archetype medallion, not a code placeholder', () => {
     const { container } = render(<ProfilePage />)
 
-    expect(container.querySelector('.pixel-avatar-composite__body')).toBeTruthy()
+    expect(container.querySelector('.profile-page__identity-seal-art')).toBeTruthy()
+    // Neither the old code placeholder nor the retired pixel paper-doll.
     expect(container.querySelector('.pixel-avatar')).toBeNull()
+    expect(container.querySelector('.pixel-avatar-composite__body')).toBeNull()
   })
 
-  it('AC-4: the growth card leaves the page while XP stays wired', () => {
+  it('AC-4: no growth widget on the page while XP stays wired', () => {
     const { container, getByTestId } = render(<ProfilePage />)
 
     expect(getByTestId('profile-v4')).toBeTruthy()
-    // AC-4: no growth card, no level plate, no streak capsule on this page.
+    // 2026-12-07: the growth card, its level plate and the streak capsule are
+    // gone — their styles were deleted with the surfaces, and standing now
+    // lives in the pass's hairline stub.
+    expect(container.querySelector('[data-testid="profile-growth-line"]')).toBeNull()
+    expect(container.querySelector('[data-testid="profile-data-band"]')).toBeNull()
     expect(container.querySelector('.profile-page__growth-card')).toBeNull()
-    expect(container.querySelector('.profile-page__level-plate')).toBeNull()
-    expect(container.querySelector('.profile-page__streak-capsule')).toBeNull()
-    // ...but the XP request is untouched (next sprint owns the rewiring).
+    // ...but the XP request is untouched: the stub is its only consumer now.
     expect(state.enabledByKey.get('mini-program/gamification')).toBe(true)
   })
 
@@ -228,7 +239,7 @@ describe('Profile — 4-block reduction (sprint profile-page-reduction)', () => 
     expect(state.enabledByKey.get('mini-program/equipment/me')).toBe(false)
   })
 
-  it('AC-1: the four blocks render in order — hero → band → entries → duo', () => {
+  it('AC-1: the page renders three surfaces in order — hero → entries → duo', () => {
     state.user = { ...makeUser(true), features: { ...makeUser(true).features, duoRegistrationEnabled: true } }
     state.queryStates.set('mini-program/shell/profile', {
       data: { stats: { eventsJoined: 4, connectionsCount: 2 }, coupons: { availableCount: 0 } },
@@ -238,15 +249,17 @@ describe('Profile — 4-block reduction (sprint profile-page-reduction)', () => 
     })
     state.queryStates.set('mini-program/duo-status/pool-9', { data: { state: 'none' } })
 
-    const { getByTestId } = render(<ProfilePage />)
+    const { getByTestId, queryByTestId } = render(<ProfilePage />)
     const hero = getByTestId('profile-v4')
-    const band = getByTestId('profile-data-band')
     const entries = getByTestId('profile-entries')
     const duo = getByTestId('profile-duo-card')
 
-    expect(follows(hero, band)).toBe(true)
-    expect(follows(band, entries)).toBe(true)
+    expect(follows(hero, entries)).toBe(true)
     expect(follows(entries, duo)).toBe(true)
+    // 2026-12-07 pass: the data band + standalone growth line merged INTO the
+    // pass stub. Two surfaces on the first screen, not four bands.
+    expect(queryByTestId('profile-data-band')).toBeNull()
+    expect(queryByTestId('profile-growth-line')).toBeNull()
   })
 
   it('Q1: the hero is read-only and no longer opens profile-review as a viewer', () => {
@@ -254,15 +267,16 @@ describe('Profile — 4-block reduction (sprint profile-page-reduction)', () => 
 
     // Read-only identity: no card tap, no report affordance, no avatar tap,
     // and no profile-review CTA (Q1 2026-12-03: the onboarding confirm page is
-    // not a card viewer).
+    // not a card viewer). 2026-12-07: the pass itself is never a button.
     expect(queryByTestId('profile-identity-copy-card')).toBeNull()
     expect(queryByTestId('profile-identity-affordance')).toBeNull()
     expect(queryByTestId('profile-partner-touch')).toBeNull()
     expect(queryByTestId('profile-entry-card-cta')).toBeNull()
-    expect(container.querySelector('[role="button"] .profile-page__identity-copy')).toBeNull()
+    expect(container.querySelector('.profile-page__identity-body [role="button"]')).toBeNull()
+    expect(container.querySelector('.profile-page__identity-seal [role="button"]')).toBeNull()
   })
 
-  it('AC-7: the hero summary is buildEntryCardFace output, verbatim', () => {
+  it('AC-7: the identity run is buildEntryCardFace output, verbatim', () => {
     state.user = {
       ...makeUser(true),
       standardizedOccupationId: 'product_manager',
@@ -272,27 +286,32 @@ describe('Profile — 4-block reduction (sprint profile-page-reduction)', () => 
       lifeStage: '职场新人',
     }
 
-    // Same shared resolvers the page uses — the assertion locks OWNERSHIP (the
-    // page renders the builder's output) without re-typing the copy.
+    // Same shared resolver the page uses — the assertion locks OWNERSHIP (the
+    // page renders the builder's output) without re-typing the copy. The run is
+    // role → life stage → city since 2026-12-07 (gender/age dropped: you know
+    // them, and they invite a dating-app read).
     const expected = buildEntryCardFace({
-      occupationLabel: resolveOccupationDisplayLabel({ standardizedOccupationId: 'product_manager' }),
-      archetypeName: ARCHETYPE_BY_ID.corgi.nameCn,
-      identityFacts: ['女生', '27岁', '深圳'],
-      lifeStage: '职场新人',
+      identityFacts: [
+        resolveOccupationDisplayLabel({ standardizedOccupationId: 'product_manager' }),
+        '职场新人',
+        '深圳',
+      ],
     })
 
-    const { getByText } = render(<ProfilePage />)
+    const { getByText, queryByText } = render(<ProfilePage />)
 
-    expect(expected.thesis.facts).toHaveLength(2)
+    expect(expected.identityLine).toBe('产品经理 · 职场新人 · 深圳')
     expect(getByText(expected.identityLine)).toBeTruthy()
-    expect(getByText(expected.thesis.facts.join(' · '))).toBeTruthy()
-    expect(getByText(expected.thesis.usageLine!)).toBeTruthy()
+    // The thesis fact line + usage sentence left this surface: the archetype
+    // used to appear three times on one card (pill, fact line, avatar).
+    expect(queryByText('两件事，够开个头了')).toBeNull()
+    expect(queryByText('三件事都能直接拿来开场')).toBeNull()
   })
 
   it('AC-7: the summary degrades to no claim lines for a user with no facts', () => {
     const { container, queryByText } = render(<ProfilePage />)
 
-    // archetype-only user: one fact, no usage sentence, no dangling separator.
+    // archetype-only user: no run, no usage sentence, no dangling separator.
     expect(queryByText('两件事，够开个头了')).toBeNull()
     expect(container.querySelector('.profile-page__identity-usage')).toBeNull()
     expect(container.querySelector('.profile-page__identity-meta')).toBeNull()
@@ -308,48 +327,39 @@ describe('Profile — 4-block reduction (sprint profile-page-reduction)', () => 
     expect(container.querySelector('.profile-page__identity-bio')).toBeNull()
   })
 
-  it('AC-3: the data band carries at most three facts and no progress rows', () => {
+  it('AC-3: the stub carries standing + next milestone on ONE row', () => {
     state.queryStates.set('mini-program/shell/profile', {
       data: { stats: { eventsJoined: 4, connectionsCount: 2 }, coupons: { availableCount: 0 } },
     })
-
-    const { getByTestId, container } = render(<ProfilePage />)
-    const band = getByTestId('profile-data-band')
-
-    // 已参加 4 局 · 连接 2 · 资料完成度 30% (archetype-only completion)
-    expect(band.textContent).toBe('已参加 4 局 · 连接 2 · 资料完成度 30%')
-    expect(band.textContent!.split(' · ')).toHaveLength(3)
-    // P2-1 progress strips are gone: the band is a read fact, not a widget.
-    expect(container.querySelector('.profile-page__data-band-progress-row')).toBeNull()
-    expect(container.querySelector('.profile-page__data-band-mini-progress')).toBeNull()
-  })
-
-  it('AC-3: the band is read-only — no per-fact tap targets', () => {
-    state.queryStates.set('mini-program/shell/profile', {
-      data: { stats: { eventsJoined: 4, connectionsCount: 2 }, coupons: { availableCount: 0 } },
+    state.queryStates.set('mini-program/gamification', {
+      data: { currentLevel: 1, levelConfig: { nameCn: '新芽' } },
     })
 
-    const { getByTestId, queryByRole } = render(<ProfilePage />)
-    fireEvent.click(getByTestId('profile-data-band'))
+    const { getByTestId } = render(<ProfilePage />)
+    const stub = getByTestId('profile-stub')
 
-    expect(state.switchTab).not.toHaveBeenCalled()
-    expect(state.navigateTo).not.toHaveBeenCalled()
-    expect(queryByRole('button', { name: /去完善资料|查看资料/ })).toBeNull()
+    // Left leads with the count (the two ends never repeat a number), right is
+    // the distance to the next label — both from `buildGrowthLine({compact})`.
+    expect(stub.querySelector('.profile-page__identity-stub-left')?.textContent)
+      .toMatch(/^4 局 · 悦历 Lv\.\d$/)
+    expect(stub.querySelector('.profile-page__identity-stub-right')?.textContent)
+      .toBe('再 2 场 · 熟面孔')
   })
 
-  it('AC-3: the band hides while stats load — never a placeholder 0', () => {
+  it('AC-3: the stub hides while the sources load — never a placeholder 0', () => {
     state.queryStates.set('mini-program/shell/profile', { data: undefined, isLoading: true })
     const { queryByTestId } = render(<ProfilePage />)
 
-    expect(queryByTestId('profile-data-band')).toBeNull()
+    expect(queryByTestId('profile-stub')).toBeNull()
   })
 
-  it('AC-3: the band hides entirely when every stats source fails', () => {
+  it('AC-3: the stub hides entirely when every stats source fails', () => {
     state.queryStates.set('mini-program/shell/profile', { isError: true })
     state.queryStates.set('mini-program/joined-events', { isError: true })
+    state.queryStates.set('mini-program/gamification', { data: { currentLevel: 1 } })
     const { queryByTestId } = render(<ProfilePage />)
 
-    expect(queryByTestId('profile-data-band')).toBeNull()
+    expect(queryByTestId('profile-stub')).toBeNull()
   })
 
   it('AC-8: the story surface is one entry row, not an artwork card', () => {
@@ -561,18 +571,21 @@ describe('Profile — 4-block reduction (sprint profile-page-reduction)', () => 
     expect(document.querySelector('[data-testid="profile-date-line"]')).toBeNull()
   })
 
-  it('2026-11-17: stage height is content-driven — the column sits in a flow body above the art backdrop', () => {
+  it('2026-12-07: the pass is one object — window → seal → name → type line', () => {
     const { getByTestId } = render(<ProfilePage />)
     const stage = getByTestId('profile-v4')
-    const body = stage.querySelector('.profile-page__identity-stage-body')
 
-    expect(body).toBeTruthy()
-    expect(stage.querySelector('.profile-page__identity-stage-art .identity-stage')).toBeTruthy()
+    // 1. art window (scene host taller than the window so the pavement crops)
+    expect(stage.querySelector('.profile-page__identity-stage-window')).toBeTruthy()
+    expect(stage.querySelector('.profile-page__identity-stage-scene .identity-stage')).toBeTruthy()
     // The scene's content slot stays empty so it cannot compete for layout.
     expect(stage.querySelector('.identity-stage__content')?.children.length).toBe(0)
+    // 2-4. seal, then the text block, then the stub.
+    expect(stage.querySelector('.profile-page__identity-seal')).toBeTruthy()
+    expect(stage.querySelector('.profile-page__identity-body')).toBeTruthy()
   })
 
-  it('2026-11-17 quiet-identity pass: two brand pills only, context rides the face line', () => {
+  it('2026-12-07 quiet-identity pass: archetype + tribe are TYPE, not two pills', () => {
     state.user = {
       ...makeUser(true),
       lifeStage: '探索生活的新阶段',
@@ -580,15 +593,14 @@ describe('Profile — 4-block reduction (sprint profile-page-reduction)', () => 
     }
     const { container, getByText, rerender } = render(<ProfilePage />)
 
-    // Only the archetype + tribe pills remain; stage/gender are not chips.
-    expect(container.querySelectorAll('.profile-page__identity-tag').length).toBe(2)
-    expect(container.querySelector('.profile-page__identity-tag--stage')).toBeNull()
-    expect(container.querySelector('.profile-page__identity-tag--gender')).toBeNull()
+    // The archetype used to render three times on one card (pill, fact line,
+    // avatar). It is now one accent word beside the tribe name.
+    expect(container.querySelectorAll('.profile-page__identity-tag').length).toBe(0)
+    expect(container.querySelector('.profile-page__identity-type')).toBeTruthy()
+    expect(getByText(ARCHETYPE_BY_ID.corgi.nameCn)).toBeTruthy()
     // The context run comes from the face builder, not a local join.
     expect(getByText(buildEntryCardFace({
-      archetypeName: ARCHETYPE_BY_ID.corgi.nameCn,
-      identityFacts: ['女生', '', ''],
-      lifeStage: '探索生活的新阶段',
+      identityFacts: ['探索生活的新阶段'],
     }).identityLine)).toBeTruthy()
 
     // No meta run at all when neither field exists — never an empty gap.
@@ -597,27 +609,42 @@ describe('Profile — 4-block reduction (sprint profile-page-reduction)', () => 
     expect(container.querySelector('.profile-page__identity-meta')).toBeNull()
   })
 
-  it('AC-5: the avatar keeps only its breath — no tap target', () => {
-    const { getByTestId, queryByTestId, container } = render(<ProfilePage />)
+  it('2026-12-07: one depiction — the watercolour seal, never a full-body sprite', () => {
+    const { container } = render(<ProfilePage />)
 
-    expect(getByTestId('profile-partner-breath')).toBeTruthy()
-    expect(queryByTestId('profile-partner-touch')).toBeNull()
-    expect(container.querySelector('.profile-page__partner-halo')).toBeNull()
+    expect(container.querySelector('.profile-page__identity-seal-disc')).toBeTruthy()
+    // The pixel paper-doll is gone from this page: it was the same archetype
+    // drawn a second time and the only element carrying no information.
+    expect(container.querySelector('.profile-page__partner-visual')).toBeNull()
+    expect(container.querySelector('.pixel-avatar-composite')).toBeNull()
+    expect(container.querySelector('[data-testid="profile-partner-breath"]')).toBeNull()
   })
 
-  it('keeps the archetype circle icon visible in pixel mode', () => {
-    const { container, getAllByTestId } = render(<ProfilePage />)
+  it('2026-12-07: the hero is identical with the pixel-avatar flag off', () => {
+    state.user = {
+      ...makeUser(true),
+      features: {
+        ...makeUser(true).features,
+        profilePixelAvatarEnabled: false,
+      },
+    }
 
-    // Request-4 regression lock: the circle icon renders even with the pixel
-    // avatar on. The corner class emblem was removed (2026-07-29) as redundant
-    // with this circle icon.
-    expect(container.querySelector('.profile-page__identity-avatar')).toBeTruthy()
-    expect(container.querySelector('.profile-page__partner-emblem')).toBeNull()
-    expect(getAllByTestId('archetype-head').length).toBeGreaterThanOrEqual(1)
+    const { container } = render(<ProfilePage />)
 
-    // Pixel-on: grounded above the stage floor — no --no-entry modifiers.
-    expect(container.querySelector('.profile-page__partner-visual--no-entry')).toBeNull()
-    expect(container.querySelector('.profile-page__identity-rail--no-entry')).toBeNull()
+    // The flag still gates the equipment guidance dock, but it no longer
+    // chooses the hero's art — one depiction, one composition.
+    expect(container.querySelector('.profile-page__identity-seal')).toBeTruthy()
+    expect(container.querySelector('.profile-page__partner-visual')).toBeNull()
+  })
+
+  it('2026-12-07: a user with no archetype gets the brand mark + honest copy', () => {
+    state.user = { ...makeUser(true), archetype: null, primaryArchetype: null }
+    const { container, getByText, queryByText } = render(<ProfilePage />)
+
+    expect(container.querySelector('[aria-label="未知人格原型"]')).toBeTruthy()
+    expect(getByText('氛围原型待解锁')).toBeTruthy()
+    // No dangling tribe separator without an archetype.
+    expect(queryByText('·')).toBeNull()
   })
 
   it('emits the fallback-row analytics source when the compact personality action is used', () => {
@@ -648,35 +675,6 @@ describe('Profile — 4-block reduction (sprint profile-page-reduction)', () => 
     expect(state.navigateTo).toHaveBeenCalledWith({
       url: `${MINI_PROGRAM_ROUTES.personalityTest}?source=profile`,
     })
-  })
-
-  it('grounds the avatar on the stage floor when the pixel avatar is off', () => {
-    state.user = {
-      ...makeUser(true),
-      features: {
-        ...makeUser(true).features,
-        profilePixelAvatarEnabled: false,
-      },
-    }
-
-    const { container, queryByTestId } = render(<ProfilePage />)
-
-    // Circle icon still renders (request 4) in both pixel and non-pixel modes.
-    expect(container.querySelector('.profile-page__identity-avatar')).toBeTruthy()
-    expect(queryByTestId('profile-partner-breath')).toBeTruthy()
-
-    // Non-pixel mode drops the avatar and the card rail to the stage floor
-    // via the --no-entry modifiers.
-    expect(container.querySelector('.profile-page__partner-visual--no-entry')).toBeTruthy()
-    expect(container.querySelector('.profile-page__identity-rail--no-entry')).toBeTruthy()
-  })
-
-  it('gates the breathing animation off on degradation-tier devices', () => {
-    state.systemInfo = { benchmarkLevel: 10 }
-    const { container } = render(<ProfilePage />)
-
-    expect(container.querySelector('.profile-page__partner-breath--no-breath')).toBeTruthy()
-    expect(container.querySelector('.profile-page__partner-platform--no-pulse')).toBeTruthy()
   })
 
   it('shows a toast when the personality report does not open (compact mode)', async () => {

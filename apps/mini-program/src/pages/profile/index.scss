@@ -233,70 +233,6 @@
     transform: rotate(45deg);
   }
 
-  // Block 2 — 一条数据带 (AC-3): ONE quiet factual line. No metric grid, no
-  // progress bar, no taps — the band reports, it does not compete with the
-  // hero's single action.
-  &__facts {
-    display: flex;
-    align-items: center;
-    min-height: $cta-min-tap;
-    margin: 0 $container-padding $spacing-md;
-    padding: 0 $spacing-md;
-    box-sizing: border-box;
-    background: rgba($color-surface, 0.94);
-    border: 1rpx solid var(--profile-divider);
-    border-radius: $card-radius-sm;
-    box-shadow: $shadow-card;
-  }
-
-  // 8rpx grid: the band's own box is the whole rhythm; the text keeps the
-  // 22rpx secondary token ($color-text-secondary-on-light ≈ 6.4:1 on white) so the numbers stay
-  // readable without pretending to be a headline.
-  &__facts-text {
-    font-family: $font-ui;
-    font-size: $font-size-xs;
-    line-height: $line-height-normal;
-    color: $color-text-secondary-on-light;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-
-  // Growth line (2026-12-02): one text line, two ends. It sits on the page
-  // surface, not in a card — it is context for the band above it, not a
-  // destination. min-height is fixed so the "再 1 场 → 再 3 场" swap cannot
-  // nudge the three numbers.
-  &__growth-line {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: $spacing-sm;
-    min-height: 36rpx;
-    margin: 0 $container-padding $spacing-md;
-    padding: 0 $spacing-md;
-    box-sizing: border-box;
-  }
-
-  &__growth-line-left {
-    font-family: $font-ui;
-    font-size: 24rpx;
-    line-height: 36rpx;
-    color: $color-text-secondary;
-    white-space: nowrap;
-    font-variant-numeric: tabular-nums;
-  }
-
-  &__growth-line-right {
-    flex: 1;
-    min-width: 0;
-    font-family: $font-ui;
-    font-size: 24rpx;
-    line-height: 36rpx;
-    color: $color-text-primary;
-    text-align: right;
-    font-variant-numeric: tabular-nums;
-  }
-
   // Block 3 — 入口列表 (AC-1/AC-8): 我的故事 / 优惠券 / 设置 in ONE card. One
   // card, one hairline: the card's own border — rows are separated by the 88rpx
   // tap rhythm, never by internal rules.
@@ -360,37 +296,31 @@
     transform: rotate(45deg);
   }
 
-  // Reference 06 — approved Profile identity stage
+  // ── Hero: the pass (2026-12-07 profile-pass revamp) ────────────────────────
+  // ONE printed object: art window → stamped seal → name → one accent line →
+  // one hairline stub. The first screen shows two surfaces (the pass and the
+  // entry list), not four bands. The full-body sprite is gone: after the
+  // wardrobe removal (2026-12-02) it was a second drawing of the same archetype
+  // carrying no information, and no grading made a pasted figure sit on this
+  // painting.
   &__identity-stage {
     position: relative;
-    // Content-driven height with a floor (2026-11-17): the column is a
-    // normal-flow sibling of the art backdrop, so a wrapped identity card or a
-    // multi-line bio grows the stage instead of being clipped. The 768rpx floor
-    // is sized for the post-reduction stage — one glass card + the grounded
-    // avatar (704rpx when the pixel avatar is off), both on the 8rpx grid.
-    // `__content` stays inside the absolutely-positioned, camera-drifting
-    // scene, which can never size the card.
     display: flex;
     flex-direction: column;
-    min-height: 768rpx;
-
-    &--no-equipment {
-      min-height: 704rpx;
-    }
-
-    // P2-1: 40rpx act gap below the stage (Act 1 我是谁 → Act 2 我有什么);
-    // 24rpx remains the intra-act rhythm everywhere else.
     margin: $spacing-md $container-padding $spacing-lg;
     border-radius: $card-radius;
     overflow: hidden;
     box-sizing: border-box;
     color: var(--profile-text-primary);
-    border: 2rpx solid rgba($color-primary, 0.1);
-    box-shadow: 0 16rpx 38rpx rgba($color-text-primary, 0.09);
+    background: $color-surface;
+    border: 1rpx solid rgba($color-text-primary, 0.06);
+    // Softer and larger than the entry list's shadow: the pass is the object
+    // on this screen, the list is a surface. That difference is the hierarchy.
+    box-shadow: 0 16rpx 48rpx rgba($color-text-primary, 0.07);
     opacity: 0;
     transform: translateY(16rpx);
-    // P0-6 choreography: stage leads the entrance timeline (0ms, 0.35s).
-    transition: opacity 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+    transition:
+      opacity 0.35s ease,
       transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
 
     &--entered {
@@ -399,927 +329,195 @@
     }
   }
 
-  // Absolute art backdrop (2026-11-17): IdentityStageScene still owns the
-  // far/mid street layers, rim light, halo, dust and warm grade, but it no
-  // longer hosts the layout column — the panel's height comes from the body.
-  &__identity-stage-art {
+  // 1. Art window — a letterbox onto the street, not a background behind text.
+  // 240rpx window over a 336rpx scene host: the crop keeps sky, towers and
+  // awnings, and drops the empty pavement that made the old stage bottom-heavy.
+  &__identity-stage-window {
+    position: relative;
+    width: 100%;
+    height: 240rpx;
+    overflow: hidden;
+    // A CDN miss must look like warm paper, never like a grey box.
+    background: linear-gradient(180deg, rgba($color-brand-gold, 0.22) 0%, $color-bg-tint-cream 62%, $color-surface 100%);
+  }
+
+  &__identity-stage-scene {
     position: absolute;
-    inset: 0;
-    z-index: 0;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 336rpx;
+  }
+
+  // The window's lower edge dissolves into the paper instead of cutting the
+  // painting off like a pasted photo.
+  &__identity-stage-seam {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 40rpx;
+    background: linear-gradient(180deg, rgba($color-surface, 0) 0%, rgba($color-surface, 0.55) 100%);
     pointer-events: none;
   }
 
-  &__identity-stage-body {
+  // 2. Seal — the user's face stamped across the window's edge. 168rpx disc
+  // inside a 6rpx print matte, ONE ring. The art box (220rpx) is deliberately
+  // larger than the disc: the medallion's own ink circle sits at ~0.7 of its
+  // canvas, so this crop pushes it outside the clip and leaves a single ring.
+  &__identity-seal {
     position: relative;
-    z-index: 1;
-    flex: 1 1 auto;
-    display: flex;
-    flex-direction: column;
-    gap: $spacing-sm;
-    padding: 32rpx;
+    z-index: 2;
+    align-self: center;
+    margin-top: -84rpx;
+    width: 168rpx;
+    height: 168rpx;
+    padding: 6rpx;
     box-sizing: border-box;
-  }
-
-  // Left rail: the layout owner of the identity glass card. It used to hold a
-  // second card (growth), and the two were once independently absolutely
-  // positioned here — a tall identity card painted over the growth card,
-  // rendered text-on-text overlap (2026-08-01 audit). The rail stays the single
-  // owner so a future card can never intersect the avatar below it.
-  &__identity-rail {
-    position: relative;
-    z-index: 4;
-    width: 100%;
-    flex-shrink: 0;
-
-    &--no-entry {
-      bottom: auto;
-    }
-  }
-
-  // Readable warm-glass containers so text never sits bare on the HD-2D scene.
-  // Brand tint family (cream → pink) with a landed-gold trim — echoes the
-  // stage's rim-light/particle warmth instead of plain white.
-  &__identity-copy-card,
-  &__growth-card {
-    @include profile-stage-glass;
-    border-radius: 24rpx;
-    box-sizing: border-box;
-  }
-
-  &__identity-copy-card {
-    width: 100%;
-    max-width: none;
-    padding: $spacing-md;
-  }
-
-  &__growth-card {
-    width: 100%;
-    max-width: none;
-    padding: $spacing-md;
-    flex-shrink: 0;
-  }
-
-  &__identity-copy {
-    position: relative;
-    display: flex;
-    align-items: center;
-    gap: $spacing-md;
-    min-width: 0;
-  }
-
-  &__identity-avatar {
-    width: 96rpx;
-    height: 96rpx;
     border-radius: 50%;
+    background: $color-surface;
+    border: 2rpx solid rgba($color-primary, 0.2);
+    box-shadow: 0 12rpx 28rpx rgba($color-text-primary, 0.18);
+  }
+
+  &__identity-seal-disc {
+    position: relative;
     display: flex;
     align-items: center;
     justify-content: center;
-    flex-shrink: 0;
-    background: rgba($color-surface, 0.94);
-    border: 4rpx solid rgba($color-secondary, 0.9);
-    box-shadow: 0 0 0 4rpx rgba($color-surface, 0.12),
-      0 8rpx 22rpx rgba(0, 0, 0, 0.22);
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
     overflow: hidden;
-
-    // Taro H5 does not translate dynamic inline `rpx` values emitted by
-    // ArchetypeHead. Keep the approved avatar artwork bounded in both the
-    // screenshot harness and the WeChat runtime.
-    > .archetype-head {
-      width: 92rpx !important;
-      height: 92rpx !important;
-    }
-
-    .archetype-head__image {
-      width: 84rpx !important;
-      height: 84rpx !important;
-    }
+    background: $color-bg-tint-cream;
   }
 
-  &__identity-text {
+  &__identity-seal-art {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 220rpx;
+    height: 220rpx;
+    margin: -110rpx 0 0 -110rpx;
+  }
+
+  // 3-6. Name + one accent line + the identity run + optional bio. Two sizes
+  // only (48 display / 24 body): spacing does the grouping, not a five-step
+  // type ramp.
+  &__identity-body {
     display: flex;
     flex-direction: column;
-    gap: $spacing-xs;
-    min-width: 0;
-    flex: 1;
+    align-items: center;
+    padding: 0 40rpx 32rpx;
+    text-align: center;
   }
 
   &__identity-name {
-    display: block;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
     max-width: 100%;
+    margin-top: 24rpx;
     font-family: $font-cn-display;
-    font-size: $font-size-xl;
-    line-height: 1.4;
+    font-size: 48rpx;
+    line-height: 1.25;
     font-weight: $font-weight-bold;
     color: var(--profile-text-primary);
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    word-break: normal;
   }
 
-  &__identity-tags {
+  &__identity-type {
     display: flex;
+    align-items: center;
+    justify-content: center;
     flex-wrap: wrap;
-    gap: $spacing-xs;
+    gap: 8rpx;
+    max-width: 100%;
+    margin-top: 16rpx;
+    font-family: $font-ui;
+    font-size: 24rpx;
+    line-height: 1.4;
   }
 
-  // 2026-11-17 quiet-identity pass: life stage + gender ride one 20rpx line
-  // under the two brand pills. `secondary-on-light` (not the tertiary var)
-  // because this sits on tinted glass over bright street art and 20rpx needs
-  // real contrast; the tertiary token lands near 3:1 on a warm surface.
+  // The archetype is TYPE with one accent ink, never a pill: a pill row plus a
+  // fact line plus a usage line was three statements of two facts.
+  &__identity-type-archetype {
+    font-weight: $font-weight-semibold;
+    color: $color-primary-dark;
+
+    &--unknown {
+      font-weight: $font-weight-normal;
+      color: $color-text-secondary-on-light;
+    }
+  }
+
+  &__identity-type-sep,
+  &__identity-type-family {
+    font-weight: $font-weight-normal;
+    color: $color-text-secondary-on-light;
+  }
+
   &__identity-meta {
     display: block;
     max-width: 100%;
+    margin-top: 8rpx;
     font-family: $font-ui;
-    font-size: $font-size-2xs;
-    line-height: $line-height-normal;
+    font-size: 24rpx;
+    line-height: 1.4;
     color: $color-text-secondary-on-light;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
-  }
-
-  &__identity-tag {
-    display: inline-flex;
-    align-items: center;
-    min-height: 36rpx;
-    padding: 4rpx $spacing-sm;
-    border-radius: $radius-pill;
-    box-sizing: border-box;
-    font-family: $font-ui;
-    font-size: $font-size-2xs;
-    line-height: $line-height-normal;
-    color: var(--profile-text-secondary);
-    background: rgba($color-primary, 0.06);
-    border: 1rpx solid rgba($color-primary, 0.08);
-    // Pills wrap as whole units — never mid-pill (CJK mid-word breaks leave
-    // 孤字 and made the card a full row taller than designed).
-    white-space: nowrap;
-
-    &--primary {
-      color: $color-primary-dark;
-      background: rgba($color-primary, 0.12);
-    }
-
-    // P0-3: tribe family pill — landed-gold tint (level-plate family), kept
-    // quieter than the --primary archetype pill so hierarchy stays name-first.
-    &--family {
-      color: $color-primary-dark;
-      background: rgba($color-landed-gold, 0.14);
-      border-color: rgba($color-landed-gold, 0.4);
-    }
   }
 
   &__identity-bio {
-    display: block;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
     max-width: 100%;
+    margin-top: 16rpx;
     font-family: $font-ui;
-    font-size: $font-size-2xs;
-    line-height: $line-height-normal;
-    color: var(--profile-text-secondary);
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-
-    // P0-3: the daily greeting is a full sentence (13-18 chars) — it gets a
-    // 2-line clamp instead of nowrap-ellipsis so the line actually reads.
-    // User-authored bios keep the single-line ellipsis above. Height impact:
-    // ≤ +1 line (26rpx), absorbed by the rail's reservation gap.
-    &--daily {
-      max-width: none;
-      white-space: normal;
-      display: -webkit-box;
-      -webkit-box-orient: vertical;
-      -webkit-line-clamp: 2;
-      overflow: hidden;
-    }
-  }
-
-  // Fact line + usage sentence (AC-7): the entry card's own claims, one step
-  // above the 20rpx context run so the claims stay the first read in the card.
-  &__identity-facts {
-    display: block;
-    margin-top: $spacing-sm;
-    font-family: $font-ui;
-    font-size: $font-size-xs;
+    font-size: 24rpx;
     line-height: 1.5;
-    font-weight: $font-weight-semibold;
-    color: var(--profile-text-primary);
+    color: $color-text-secondary;
   }
 
-  &__identity-usage {
-    display: block;
-    margin-top: $spacing-xs;
-    font-family: $font-ui;
-    font-size: $font-size-2xs;
-    line-height: 1.5;
-    color: $color-text-secondary-on-light;
-  }
-
-  // AC-2: the hero's single action uses the design system's one primary CTA
-  // recipe (`button-primary`: solid $color-primary, white 32rpx label, 96rpx
-  // height) — no gradient, no bespoke density. It is the only button on the
-  // page, so system prominence is the correct weight.
-  &__identity-cta {
-    @include button-primary;
-    margin-top: $spacing-md;
-
-    // Taro drives press feedback through hoverClass (WeChat has no reliable
-    // :active on View), so the mixin's :active tint is mirrored here.
-    &--pressed {
-      opacity: 0.92;
-      transform: scale(0.98);
-    }
-  }
-
-  &__identity-cta-text {
-    font-family: $font-ui;
-    font-size: $font-size-md;
-    font-weight: $font-weight-semibold;
-    line-height: 1.4;
-    color: $color-text-white;
-  }
-
-  &__identity-cta-chevron {
-    width: 10rpx;
-    height: 10rpx;
-    margin-left: $spacing-xs;
-    border-top: 3rpx solid $color-text-white;
-    border-right: 3rpx solid $color-text-white;
-    transform: rotate(45deg);
-  }
-
-  &__partner-visual {
-    position: relative;
-    z-index: 3;
-    // 2026-11-17 composition pass: the character is the stage's focal point,
-    // so it centres on the plaza instead of parking against the right edge
-    // (a right-pinned 320rpx sprite left ~470rpx of untouched street art).
-    align-self: center;
-    width: 240rpx;
-    height: 224rpx;
-    margin-top: -$spacing-xs;
-    // Leftover floor height (short identity content on ≤340px screens) drains
-    // here, so the growth card and its equipment dock stay attached instead of
-    // splitting into two slabs with street art between them.
-    margin-bottom: auto;
-    flex-shrink: 0;
+  // 7. Stub — Apple-Wallet logic: secondary standing lives INSIDE the object,
+  // under a hairline, as one row. No stat tiles, no progress track.
+  &__identity-stub {
     display: flex;
-    align-items: flex-end;
-    justify-content: center;
-
-    &--no-entry {
-      bottom: auto;
-    }
-  }
-
-  // Symmetric warm spotlight behind the centred character. The 240rpx box is
-  // narrower than the glow on purpose: the stage owns the vignette, the
-  // spotlight merely anchors the figure to the plaza. Painted first, so the
-  // platform + avatar sit above it.
-  &__partner-glow {
-    position: absolute;
-    left: 50%;
-    top: 50%;
-    width: 460rpx;
-    height: 224rpx;
-    margin: -112rpx 0 0 -230rpx;
-    border-radius: 50%;
-    background: radial-gradient(ellipse at center, rgba($color-brand-gold, 0.22) 0%, rgba($color-brand-gold, 0) 70%);
-    pointer-events: none;
-  }
-
-  // Breathing loop for the Profile-tab partner avatar. 2026-11-17 rework:
-  // grounded, scale-only breath (inhale 26% → hold 38% → exhale 84% → long
-  // rest) over 6.8s. The previous translateY(-6rpx) lift plus a shrinking
-  // contact shadow read as leaving the ground; now the volume change is ≤1%
-  // measured from the feet and the floor pool modulates opacity only.
-  // Transform/opacity only for GPU safety; paused under reduced-motion.
-  &__partner-breath {
-    width: 100%;
-    height: 100%;
-    transform-origin: bottom center;
-    animation: profile-avatar-breath 6.8s ease-in-out infinite;
-
-    // Degradation-tier devices skip the loop entirely (same pattern as
-    // &__partner-platform--no-pulse below); without this rule the class was
-    // applied but never matched anything.
-    &--no-breath {
-      animation: none;
-    }
-
-    @media (prefers-reduced-motion: reduce) {
-      animation: none;
-    }
-  }
-
-  // Warm plaza platform grounding the avatar so it does not float on the scene.
-  // 2026-11-17: the pool modulates OPACITY only — a scaling shadow under a
-  // breathing body is the visual language of hovering, and the tap layer is
-  // now the sole owner of its transform. Same 6.8s clock as the breath.
-  &__partner-platform {
-    position: absolute;
-    left: 50%;
-    bottom: 8rpx;
-    width: 200rpx;
-    height: 48rpx;
-    transform: translateX(-50%);
-    border-radius: 50%;
-    background: radial-gradient(ellipse, rgba(255, 201, 130, 0.38) 0%, rgba(255, 201, 130, 0) 74%);
-    box-shadow: 0 10rpx 26rpx rgba($color-text-primary, 0.16);
-    animation: profile-avatar-platform-pulse 6.8s ease-in-out infinite;
-
-    &--no-pulse {
-      animation: none;
-    }
-
-    @media (prefers-reduced-motion: reduce) {
-      animation: none;
-    }
-  }
-
-  @keyframes profile-avatar-platform-pulse {
-    0%, 100% {
-      opacity: 1;
-    }
-    26% {
-      opacity: 0.84;
-    }
-    38% {
-      opacity: 0.84;
-    }
-    84% {
-      opacity: 0.96;
-    }
-  }
-
-  &__partner-image {
-    display: block;
-    width: 100%;
-    height: 100%;
-  }
-
-  &__partner-pixel {
-    position: relative;
-    width: 100%;
-    height: 100%;
-  }
-
-  &__partner-pixel-composite {
-    width: 100%;
-    height: 100%;
-  }
-
-  &__partner-fallback {
-    // Fits the 224rpx partner band (2026-11-17); the ArchetypeHead inside
-    // stays one step smaller (176).
-    width: 180rpx;
-    height: 180rpx;
-    border-radius: 50%;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    background: rgba($color-surface, 0.08);
-    border: 1rpx solid rgba($color-surface, 0.14);
-  }
-
-  &__growth {
-    position: relative;
-    // Fills the growth card's inner width (card is max-width: 280rpx with
-    // 24rpx horizontal padding).
-    width: 100%;
-  }
-
-  &__growth-heading {
-    display: flex;
-    align-items: center; // R2: never baseline-align mixed CN/EN font rows
-    flex-wrap: wrap;
-    gap: $spacing-xs;
-  }
-
-  &__growth-label {
-    // Own row: 230rpx inner width cannot fit label + 4-digit reservation +
-    // target on one line; stacking keeps the numeral hero-sized instead of
-    // shrinking it to fit.
-    flex: 0 0 100%;
-    font-family: $font-ui;
-    font-size: $font-size-sm;
-    line-height: 1.2;
-    font-weight: $font-weight-semibold;
-    color: var(--profile-text-secondary);
-  }
-
-  &__growth-value {
-    font-family: $font-en-brand;
-    font-size: 48rpx;
-    font-weight: $font-weight-bold;
-    line-height: 1;
-    color: $color-primary-dark;
-    // P1-3 anti-jitter: reserve 4 digits' width for the count-up (48rpx
-    // Quicksand digits ≈ 108rpx; 160rpx starved the single-row layout).
-    min-width: 120rpx;
-  }
-
-  &__growth-target {
-    font-family: $font-en-brand;
-    font-size: $font-size-2xs;
-    color: var(--profile-text-secondary);
-  }
-
-  &__growth-progress {
-    width: 100%;
-    height: 16rpx;
-    margin-top: $spacing-sm;
-    border-radius: $radius-pill;
-    overflow: hidden;
-    background: rgba($color-primary, 0.08);
-    border: 1rpx solid rgba($color-primary, 0.06);
-  }
-
-  &__growth-progress-bar {
-    position: relative;
-    width: 100%;
-    height: 100%;
-    border-radius: inherit;
-    overflow: hidden;
-    transform: scaleX(0);
-    transform-origin: left center;
-    background: linear-gradient(90deg, $color-primary 0%, $color-secondary 100%);
-    transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
-  }
-
-  // XP sheen: one soft light sweep per 8s cycle (mostly idle), carried inside
-  // the fill bar so it scales away when progress is 0. Transform only.
-  &__growth-progress-sheen {
-    position: absolute;
-    top: 0;
-    bottom: 0;
-    left: 0;
-    width: 40%;
-    pointer-events: none;
-    background: linear-gradient(90deg, rgba($color-surface, 0) 0%, rgba($color-surface, 0.6) 50%, rgba($color-surface, 0) 100%);
-    transform: translateX(-110%);
-    animation: profile-xp-sheen 8s ease-in-out infinite;
-  }
-
-  @keyframes profile-xp-sheen {
-    0%,
-    64% {
-      transform: translateX(-110%);
-    }
-
-    84%,
-    100% {
-      transform: translateX(260%);
-    }
-  }
-
-  &__growth-level {
-    display: block;
-    margin-top: $spacing-xs;
-    font-family: $font-ui;
-    font-size: $font-size-2xs;
-    line-height: $line-height-normal;
-    color: var(--profile-text-tertiary);
-  }
-
-  // RPG level plate: gold-trimmed pill carrying `Lv.X 名称`. Hidden on
-  // gamification error (error copy renders as the plain `&__growth-level`
-  // line above — never on the plate).
-  // P0-4 (2026-10-22, UIUX memo §8): level plate + streak capsule share one
-  // foot row (space-between). The row owns the top margin now — the plate's
-  // own margin-top/align-self were removed when the row was introduced.
-  &__growth-foot {
-    display: flex;
-    align-items: center;
+    align-items: baseline;
     justify-content: space-between;
-    flex-wrap: wrap;
-    gap: $spacing-xs;
-    margin-top: $spacing-xs;
+    gap: 16rpx;
+    margin: 0 40rpx;
+    padding: 16rpx 0 24rpx;
+    border-top: 1rpx solid rgba($color-text-primary, 0.06);
   }
 
-  &__level-plate {
-    display: inline-flex;
-    align-items: center;
-    gap: 8rpx;
-    padding: 4rpx $spacing-sm;
-    min-height: 40rpx;
-    box-sizing: border-box;
-    border-radius: $radius-pill;
-    background: rgba($color-landed-gold, 0.14);
-    border: 1rpx solid rgba($color-landed-gold, 0.55);
-  }
-
-  &__level-plate-spark {
-    // Same CSS four-point spark technique as `&__archive-spark`.
-    width: 14rpx;
-    height: 14rpx;
-    background: $color-landed-gold;
-    border-radius: 4rpx;
-    transform: rotate(45deg) scale(0.9);
-    flex-shrink: 0;
-  }
-
-  &__level-plate-text {
-    font-family: $font-ui;
-    font-size: $font-size-2xs;
-    font-weight: $font-weight-semibold;
-    line-height: $line-height-normal;
-    color: $color-primary-dark;
-    white-space: nowrap;
-  }
-
-  // P0-4 streak capsule — brand-gold family (rgba brand-gold 0.12). Single
-  // line commonly (48rpx vs the plate's 40rpx → +8rpx, inside the card's
-  // ~29rpx slack); --near-milestone adds the hint line (+28rpx → fits by
-  // ~1rpx; ≤340px hides the hint — locked degradation, memo §8).
-  &__streak-capsule {
-    min-height: 48rpx;
-    max-width: 100%;
-    padding: 4rpx 16rpx;
-    box-sizing: border-box;
-    border-radius: $radius-pill;
-    background: rgba($color-brand-gold, 0.12);
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    justify-content: center;
-    gap: 2rpx;
-    transition: transform 0.12s ease, background 0.12s ease;
-
-    // A5-1 (full-marks Wave A): the capsule is tappable → Discover.
-    &--pressed {
-      transform: scale(0.96);
-      background: rgba($color-brand-gold, 0.2);
-    }
-  }
-
-  &__streak-main {
-    display: flex;
-    align-items: center;
-    gap: 6rpx;
-  }
-
-  &__streak-icon {
-    flex-shrink: 0;
-  }
-
-  &__streak-text {
-    font-family: $font-ui;
-    font-size: $font-size-2xs;
-    font-weight: $font-weight-semibold;
-    line-height: $line-height-normal;
-    color: $color-primary-dark;
-    white-space: nowrap;
-  }
-
-  &__streak-hint {
-    font-family: $font-ui;
-    font-size: $font-size-2xs;
-    line-height: $line-height-normal;
-    color: var(--profile-text-tertiary);
-    white-space: nowrap;
-  }
-
-  &__partner-entry {
-    position: relative;
-    z-index: 7;
-    width: auto;
-    min-height: 112rpx;
-    // Full-bleed dock: negative margins must match the stage content padding
-    // (32rpx since the 2026-11-17 density pass). The dock follows the growth
-    // card at the normal flex gap; leftover floor height is absorbed by the
-    // partner band above, never between these two surfaces.
-    margin: 0 -32rpx -32rpx;
-    padding: 0 32rpx;
-    box-sizing: border-box;
-    border-radius: 0;
-    display: flex;
-    align-items: center;
-    gap: $spacing-sm;
-    flex-shrink: 0;
-    @include profile-stage-glass;
-    background: rgba($color-surface, 0.78);
-    border-bottom: 0;
-    border-top: 1rpx solid rgba($color-primary, 0.1);
-    box-shadow: none;
-    transition: transform 0.12s ease, background 0.12s ease, box-shadow 0.12s ease;
-
-    &--pressed {
-      transform: scale(0.985);
-      @include profile-stage-glass-pressed;
-    }
-  }
-
-  &__equipment-preview {
-    display: flex;
-    align-items: center;
-    gap: $spacing-sm;
-    min-width: 0;
-    flex: 1;
-  }
-
-  &__equipment-label {
+  &__identity-stub-left {
     flex-shrink: 0;
     font-family: $font-ui;
-    font-size: $font-size-xs;
-    font-weight: $font-weight-semibold;
-    color: var(--profile-text-secondary);
+    font-size: 22rpx;
+    line-height: 1.4;
+    color: $color-text-secondary;
+    font-variant-numeric: tabular-nums;
   }
 
-  &__equipment-cache-badge {
-    flex-shrink: 0;
-    padding: 4rpx 12rpx;
-    border-radius: $radius-pill;
-    background: rgba($color-primary, 0.08);
-    color: var(--profile-text-tertiary);
-    font-family: $font-ui;
-    font-size: $font-size-2xs;
-  }
-
-  &__equipment-state-copy {
-    display: inline-flex;
-    min-height: 42rpx;
-    padding: 0 14rpx;
-    align-items: center;
-    border-radius: $radius-pill;
-    background: rgba($color-primary, 0.08);
-    color: var(--profile-text-secondary);
-    font-family: $font-ui;
-    font-size: $font-size-2xs;
-
-    &--error {
-      background: rgba($color-secondary, 0.14);
-      color: $color-text-primary;
-    }
-  }
-
-  &__equipment-error {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: $spacing-xs;
-    min-width: 0;
-  }
-
-  &__equipment-retry {
-    min-width: 88rpx;
-    min-height: 88rpx;
-    padding: 0 $spacing-sm;
-    box-sizing: border-box;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    border-radius: $radius-pill;
-    color: $color-primary-dark;
-    font-size: $font-size-xs;
-    font-weight: $font-weight-semibold;
-    transition: background 0.12s ease, transform 0.12s ease;
-
-    &--pressed {
-      background: rgba($color-primary, 0.08);
-      transform: scale(0.97);
-    }
-  }
-
-  &__equipment-slots {
-    display: flex;
-    flex-shrink: 0;
-    gap: 8rpx;
-
-    // Narrow screens keep the claim/status text and full-height My Image entry
-    // legible; the complete four-slot detail remains available inside My Image.
-    @media (max-width: 340px) {
-      display: none;
-    }
-  }
-
-  &__equipment-slot {
-    width: 56rpx;
-    height: 56rpx;
-    border-radius: $radius-md;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    overflow: hidden;
-    position: relative;
-    background: rgba($color-primary, 0.045);
-    border: 1rpx solid rgba($color-primary, 0.12);
-
-    &--filled {
-      border-color: rgba($color-secondary, 0.72);
-      background: linear-gradient(145deg, rgba($color-primary, 0.16), rgba($color-secondary, 0.15));
-      box-shadow: 0 4rpx 12rpx rgba($color-primary, 0.1);
-    }
-
-    // P1-6 (UIUX memo §5): rare items carry a static gold rim + a slow
-    // opacity-only ::after pulse (2.4s). RM strips the pulse; degradation
-    // tier uses --rare-static (rim only). Rarity weights never surface.
-    &--rare {
-      border: 2rpx solid rgba($color-landed-gold, 0.72);
-      box-shadow: 0 0 12rpx rgba($color-landed-gold, 0.25);
-
-      &::after {
-        content: '';
-        position: absolute;
-        top: 2rpx;
-        left: 2rpx;
-        right: 2rpx;
-        bottom: 2rpx;
-        border-radius: $radius-md;
-        border: 2rpx solid rgba($color-landed-gold, 0.5);
-        opacity: 0.5;
-        animation: profile-equipment-rare-flow 2.4s ease-in-out infinite;
-        pointer-events: none;
-      }
-    }
-
-    &--rare-static::after {
-      animation: none;
-      opacity: 0;
-    }
-  }
-
-  @keyframes profile-equipment-rare-flow {
-    0%, 100% {
-      opacity: 0.5;
-    }
-    50% {
-      opacity: 1;
-    }
-  }
-
-  // P1-6 pity chip (PM memo §4b): rides beside the inventory count when a
-  // partial guarantee exists. 3/3 → gold guaranteed variant 「下一抽必得新
-  // 装备」. Never exposes draw weights or 「稀有」 probability framing.
-  &__equipment-pity-chip {
-    flex-shrink: 0;
-    margin-left: $spacing-xs;
-    padding: 4rpx 12rpx;
-    border-radius: $radius-pill;
-    background: rgba($color-brand-gold, 0.12);
-    font-family: $font-ui;
-    font-size: $font-size-2xs;
-    font-weight: $font-weight-semibold;
-    color: $color-primary-dark;
-    white-space: nowrap;
-
-    &--guaranteed {
-      background: rgba($color-landed-gold, 0.22);
-      border: 1rpx solid rgba($color-landed-gold, 0.55);
-      box-sizing: border-box;
-    }
-  }
-
-  // P1-6 first-draw teaser (UIUX memo §5): mode swap of the empty 4-slot
-  // cluster for zero-inventory users — honest 3-segment stepper
-  // (报名→赴约→反馈), lit only from real registration state. Segments 2/3
-  // stay dark until the client carries per-event feedback state (memo risk
-  // b: fail-open, no invented progress).
-  &__equipment-teaser {
+  &__identity-stub-right {
     flex: 1;
     min-width: 0;
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    gap: 8rpx;
-  }
-
-  &__equipment-teaser-copy {
     font-family: $font-ui;
-    font-size: $font-size-2xs;
-    color: var(--profile-text-secondary);
+    font-size: 22rpx;
+    line-height: 1.4;
+    font-weight: $font-weight-semibold;
+    color: var(--profile-text-primary);
+    text-align: right;
+    font-variant-numeric: tabular-nums;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
-  }
-
-  &__equipment-teaser-track {
-    display: flex;
-    gap: 8rpx;
-  }
-
-  &__equipment-teaser-segment {
-    width: 56rpx;
-    height: 8rpx;
-    border-radius: 4rpx;
-    background: var(--profile-primary-08);
-
-    &--lit {
-      background: $color-primary;
-    }
-  }
-
-  // P1-6 claimable whole-strip signal (UIUX memo §5): static gold border +
-  // 1.5s opacity-breathe edge ring (same calm rate as the wait-dot). RM =
-  // static gold edge only (the page RM block strips the ::after).
-  &__partner-entry--claimable {
-    border-color: rgba($color-landed-gold, 0.72);
-
-    &::after {
-      content: '';
-      position: absolute;
-      top: -2rpx;
-      left: -2rpx;
-      right: -2rpx;
-      bottom: -2rpx;
-      border-radius: $card-radius-sm;
-      border: 2rpx solid rgba($color-landed-gold, 0.45);
-      opacity: 0.4;
-      animation: profile-equipment-claim-breathe 2.8s ease-in-out infinite;
-      pointer-events: none;
-    }
-  }
-
-  @keyframes profile-equipment-claim-breathe {
-    0%, 100% {
-      opacity: 0.35;
-    }
-    50% {
-      opacity: 0.65;
-    }
-  }
-
-  &__equipment-slot-art {
-    display: block;
-    width: 100%;
-    height: 100%;
-    image-rendering: pixelated;
-
-    &--placeholder {
-      width: 58%;
-      height: 58%;
-      margin: 21%;
-      opacity: 0.42;
-      image-rendering: auto;
-    }
-  }
-
-  &__equipment-slot-mark {
-    width: 18rpx;
-    height: 18rpx;
-    border-radius: 50%;
-    border: 2rpx dashed rgba($color-primary, 0.32);
-  }
-
-  // Craft entry (2026-10-15): the claim signal fades up instead of popping
-  // into the count slot — one entrance, transform+opacity only.
-  &__equipment-claim-signal {
-    display: flex;
-    flex-shrink: 0;
-    align-items: center;
-    gap: 8rpx;
-    animation: profile-equipment-claim-in 180ms cubic-bezier(0.22, 1, 0.36, 1) both;
-
-    @media (prefers-reduced-motion: reduce) {
-      animation: none;
-    }
-  }
-
-  @keyframes profile-equipment-claim-in {
-    from {
-      opacity: 0;
-      transform: translateY(6rpx);
-    }
-
-    to {
-      opacity: 1;
-      transform: translateY(0);
-    }
-  }
-
-  &__partner-entry-count {
-    flex-shrink: 0;
-    font-family: $font-ui;
-    font-size: $font-size-2xs;
-    line-height: $line-height-normal;
-    color: var(--profile-text-tertiary);
-  }
-
-  &__partner-entry-action {
-    display: flex;
-    align-items: center;
-    gap: $spacing-xs;
-    flex-shrink: 0;
-    max-width: 188rpx;
-    flex-wrap: wrap;
-    justify-content: flex-end;
-  }
-
-  &__partner-entry-action-text {
-    font-family: $font-ui;
-    font-size: $font-size-xs;
-    font-weight: $font-weight-semibold;
-    color: var(--profile-text-primary);
-    white-space: nowrap;
-  }
-
-  &__partner-entry-chevron {
-    width: 12rpx;
-    height: 12rpx;
-    border-top: 3rpx solid currentColor;
-    border-right: 3rpx solid currentColor;
-    transform: rotate(45deg);
-    color: $color-primary;
   }
 
   // P2-4 Duo 同桌卡: conditional card, never a fixed slot — it mounts only
@@ -1449,12 +647,6 @@
     opacity: 0.72;
   }
 
-  &__partner-equipment-retry--pressed {
-    transform: scale(0.97);
-    background: rgba($color-primary, 0.16);
-    transition: transform 0.12s ease, background 0.12s ease;
-  }
-
   &__spacer {
     @include safe-area-bottom-padding(padding-bottom, $tab-bar-root-height + $spacing-md + $spacing-xs);
     height: 0;
@@ -1477,122 +669,14 @@
     animation: none;
   }
 
-  // The XP sheen has no static pose — under reduced-motion it is removed
-  // entirely rather than frozen mid-bar. (ProfileGrowthCard is not mounted on
-  // this page any more; the rule stays with its styles for the next surface.)
-  .profile-page__growth-progress-sheen {
-    display: none;
-    animation: none;
-  }
-
-  // The avatar keeps its grounded pose; only the breath/pulse loops stop.
-  .profile-page__partner-breath,
-  .profile-page__partner-platform {
-    animation: none;
-  }
-
-  // P1-6: rare rim and claimable edge keep their STATIC gold border under
-  // RM — only the opacity pulses are removed.
-  .profile-page__equipment-slot--rare::after,
-  .profile-page__partner-entry--claimable::after {
-    animation: none;
-    opacity: 0;
-  }
 }
 
-// Narrow-device guard: the identity rail + partner visual are both normal-flow
-// children of the stage since 2026-11-09, so they can never horizontally
-// overlap. The partner keeps its base 240×224 geometry on every width: it is
-// the stage's focal point, and a narrower band would only shrink it (a 2:3
-// sprite ties its width to the band height). Only the copy/dock compaction
-// below applies at ≤340px.
+// Narrow-device guard (2026-12-07 pass): the 我的 hero is a single centred
+// column, so no width-sensitive row can collide — rpx plus the 2-line name
+// clamp absorb 320px. Nothing on this page needs a narrow-width override, and
+// the dock/growth-card family was deleted with its surfaces (2026-12-07).
 @media (max-width: 340px) {
-  .profile-page__identity-copy-card {
-    width: 100%;
-    max-width: none;
-  }
-
-  .profile-page__identity-name,
-  .profile-page__identity-bio {
-    max-width: 100%;
-  }
-
-  // P0-4 locked degradation (UIUX memo §8): the near-milestone hint line is
-  // the first thing to go on ≤340px — capsule stays a single line.
-  // (ProfileGrowthCard is not mounted on this page; the rule stays with the
-  // component's own styles for the surface that re-mounts it.)
-  .profile-page__streak-hint {
-    display: none;
-  }
-
-  // 精致度 (2026-10-24 render matrix): ≤340px compaction. The 320px capture
-  // showed the identity column cramped (truncated name, tall pill stack) and
-  // 我的形象 colliding with the last equipment slot when the claim chip shows.
-  .profile-page__identity-copy {
-    gap: $spacing-sm;
-  }
-
-  .profile-page__identity-avatar {
-    width: 72rpx;
-    height: 72rpx;
-    border-width: 3rpx;
-
-    > .archetype-head {
-      width: 68rpx !important;
-      height: 68rpx !important;
-    }
-
-    .archetype-head__image {
-      width: 62rpx !important;
-      height: 62rpx !important;
-    }
-  }
-
-  .profile-page__identity-name {
-    max-width: 100%;
-    font-size: 28rpx;
-  }
-
-  .profile-page__identity-tag {
-    min-height: 32rpx;
-    padding: 2rpx 12rpx;
-    font-size: 20rpx;
-  }
-
-  .profile-page__partner-entry {
-    gap: 12rpx;
-  }
-
-  .profile-page__equipment-slot {
-    width: 44rpx;
-    height: 44rpx;
-  }
-
-  .profile-page__partner-entry-action {
-    gap: $spacing-xs;
-    max-width: 160rpx;
-  }
-
-  .profile-page__partner-entry-action-text {
-    font-size: 24rpx;
-  }
-
-  // 320px re-render (2026-10-24): three residual collisions fixed.
-  // 1) growth-card 280 + partner 300 + margins exceeded the 592rpx stage
-  //    inner width by 20rpx — the partner glass overlapped the growth card.
-  //    Measured after first fix: growth/partner still overlapped 14px at
-  //    320px (growth right 160.9 vs partner left 146.5). 224rpx leaves a
-  //    real gap; 390/414px were already clean and are untouched.
-  .profile-page__growth-card {
-    width: 100%;
-    max-width: none;
-  }
-
-  // 2) identity column: name + 2 pills + the face context run + bio + facts +
-  //    the single entry-card action. Nothing here can wrap a pill row, so no
-  //    narrow-width suppression is needed.
   .profile-page__identity-meta {
     max-width: 100%;
   }
-
 }

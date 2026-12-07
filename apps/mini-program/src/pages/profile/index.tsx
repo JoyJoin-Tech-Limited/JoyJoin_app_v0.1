@@ -13,12 +13,13 @@ import { getGuidanceTipCopy } from '@shared/copy/guidanceCopy'
 import { resolveOccupationDisplayLabel } from '@shared/occupations'
 import type { PersonalStoryResponse } from '@joyjoin/shared/schema'
 import { useQuery } from '@tanstack/react-query'
-import { ScrollView, Text, View } from '@tarojs/components'
-import Taro, { useDidHide, useDidShow } from '@tarojs/taro'
+import { Image, ScrollView, Text, View } from '@tarojs/components'
+import Taro, { useDidShow } from '@tarojs/taro'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import GuidanceTipCard from '../../components/guidance/GuidanceTipCard'
 import { discoverAnalytics } from '../../lib/analytics/discoverAnalytics'
 import ArchetypeHead from '../../components/mascot/ArchetypeHead'
+import MissingArchetypePlaceholder from '../../components/mascot/MissingArchetypePlaceholder'
 import IdentityStageScene from '../../components/profile/IdentityStageScene'
 import JoyJoinIcon from '../../components/ui/JoyJoinIcon'
 import TabPageNav from '../../components/ui/TabPageNav'
@@ -34,14 +35,13 @@ import { getXiaoyueExpressionAsset } from '../../lib/mascot/xiaoyueExpressions'
 import { queryClient } from '../../lib/api/queryClient'
 import { MINI_PROGRAM_ROUTES } from '../../lib/onboarding/onboardingRoutes'
 import { buildEntryCardFace } from '../../lib/onboarding/entryCardFace'
-import { ENTRY_CARD_FACT_SEPARATOR } from '../../lib/onboarding/entryCardThesis'
+import { ARCHETYPE_ASSET_MAP } from '../../lib/utils/archetypeAssets'
 import { fetchMyEquipment } from '../../lib/profile/equipmentApi'
 import { EQUIPMENT_ME_QUERY_KEY } from '../../lib/profile/equipmentQueryKeys'
 import { writeProfileTabDotCount } from '../../lib/profile/profileTabDot'
 import { isDuoCardSnoozed, snoozeDuoCard } from '../../lib/profile/duoCardSnooze'
 import { getDuoStatus } from '../../lib/api/duo'
 import { haptics } from '../../lib/utils/haptics'
-import { getGenderLabel } from '../../lib/utils/genderLabel'
 import { localAsset } from '../../lib/utils/cdnAssets'
 import { logError } from '../../lib/utils/logger'
 import { consumeTabEntrance } from '../../lib/utils/tabEntranceState'
@@ -50,7 +50,6 @@ import { preloadRouteAssets, preloadPredictiveAssets } from '../../lib/utils/rou
 import './index.scss'
 import {
   buildGrowthLine,
-  getProfileCompletion,
   getProfilePersonalityActionLabel,
   getProfileV17DataPolicy,
   isProfileV17Enabled,
@@ -58,23 +57,8 @@ import {
   stripChapterDatePrefix,
 } from './profileConstants'
 import { useProfileScroll } from './useProfileScroll'
-import ProfilePartnerVisual from './ProfilePartnerVisual'
 import ProfileNavBell from './ProfileNavBell'
 import { REGISTRATIONS_QUERY_KEY } from '../../lib/prefetchEngine'
-
-/**
- * Age fact for the entry-card identity run. Only a real numeric age is a fact —
- * a missing value drops out of the run instead of becoming a placeholder.
- */
-function getAgeLabel(value: number | string | null | undefined): string {
-  if (typeof value === 'number' && Number.isFinite(value) && value > 0) {
-    return `${Math.round(value)}岁`
-  }
-  if (typeof value === 'string' && value.trim() !== '') {
-    return `${value.trim()}岁`
-  }
-  return ''
-}
 
 export default function ProfilePage() {
   const { authLoading, authUser, renderGate } = useMiniPageGate()
@@ -82,7 +66,6 @@ export default function ProfilePage() {
   const profileV17DataPolicy = getProfileV17DataPolicy(authUser)
   const pixelAvatarEnabled = profileV17Enabled
     && authUser?.features?.profilePixelAvatarEnabled === true
-  const deviceTier = useDeviceTier()
   const { navCondensed, handleScroll } = useProfileScroll()
 
   // (P0-5: useCustomTabBarSync moved below the equipment derivations — it
@@ -96,16 +79,7 @@ export default function ProfilePage() {
   }, [])
 
   const hasDidShowRef = useRef(false)
-  // P0-9 playState gating: looping CSS animations (avatar breath, platform
-  // pulse) pause while the tab page is hidden so background pages burn zero
-  // frames. The hero has no tap surface since the reduction pass — the single
-  // action owns the entry-card navigation, the avatar keeps its breath only.
-  const [pageVisible, setPageVisible] = useState(true)
-  useDidHide(() => {
-    setPageVisible(false)
-  })
   useDidShow(() => {
-    setPageVisible(true)
     setDuoDismissing(false)
     const isFirstShow = !hasDidShowRef.current
     if (isFirstShow) {
@@ -206,9 +180,7 @@ export default function ProfilePage() {
   const joinedEventsCount = typeof shellEventsJoined === 'number'
     ? shellEventsJoined
     : (isJoinedEventsError || isLoadingEvents ? null : joinedEvents.length)
-  const connectionsCount = profileShellQuery.data?.stats.connectionsCount ?? null
   const isLoadingStats = isLoadingEvents || profileShellQuery.isLoading
-  const profileCompletion = getProfileCompletion(authUser)
 
   const displayName = authUser?.nickname || authUser?.displayName || '悦聚用户'
   const archetype = authUser?.archetype ?? authUser?.primaryArchetype ?? null
@@ -218,8 +190,6 @@ export default function ProfilePage() {
 
   const lifeStage = typeof authUser?.lifeStage === 'string' ? authUser.lifeStage : ''
   const bio = typeof authUser?.bio === 'string' ? authUser.bio.trim() : null
-  const genderLabel = getGenderLabel(authUser?.gender)
-  const ageLabel = getAgeLabel(authUser?.age)
   const currentCity = typeof authUser?.currentCity === 'string' ? authUser.currentCity : ''
   // 职业主行只能来自职业本身 (canonical → 用户原话 → 空). 行业永不顶替职业 —
   // the same resolver the entry card page uses, so both faces agree.
@@ -230,16 +200,18 @@ export default function ProfilePage() {
     occupationId: typeof authUser?.occupationId === 'string' ? authUser.occupationId : undefined,
   })
 
-  // Entry-card hero summary (AC-7): identity run + thesis come from
-  // `buildEntryCardFace` verbatim — the page never re-derives a claim.
+  // Identity run (AC-7): `buildEntryCardFace` still owns the join, the dedupe
+  // and the separator — the page never re-derives a run. 2026-12-07 pass
+  // revamp: role first, life stage second, city last; gender/age are dropped
+  // (you know them, and they invite a dating-app read). The thesis fact line
+  // no longer renders on this surface, so no occupation/archetype/interests
+  // are passed into it — that dedupe would otherwise strip the role from the
+  // run it already sits in.
   const entryCardFace = useMemo(
     () => buildEntryCardFace({
-      occupationLabel,
-      archetypeName,
-      identityFacts: [genderLabel, ageLabel, currentCity],
-      lifeStage,
+      identityFacts: [occupationLabel, lifeStage, currentCity],
     }),
-    [occupationLabel, archetypeName, genderLabel, ageLabel, currentCity, lifeStage],
+    [occupationLabel, lifeStage, currentCity],
   )
 
   // W3 (2026-10-15, equipment guidance V1): open-claim signal driven by the
@@ -357,38 +329,20 @@ export default function ProfilePage() {
     void Taro.navigateTo({ url: MINI_PROGRAM_ROUTES.personalStory })
   }, [])
 
-  // 一条数据带 (AC-3): at most three numbers, and only the ones that actually
-  // answered — a failed source drops its item, loading hides the band, and a
-  // zero is never rendered as a placeholder (Reliability pillar). When BOTH
-  // stats sources failed there is no band at all: an empty slot reads worse
-  // than no slot.
+  // Stub (2026-12-07 pass revamp): the hero's hairline row carries standing on
+  // the left and the next milestone on the right. `buildGrowthLine` stays the
+  // single owner of both sentences — `compact` only shortens the ink, because
+  // this row has to hold on ONE line at 320px. Nothing renders until both
+  // sources answer: half a stub reads as a bug, not as a state.
   const statsUnavailable = profileShellQuery.isError && isJoinedEventsError
-  const dataBandLine = useMemo(() => {
-    if (isLoadingStats || statsUnavailable) return ''
-    const facts: string[] = []
-    if (typeof joinedEventsCount === 'number' && joinedEventsCount > 0) {
-      facts.push(`已参加 ${joinedEventsCount} 局`)
-    }
-    if (typeof connectionsCount === 'number' && connectionsCount > 0) {
-      facts.push(`连接 ${connectionsCount}`)
-    }
-    if (profileCompletion > 0) {
-      facts.push(`资料完成度 ${profileCompletion}%`)
-    }
-    return facts.join(' · ')
-  }, [isLoadingStats, statsUnavailable, joinedEventsCount, connectionsCount, profileCompletion])
-
-  // Growth line (2026-12-02): one quiet line under the band. Level on the left,
-  // distance to the next milestone label on the right. It renders only when both
-  // the event count and the gamification payload answered — a partial answer
-  // would half-fill the line and read as a bug.
-  const growthLine = useMemo(() => {
+  const passStub = useMemo(() => {
     if (isLoadingStats || statsUnavailable) return null
     if (!gamificationQuery.data) return null
     return buildGrowthLine({
       level: gamificationQuery.data.currentLevel,
       levelNameCn: gamificationQuery.data.levelConfig?.nameCn,
       joinedEventsCount,
+      compact: true,
     })
   }, [isLoadingStats, statsUnavailable, gamificationQuery.data, joinedEventsCount])
 
@@ -401,36 +355,27 @@ export default function ProfilePage() {
     return () => clearTimeout(timer)
   }, [])
 
-  // Archetype foil frame (TeammateCard / PhaseHeroCard pattern): quiet tinted
-  // border + soft ambient shadow, rgba only — WeChat WXSS drops hsla().
-  const identityStageFoilStyle = useMemo(() => {
+  // Seal ring: ONE archetype-tinted hairline around the print matte. rgba only —
+  // WeChat WXSS drops hsla(). No archetype yet → the SCSS soft primary tint.
+  const sealRingStyle = useMemo(() => {
     if (!archetype) return undefined
-    const hsl = getArchetypeHSL(archetype)
-    return {
-      borderColor: formatHSLAsRGBA(hsl, 0.55),
-      boxShadow: `0 16rpx 38rpx ${formatHSLAsRGBA(hsl, 0.24)}, inset 0 0 0 1rpx ${formatHSLAsRGBA(hsl, 0.14)}`,
-    }
+    return { borderColor: formatHSLAsRGBA(getArchetypeHSL(archetype), 0.5) }
   }, [archetype])
 
-  // Same accent family on the archetype tag (contrast-safe text on a soft tint).
-  const archetypeTagStyle = useMemo(() => {
+  // The archetype is TYPE, not a pill: one contrast-safe accent ink.
+  const archetypeWordStyle = useMemo(() => {
     if (!archetype) return undefined
-    const hsl = getArchetypeHSL(archetype)
-    return {
-      color: getContrastSafeArchetypeColor(archetype),
-      background: formatHSLAsRGBA(hsl, 0.12),
-      borderColor: formatHSLAsRGBA(hsl, 0.2),
-    }
+    return { color: getContrastSafeArchetypeColor(archetype) }
   }, [archetype])
 
-  // Archetype-tinted ring on the circle icon (falls back to the SCSS
-  // secondary-pink ring when no archetype is resolved yet). rgba only —
-  // WeChat WXSS drops hsla().
-  const archetypeRingStyle = useMemo(() => {
-    if (!archetype) return undefined
-    const hsl = getArchetypeHSL(archetype)
-    return { borderColor: formatHSLAsRGBA(hsl, 0.9) }
+  // Seal artwork chain: watercolour medallion webp → png → the flat head mark.
+  // Resets when the archetype changes (a retake is a different character).
+  const [sealSource, setSealSource] = useState<'webp' | 'png' | 'head'>('webp')
+  const sealAsset = archetype ? ARCHETYPE_ASSET_MAP[archetype] : undefined
+  useEffect(() => {
+    setSealSource('webp')
   }, [archetype])
+  const sealImageSrc = sealSource === 'webp' ? sealAsset?.webp : sealAsset?.png
 
   const handleOpenPersonalityType = async (source: 'fallback_row') => {
     haptics('light')
@@ -544,108 +489,86 @@ export default function ProfilePage() {
             exactly one action; 头像/名字/双徽章 no longer own taps. */}
         {profileV17Enabled ? (
           <View
-            className={`profile-page__identity-stage${hasEntered ? ' profile-page__identity-stage--entered' : ''}${pixelAvatarEnabled ? '' : ' profile-page__identity-stage--no-equipment'}`}
-            style={identityStageFoilStyle}
+            className={`profile-page__identity-stage${hasEntered ? ' profile-page__identity-stage--entered' : ''}`}
             data-testid='profile-v4'
           >
-            {/* 2026-11-17: the street art is an absolute backdrop and the
-                column is a normal-flow sibling. Inside the scene, `__content`
-                lives in an absolutely-positioned, camera-drifting box — it
-                cannot size the card, which is what clipped the stage at a
-                fixed height. */}
-            <View className='profile-page__identity-stage-art' aria-hidden='true'>
-              {/* aspectFill: crop the wide street art instead of stretching it. */}
-              <IdentityStageScene absoluteAvatar={false} layerImageMode='aspectFill'>
-                {null}
-              </IdentityStageScene>
+            {/* 2026-12-07 pass revamp (sprint profile-pass): the hero is ONE
+                printed object — art window, stamped seal, name, one accent
+                line, one hairline stub. The full-body sprite is gone: after the
+                wardrobe removal (2026-12-02) it was a second drawing of the
+                same archetype and the only element carrying no information. */}
+            <View className='profile-page__identity-stage-window' aria-hidden='true'>
+              <View className='profile-page__identity-stage-scene'>
+                {/* aspectFill + a scene host TALLER than the window: the crop
+                    keeps sky/towers/awnings and drops the empty pavement that
+                    made the old stage bottom-heavy. */}
+                <IdentityStageScene absoluteAvatar={false} layerImageMode='aspectFill'>
+                  {null}
+                </IdentityStageScene>
+              </View>
+              {/* Seam: the window's lower edge dissolves into the paper instead
+                  of cutting the painting off like a pasted photo. */}
+              <View className='profile-page__identity-stage-seam' />
             </View>
-            <View className='profile-page__identity-stage-body'>
-              {/* The rail owns the glass card's vertical layout (one more card
-                  can never paint over the avatar below it). */}
-              <View
-                className={`profile-page__identity-rail${pixelAvatarEnabled ? '' : ' profile-page__identity-rail--no-entry'}`}
-              >
-              <View className='profile-page__identity-copy-card' data-testid='profile-entry-card'>
-                <View className='profile-page__identity-copy'>
-                  {/* Archetype circle icon is always rendered as the user's
-                      class mark, independent of the pixel avatar. */}
-                  <View className='profile-page__identity-avatar' style={archetypeRingStyle}>
-                    <ArchetypeHead
-                      archetype={archetype}
-                      size={92}
-                      fallbackText={displayName}
-                    />
-                  </View>
-                  <View className='profile-page__identity-text'>
-                    <Text className='profile-page__identity-name'>{displayName}</Text>
-                    <View className='profile-page__identity-tags'>
-                      {archetypeName && (
-                        <Text
-                          className='profile-page__identity-tag profile-page__identity-tag--primary'
-                          style={archetypeTagStyle}
-                        >
-                          {archetypeName}
-                        </Text>
-                      )}
-                      {archetypeFamilyName && (
-                        <Text className='profile-page__identity-tag profile-page__identity-tag--family'>
-                          {archetypeFamilyName}
-                        </Text>
-                      )}
-                    </View>
-                    {entryCardFace.identityLine && (
-                      <Text className='profile-page__identity-meta'>{entryCardFace.identityLine}</Text>
-                    )}
-                  </View>
-                </View>
 
-                {bio && (
-                  <Text className='profile-page__identity-bio'>{bio}</Text>
-                )}
-
-                {/* Fact line + usage sentence: `buildEntryCardFace` output,
-                    verbatim — the hero never re-derives a claim (AC-7). */}
-                {entryCardFace.thesis.facts.length > 0 && (
-                  <Text className='profile-page__identity-facts'>
-                    {entryCardFace.thesis.facts.join(ENTRY_CARD_FACT_SEPARATOR)}
-                  </Text>
-                )}
-                {entryCardFace.thesis.usageLine && (
-                  <Text className='profile-page__identity-usage'>
-                    {entryCardFace.thesis.usageLine}
-                  </Text>
-                )}
-
-              </View>
-              </View>
-
-              {/* Avatar anchored on the plaza with a warm platform shadow.
-                  AC-5: breath only — the tap bounce was removed with the
-                  hero's extra tap targets. */}
-              <View
-                className={`profile-page__partner-visual${pixelAvatarEnabled ? '' : ' profile-page__partner-visual--no-entry'}`}
-              >
-                {/* 2026-11-17: symmetric warm spotlight behind the centred
-                    character — a stage vignette, not a corner parking spot. */}
-                <View className='profile-page__partner-glow' aria-hidden='true' />
-                <View
-                  className={`profile-page__partner-platform${deviceTier.isDegradation || !pageVisible ? ' profile-page__partner-platform--no-pulse' : ''}`}
-                  aria-hidden='true'
-                />
-                <View
-                  className={`profile-page__partner-breath${deviceTier.isDegradation || !pageVisible ? ' profile-page__partner-breath--no-breath' : ''}`}
-                  data-testid='profile-partner-breath'
-                >
-                  <ProfilePartnerVisual
-                    key={archetype ?? 'profile-partner-fallback'}
-                    archetype={archetype}
-                    archetypeName={archetypeName}
-                    displayName={displayName}
-                    pixelEnabled={pixelAvatarEnabled}
+            {/* The seal: the user's face, stamped across the window's edge.
+                One ring (the print matte), never the artwork's own ink circle —
+                the art box is larger than the disc so that line is cropped. */}
+            <View
+              className='profile-page__identity-seal'
+              style={sealRingStyle}
+              role='img'
+              aria-label={archetypeName ? `${archetypeName}徽记` : '氛围原型待解锁'}
+            >
+              <View className='profile-page__identity-seal-disc'>
+                {archetype && sealAsset && sealSource !== 'head' ? (
+                  <Image
+                    className='profile-page__identity-seal-art'
+                    src={sealImageSrc ?? sealAsset?.webp ?? ''}
+                    mode='aspectFit'
+                    lazyLoad={false}
+                    onError={() => setSealSource(sealSource === 'webp' ? 'png' : 'head')}
                   />
-                </View>
+                ) : archetype ? (
+                  <ArchetypeHead archetype={archetype} size={144} fallbackText={displayName} />
+                ) : (
+                  <MissingArchetypePlaceholder size={128} />
+                )}
               </View>
             </View>
+
+            <View className='profile-page__identity-body'>
+              <Text className='profile-page__identity-name'>{displayName}</Text>
+              {/* Archetype + tribe as TYPE with one accent ink, not two pills —
+                  the archetype used to appear three times on this card. */}
+              <View className='profile-page__identity-type'>
+                <Text
+                  className={`profile-page__identity-type-archetype${archetypeName ? '' : ' profile-page__identity-type-archetype--unknown'}`}
+                  style={archetypeName ? archetypeWordStyle : undefined}
+                >
+                  {archetypeName ?? '氛围原型待解锁'}
+                </Text>
+                {archetypeName && archetypeFamilyName && (
+                  <>
+                    <Text className='profile-page__identity-type-sep'>·</Text>
+                    <Text className='profile-page__identity-type-family'>{archetypeFamilyName}</Text>
+                  </>
+                )}
+              </View>
+              {entryCardFace.identityLine && (
+                <Text className='profile-page__identity-meta'>{entryCardFace.identityLine}</Text>
+              )}
+              {bio && <Text className='profile-page__identity-bio'>{bio}</Text>}
+            </View>
+
+            {/* Stub: standing on the left, next milestone on the right. Two
+                inks under one hairline — the card's own claim, not a stat tile. */}
+            {passStub && (
+              <View className='profile-page__identity-stub' data-testid='profile-stub'>
+                <Text className='profile-page__identity-stub-left'>{passStub.left}</Text>
+                <Text className='profile-page__identity-stub-right'>{passStub.right}</Text>
+              </View>
+            )}
           </View>
         ) : (
           <View
@@ -679,25 +602,6 @@ export default function ProfilePage() {
                 <View className='profile-page__fallback-personality-chevron' aria-hidden='true' />
               </View>
             </View>
-          </View>
-        )}
-
-        {/* Block 2 — 一条数据带 (AC-3): at most three numbers on one quiet line.
-            Nothing renders until a source answers — no placeholder 0 (AC-2
-            Reliability). */}
-        {dataBandLine && (
-          <View className='profile-page__facts' data-testid='profile-data-band'>
-            <Text className='profile-page__facts-text'>{dataBandLine}</Text>
-          </View>
-        )}
-
-        {/* Growth line (2026-12-02): level on the left, distance to the next
-            label on the right. No progress track — the 1/3/6/12 ladder has no
-            honest ratio. Hidden entirely when either source is missing. */}
-        {growthLine && (
-          <View className='profile-page__growth-line' data-testid='profile-growth-line'>
-            <Text className='profile-page__growth-line-left'>{growthLine.left}</Text>
-            <Text className='profile-page__growth-line-right'>{growthLine.right}</Text>
           </View>
         )}
 
