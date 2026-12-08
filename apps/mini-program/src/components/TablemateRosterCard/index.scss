@@ -1,0 +1,337 @@
+@use '../../styles/variables' as *;
+@use '../../styles/mixins' as *;
+
+// TablemateRosterCard (2026-12 after-event redesign) — full-width 桌友册
+// identity row that expands in place to the relationship detail. The face
+// answers “who was here”; the panel answers “how did we connect”. Co-compiled
+// into pages/pool-group-detail/index.wxss via @use (never a TSX SCSS import),
+// so the subpackage page can never lose these rules to style chunking.
+
+.tablemate-roster-card {
+  position: relative;
+  margin-bottom: $spacing-sm;
+  border: 2rpx solid rgba($color-border, 0.72);
+  border-radius: $card-radius;
+  background: $color-surface;
+  box-shadow: $shadow-card;
+  overflow: hidden;
+
+  &__face {
+    display: flex;
+    align-items: center;
+    gap: $spacing-md;
+    min-height: 176rpx;
+    padding: $spacing-md;
+  }
+
+  &__face--pressed {
+    background: rgba($color-primary, 0.035);
+  }
+
+  &__art {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 136rpx;
+    height: 136rpx;
+    border-radius: $card-radius-sm;
+    background: $color-divider;
+    overflow: hidden;
+  }
+
+  &__art--avatar {
+    background: $color-primary-light;
+  }
+
+  &__photo {
+    width: 100%;
+    height: 100%;
+    opacity: 1;
+    transition: opacity 0.2s ease;
+  }
+
+  &__photo--loading {
+    opacity: 0;
+  }
+
+  &__skeleton {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      100deg,
+      rgba($color-text-primary, 0.04) 20%,
+      rgba($color-text-primary, 0.1) 38%,
+      rgba($color-text-primary, 0.04) 56%
+    );
+    background-size: 220% 100%;
+    animation: tablemate-roster-shimmer 1.4s ease-in-out infinite;
+  }
+
+  &__content {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-width: 0;
+    gap: 4rpx;
+  }
+
+  &__name-row {
+    display: flex;
+    align-items: center;
+    min-width: 0;
+    gap: $spacing-xs;
+  }
+
+  &__name {
+    flex: 0 1 auto;
+    min-width: 0;
+    max-width: 320rpx;
+    overflow: hidden;
+    font-size: $type-body;
+    font-weight: 600;
+    color: $color-text-primary;
+    line-height: 1.3;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  &__you {
+    display: inline-flex;
+    align-items: center;
+    flex-shrink: 0;
+    line-height: 1;
+    padding: 2rpx 10rpx;
+    border-radius: $radius-pill;
+    background: rgba($color-primary, 0.1);
+  }
+
+  &__you-text {
+    font-size: 24rpx;
+    font-weight: 600;
+    color: $color-primary-dark;
+    line-height: 1.4;
+  }
+
+  &__archetype {
+    overflow: hidden;
+    font-size: 24rpx;
+    font-weight: 600;
+    line-height: 1.35;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  &__meta {
+    overflow: hidden;
+    font-size: 24rpx;
+    color: $color-text-secondary-on-light;
+    line-height: 1.4;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  &__foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 38rpx;
+    margin-top: 2rpx;
+    gap: $spacing-sm;
+  }
+
+  &__chemistry {
+    display: inline-flex;
+    align-items: center;
+    flex-shrink: 0;
+    gap: 4rpx;
+    padding: 2rpx 10rpx;
+    border-radius: $radius-pill;
+    background: rgba($color-text-secondary, 0.08);
+  }
+
+  &__chemistry-icon {
+    flex-shrink: 0;
+  }
+
+  &__chemistry--fire {
+    background: rgba($color-secondary, 0.18);
+  }
+
+  &__chemistry--warm {
+    background: rgba($color-secondary, 0.13);
+  }
+
+  &__chemistry--mild {
+    background: rgba($color-primary, 0.1);
+  }
+
+  &__chemistry--cold {
+    background: rgba($color-text-secondary, 0.1);
+  }
+
+  &__chemistry-text {
+    font-size: 24rpx;
+    font-weight: 600;
+    color: $color-text-primary;
+    line-height: 1.4;
+  }
+
+  &__chemistry-space {
+    flex: 1 1 auto;
+  }
+
+  &__hint {
+    flex-shrink: 0;
+    font-size: 24rpx;
+    font-weight: 500;
+    color: $color-text-secondary-on-light;
+    line-height: 1.4;
+  }
+
+  &__panel {
+    max-height: 0;
+    opacity: 0;
+    overflow: hidden;
+    visibility: hidden;
+    transform: translateY(-8rpx);
+    transition:
+      max-height 0.3s ease,
+      opacity 0.2s ease,
+      transform 0.3s ease,
+      visibility 0s linear 0.3s;
+  }
+
+  &__panel--open {
+    max-height: 3000rpx;
+    opacity: 1;
+    visibility: visible;
+    transform: translateY(0);
+    transition:
+      max-height 0.3s ease,
+      opacity 0.2s ease,
+      transform 0.3s ease,
+      visibility 0s;
+  }
+
+  &__panel-inner {
+    margin: 0 $spacing-md;
+    padding: $spacing-md 0 $spacing-md;
+    border-top: 1rpx solid $color-divider;
+  }
+
+  &__panel-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: $spacing-sm;
+    margin-bottom: $spacing-sm;
+  }
+
+  &__panel-title {
+    font-size: 24rpx;
+    font-weight: 600;
+    color: $color-text-primary;
+    line-height: 1.4;
+  }
+
+  &__points {
+    display: flex;
+    flex-direction: column;
+    gap: $spacing-xs;
+  }
+
+  &__point {
+    display: flex;
+    align-items: flex-start;
+    gap: $spacing-xs;
+  }
+
+  &__point-dot {
+    flex-shrink: 0;
+    width: 10rpx;
+    height: 10rpx;
+    margin-top: 16rpx;
+    border-radius: 50%;
+    background: $color-text-tertiary;
+  }
+
+  &__point-dot--common {
+    background: $color-text-tertiary;
+  }
+
+  &__point-dot--rare {
+    background: $color-primary;
+  }
+
+  &__point-dot--epic {
+    background: $color-amber-700;
+  }
+
+  &__point-text {
+    flex: 1 1 auto;
+    min-width: 0;
+    font-size: $type-body;
+    color: $color-text-primary;
+    line-height: 1.6;
+  }
+
+  &__empty {
+    display: block;
+    font-size: 24rpx;
+    color: $color-text-tertiary;
+    line-height: 1.6;
+  }
+
+  &__interests {
+    margin-top: $spacing-md;
+  }
+
+  &__interests-label {
+    display: block;
+    margin-bottom: $spacing-xs;
+    font-size: 24rpx;
+    font-weight: 600;
+    color: $color-text-primary;
+    line-height: 1.4;
+  }
+
+  &__tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: $spacing-xs;
+  }
+
+  &__tag {
+    max-width: 100%;
+    padding: 4rpx 12rpx;
+    overflow: hidden;
+    border-radius: $radius-pill;
+    background: $color-divider;
+    font-size: 24rpx;
+    color: $color-text-secondary-on-light;
+    line-height: 1.4;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  &--reduce-motion &__panel,
+  &--reduce-motion &__photo {
+    transition: none;
+  }
+
+  &--reduce-motion &__skeleton {
+    animation: none;
+  }
+}
+
+@keyframes tablemate-roster-shimmer {
+  0% {
+    background-position: 120% 0;
+  }
+
+  100% {
+    background-position: -120% 0;
+  }
+}

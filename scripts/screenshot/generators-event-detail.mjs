@@ -3,11 +3,11 @@
 // action-bar redesign; docs/proposals/2026-10-16-event-detail-action-bar-design.md).
 //
 // Captures the action-bar states of pages/event-detail:
-//   locked        — grey-but-TAPPABLE 去评价 + 「活动结束后可填写反馈」hint
+//   locked        — grey-but-TAPPABLE 去评价 + 「结束后可评价」hint
 //   open          — primary 去评价 (solid brand purple)
 //   live-overlap  — primary 进入破冰 (👥 chip + live dot) with 去评价 demoted to
 //                   the --secondary outline variant (at most one solid CTA)
-//   submitted     — non-interactive 已评价 (✓)
+//   submitted     — quiet 看看下一场, no solid CTA
 //   prematch      — 招募中: no action bar at all
 //
 // The page is server-gated (`GET /api/events/:id/feedback-state`) and resolves
@@ -270,10 +270,11 @@ export function registerEventDetailGenerators(ctx) {
       feedbackState,
       withGroup: true,
     })
-    // The hero stamp is the 割裂感 fix: date + venue + street in the corner the
-    // card prints them. If only the table layer rendered, the page would be a
-    // post-event block grafted onto a pre-purchase hero.
-    await page.waitForSelector('.event-detail__hero-stamp', { state: 'visible', timeout: 10000 })
+    // The left-aligned hero is the 割裂感 fix: date kicker, title, then the
+    // venue/address footer on the same rail. If only the table layer rendered,
+    // the page would be a post-event block grafted onto a pre-purchase hero.
+    await page.waitForSelector('.event-detail__hero-kicker', { state: 'visible', timeout: 10000 })
+    await page.waitForSelector('.event-detail__hero-place', { state: 'visible', timeout: 10000 })
     await page.waitForSelector('.event-detail__table-faces', { state: 'visible', timeout: 10000 })
     const teaching = await page.evaluate(() => ({
       flow: document.querySelectorAll('.event-flow-strip').length,
@@ -307,7 +308,7 @@ export function registerEventDetailGenerators(ctx) {
   register('event-detail-ended-cancelled', () =>
     withBrowserPage(VIEWPORT_375, async (page) => {
       // A cancelled night has no table to show. It must still read as the same
-      // page (hero stamp + one 看看下一场) rather than falling back to a template.
+      // page (hero facts + one 看看下一场) rather than falling back to a template.
       await openEventDetail(page, {
         status: 'cancelled',
         startOffsetMs: -5 * HOUR_MS,

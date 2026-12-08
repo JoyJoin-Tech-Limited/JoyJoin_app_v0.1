@@ -162,29 +162,13 @@
     z-index: 0;
   }
 
-  // Terminal stamp = "when + where", right-aligned above the title. The card
-  // prints its date and venue top-right too, so tapping the card lands on the
-  // same corner of the same object, one beat later.
-  //
-  // Ink (polish): the warm gradient's three stops are named in $card-gradient-warm
-  // (do not repeat the hexes here — the brand-color guard scans comments too), and
-  // $color-text-secondary measured 4.59 / 4.38 / 4.33 across it — under 4.5:1 on
-  // the middle and right of EVERY line of small print in this hero, at a 12px
-  // effective size that gets no large-text exemption. -on-light is the token that
-  // exists for exactly this surface and measures 5.95 / 5.68 / 5.61.
-  &__hero-stamp {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-end;
-    margin-bottom: $spacing-sm;
-    text-align: right;
-  }
-
-  // The date anchors the stamp, so it takes full-strength ink and the heaviest
-  // weight; the venue and street below separate by weight alone. A fourth font
-  // size would be a fourth type role, and the page has three.
-  &__hero-date {
+  // Terminal hero now runs on one left rail (2026-12-08). The date is a kicker
+  // above the title; when + where close the block as one footer row. The old
+  // right-aligned stamp put three ragged lines in the prime corner and forced
+  // the eye to jump ~200rpx left to find the title.
+  &__hero-kicker {
     display: block;
+    margin-bottom: $spacing-sm;
     font-size: $type-caption;
     font-weight: $font-weight-semibold;
     color: $color-text-primary;
@@ -192,7 +176,6 @@
 
   &__hero-venue {
     display: block;
-    margin-top: 2rpx; // optical: closes the line box, not a spacing step
     font-size: $type-caption;
     font-weight: $font-weight-medium;
     color: $color-text-secondary-on-light;
@@ -200,10 +183,54 @@
 
   &__hero-address {
     display: block;
+    margin-top: 2rpx;
     font-size: $type-caption;
     font-weight: $font-weight-normal;
     line-height: 1.5;
     color: $color-text-secondary-on-light;
+  }
+
+  // Venue + street + copy action are one object, not three lines of metadata.
+  // The full row is the copy target (88rpx) because the address is the only
+  // fact a user still needs after the night.
+  &__hero-place {
+    display: flex;
+    align-items: center;
+    gap: $spacing-sm;
+    min-height: 88rpx;
+    margin-top: $spacing-md;
+    padding: $spacing-sm $spacing-md;
+    border-radius: $card-radius-sm;
+    background: rgba($color-primary, 0.06);
+
+    &--static {
+      padding-inline: 0;
+      background: transparent;
+    }
+
+    &:active {
+      opacity: 0.75;
+    }
+
+    &--pressed {
+      opacity: 0.75;
+    }
+  }
+
+  &__hero-place-icon {
+    flex-shrink: 0;
+  }
+
+  &__hero-place-copy {
+    flex: 1;
+    min-width: 0;
+  }
+
+  &__hero-copy {
+    flex-shrink: 0;
+    font-size: $type-caption;
+    font-weight: $font-weight-semibold;
+    color: $color-primary-dark;
   }
 
   // Theme identity, carried over from the card. One row: the table's own name for
@@ -231,7 +258,7 @@
     font-size: $type-caption;
     line-height: 1.5;
     // The one sentence explaining why this table existed was also the smallest
-    // and dimmest thing in the hero. hero ink, see __hero-stamp.
+    // and dimmest thing in the hero. hero ink, see __hero-venue.
     color: $color-text-secondary-on-light;
   }
 
@@ -281,13 +308,13 @@
     align-items: center;
   }
 
-  // 56rpx faces with the product's single overlap step scaled to the disc
-  // (-20rpx at 56rpx vs the card's -16rpx at 40rpx) so the cluster still reads
-  // as one table rather than a fan of cards.
+  // 64rpx faces with the product's single overlap step scaled to the disc
+  // (-24rpx at 64rpx) so the cluster still reads as one table rather than a
+  // fan of cards. The people should outweigh the door beneath them.
   &__table-face {
     box-sizing: border-box;
-    width: 56rpx;
-    height: 56rpx;
+    width: 64rpx;
+    height: 64rpx;
     border-radius: 50%;
     border: 2rpx solid;
     overflow: hidden;
@@ -295,7 +322,7 @@
     flex-shrink: 0;
 
     &:not(:first-child) {
-      margin-left: -20rpx;
+      margin-left: -24rpx;
     }
   }
 
@@ -305,18 +332,95 @@
     flex-shrink: 0;
 
     &:not(:first-child) {
-      margin-left: -20rpx;
+      margin-left: -24rpx;
     }
   }
 
-  // The page's only outward link. 88rpx minimum tap height even though the label
-  // is 24rpx — a link sized to its own text is a link users miss.
-  &__table-link {
+  // The page's only outward door. It used to be a 24rpx caption with an
+  // invisible 88rpx hit box, so the one action on the page looked like metadata.
+  &__table-door {
     display: flex;
     align-items: center;
+    justify-content: space-between;
+    min-height: 88rpx;
+    margin-top: $spacing-sm;
+    padding: 0 $spacing-md;
+    border-radius: $card-radius-sm;
+    background: rgba($color-primary, 0.06);
+
+    &:active {
+      opacity: 0.75;
+    }
+
+    &--pressed {
+      opacity: 0.75;
+    }
+  }
+
+  &__table-door-label {
+    font-size: 28rpx;
+    font-weight: $font-weight-semibold;
+    color: $color-primary-dark;
+  }
+
+  &__table-door-arrow {
+    font-size: 32rpx;
+    color: $color-primary-dark;
+  }
+
+  // ─── L3 评价价值 (2026-12-08) ────────────────────────────────────────────────
+  // The ended page has one job left: close the loop. This block states why
+  // feedback matters (mutual selection → WeChat) and leaves the verb to the
+  // bottom bar, so the same action never appears twice. The open state gets a
+  // light primary tint so it separates from the record cards above without
+  // becoming a second CTA.
+  &__feedback {
+    padding: $spacing-lg;
+    margin-bottom: $spacing-md;
+
+    &--open {
+      background: rgba($color-primary, 0.06);
+    }
+
+    &--pressed {
+      opacity: 0.75;
+    }
+  }
+
+  &__feedback-title {
+    display: block;
+    font-size: 32rpx;
+    font-weight: $font-weight-semibold;
+    line-height: 1.35;
+    color: $color-text-primary;
+  }
+
+  &__feedback-body {
+    display: block;
+    margin-top: $spacing-xs;
+    font-size: $type-body;
+    line-height: 1.5;
+    color: $color-text-secondary-on-light;
+  }
+
+  // Closed feedback is a status line, not a surface: it sits directly under the
+  // 看看这桌 doorway and closes the people layer without inventing a card.
+  &__feedback-closed {
+    display: block;
+    margin: (-$spacing-sm) 0 $spacing-md;
+    padding: 0 $spacing-lg;
+    font-size: $type-caption;
+    line-height: 1.5;
+    color: $color-text-secondary-on-light;
+  }
+
+  &__feedback-result {
+    display: flex;
+    align-items: center;
+    gap: $spacing-xs;
     min-height: 88rpx;
     margin-top: $spacing-xs;
-    font-size: $type-caption;
+    font-size: 28rpx;
     font-weight: $font-weight-semibold;
     color: $color-primary-dark;
 
@@ -324,37 +428,17 @@
       opacity: 0.7;
     }
 
-    // WeChat documents only class / id / element / ::before / ::after selectors
-    // in WXSS and recommends hover-class for press feedback, so a link whose
-    // device feedback was a haptic alone had no visual press. Mirrors :active so
-    // both renderers agree.
     &--pressed {
       opacity: 0.7;
     }
   }
 
-  // ─── L3 你留下的 (2026-12-07 P1) ────────────────────────────────────────────
-  // Same card shell as the facts card it replaces, one sentence of state, no
-  // CTA — the action bar owns the verb, so this layer never puts the same action
-  // in two places. It carries its own padding because it is a two-line status
-  // block, not a content card: the shell's uniform $spacing-lg would leave 40rpx
-  // of empty box around a 28rpx sentence.
-  &__yours {
-    padding: $spacing-md $spacing-lg;
-  }
-
-  &__yours-label {
+  &__refund-note {
     display: block;
-    margin-bottom: $spacing-xs;
+    margin-bottom: $spacing-sm;
     font-size: $type-caption;
+    line-height: 1.5;
     color: $color-text-secondary;
-    letter-spacing: 0.08em;
-  }
-
-  &__yours-line {
-    display: block;
-    font-size: $type-body;
-    color: $color-text-primary;
   }
 
   &__card {

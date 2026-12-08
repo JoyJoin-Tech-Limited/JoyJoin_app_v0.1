@@ -22,6 +22,7 @@ import Card from '../../components/ui/Card'
 import ArchetypeHead from '../../components/mascot/ArchetypeHead'
 import MissingArchetypePlaceholder from '../../components/mascot/MissingArchetypePlaceholder'
 import TablemateCard from '../../components/TablemateCard'
+import TablemateRosterCard from '../../components/TablemateRosterCard'
 import VacatedSeatCard from '../../components/TablemateCard/VacatedSeatCard'
 import TablemateDetailSheet from '../../components/TablemateDetailSheet'
 import VenueDealCard from '../../components/VenueDealCard'
@@ -45,7 +46,8 @@ import {
   writeGroupSeatBaseline,
 } from '../../lib/matching/groupSeatVacancy'
 import { STALE_TIME_GROUP_ANALYSIS_MS, TOAST_SHORT_MS, TOAST_MEDIUM_MS, MS_PER_MINUTE, MS_PER_HOUR } from '../../lib/utils/uiConstants'
-import { formatEventFactDateTime } from '../../lib/utils/eventDisplay'
+import { formatEventFactDateTime, resolveEventDetailPhase } from '../../lib/utils/eventDisplay'
+import { MINI_PROGRAM_ROUTES } from '../../lib/onboarding/onboardingRoutes'
 import {
   generateGroupRevealPoster,
   GROUP_REVEAL_CANVAS_ID,
@@ -115,6 +117,8 @@ export default function PoolGroupDetailPage() {
   // interests + industry). The sheet takes over the detail role, so the
   // member rows below stay collapsed behind a toggle by default (#1 polish).
   const [sheetMemberId, setSheetMemberId] = useState<string | null>(null)
+  const [expandedMemberId, setExpandedMemberId] = useState<string | null>(null)
+  const [rosterScrollTarget, setRosterScrollTarget] = useState<string | null>(null)
   const [isMemberListExpanded, setIsMemberListExpanded] = useState(false)
   // Deck scroll state: the "左滑看更多" hint chip shows until the first
   // scroll; progress dots take over from there. `deckOverflows` starts as a
@@ -135,6 +139,23 @@ export default function PoolGroupDetailPage() {
     const next = Math.max(0, Math.round(scrollLeft / deckPitchPxRef.current))
     setActiveDeckIndex((prev) => (prev === next ? prev : next))
   }, [])
+
+  // Terminal 桌友册: one card open at a time, and the opened card scrolls to
+  // the top of the viewport so its panel is never born below the fold.
+  const handleToggleRosterMember = useCallback(
+    (userId: string) => {
+      const next = expandedMemberId === userId ? null : userId
+      setExpandedMemberId(next)
+      setRosterScrollTarget(next ? `tablemate-roster-${userId}` : null)
+    },
+    [expandedMemberId],
+  )
+
+  useEffect(() => {
+    if (!rosterScrollTarget) return undefined
+    const timer = setTimeout(() => setRosterScrollTarget(null), 500)
+    return () => clearTimeout(timer)
+  }, [rosterScrollTarget])
 
   // Viewer-pair map for the deck strip + row temperature chips — same
   // construction as useMatchingStatusController (pairKey = sorted userIds).
@@ -188,7 +209,25 @@ export default function PoolGroupDetailPage() {
   // Vacated seats: remembered per-group seat baseline (storage) vs. the
   // server-advertised memberCount. Active groups only — collapsed/completed/
   // cancelled groups render no placeholders.
-  const groupStatus = poolGroup?.group.status ?? null
+  // The completion sweep never writes eventPoolGroups.status, so terminal
+  // detection must combine the group row with the clock. pool.status is the
+  // authoritative cancellation flag (added to the group payload 2026-12).
+  const resolvedDetailPhase = useMemo(() => {
+    if (!poolGroup) return null
+    return resolveEventDetailPhase({
+      status: poolGroup.pool.status ?? poolGroup.group.status,
+      dateTime: poolGroup.group.finalDateTime ?? poolGroup.pool.dateTime,
+    })
+  }, [poolGroup])
+  const isEndedGroup = resolvedDetailPhase === 'ended'
+  const isCancelledGroup = resolvedDetailPhase === 'cancelled'
+  const isTerminalGroup = isEndedGroup || isCancelledGroup
+
+  useEffect(() => {
+    if (!isEndedGroup) return
+    void Taro.setNavigationBarTitle({ title: '这桌人' })
+  }, [isEndedGroup])
+
   const surfaceSessionRef = useRef(0)
   const surfaceTrackedRef = useRef(-1)
   useDidShow(() => {
@@ -201,17 +240,16 @@ export default function PoolGroupDetailPage() {
     surfaceTrackedRef.current = session
     trackSurfaceView(
       'pool_group_detail',
-      groupStatus === 'completed'
-        ? 'completed'
-        : groupStatus === 'cancelled'
-          ? 'cancelled'
+      isCancelledGroup
+        ? 'cancelled'
+        : isEndedGroup
+          ? 'completed'
           : members.length > 1
             ? 'assigned'
             : 'pending',
     )
-  }, [poolGroup, groupStatus, members.length])
-  const isGroupActive =
-    Boolean(poolGroup) && !isCollapsedGroup && groupStatus !== 'completed' && groupStatus !== 'cancelled'
+  }, [poolGroup, isCancelledGroup, isEndedGroup, members.length])
+  const isGroupActive = Boolean(poolGroup) && !isCollapsedGroup && !isTerminalGroup
   const advertisedCount =
     poolGroup?.group.memberCount && poolGroup.group.memberCount > 0
       ? poolGroup.group.memberCount
@@ -310,15 +348,15 @@ export default function PoolGroupDetailPage() {
     flagEnabled: currentUser?.features?.venueDealsEnabled === true,
     isCollapsedGroup,
   })
-  const showVenueDealCard = venueDealState !== 'hidden'
+  const showVenueDealCard = !isTerminalGroup && venueDealState !== 'hidden'
   const dealImpressionsRef = useRef(new Set<string>())
   useEffect(() => {
-    if (venueDealState !== 'ticket' || !venueDeal || !poolGroup?.pool.id) return
+    if (isTerminalGroup || venueDealState !== 'ticket' || !venueDeal || !poolGroup?.pool.id) return
     const key = `${groupId}:${venueDeal.id}`
     if (dealImpressionsRef.current.has(key)) return
     dealImpressionsRef.current.add(key)
     trackVenueDealCardImpression({ poolId: poolGroup.pool.id, groupId, deal: venueDeal })
-  }, [venueDealState, venueDeal, poolGroup?.pool.id, groupId])
+  }, [isTerminalGroup, venueDealState, venueDeal, poolGroup?.pool.id, groupId])
 
   if (authLoading || isLoading) {
     return <LoadingScreen message='揭晓小队中…' />
@@ -388,6 +426,75 @@ export default function PoolGroupDetailPage() {
     })
   }
 
+  if (isTerminalGroup) {
+    return (
+      <ScrollView
+        className='pool-group-detail'
+        scrollY
+        enhanced
+        showScrollbar={false}
+        scrollIntoView={rosterScrollTarget || undefined}
+      >
+        <View className='pool-group-detail__scroll-inner pool-group-detail__scroll-inner--terminal'>
+          {isEndedGroup ? (
+            <View className='pool-group-detail__roster-page'>
+              <View className='pool-group-detail__roster-head'>
+                {group.groupNumber ? (
+                  <Text className='pool-group-detail__roster-group'>#{group.groupNumber}组</Text>
+                ) : (
+                  <View className='pool-group-detail__roster-group-spacer' />
+                )}
+                {group.matchScore != null ? (
+                  <Text className='pool-group-detail__roster-score'>合拍度 {group.matchScore}</Text>
+                ) : null}
+              </View>
+              {members.length === 0 ? (
+                <Text className='pool-group-detail__roster-empty'>这桌没有成员资料</Text>
+              ) : (
+                <View
+                  className='pool-group-detail__roster-list'
+                  role='list'
+                  aria-label='这桌人'
+                >
+                  {members.map((member) => (
+                    <TablemateRosterCard
+                      key={member.userId}
+                      member={member}
+                      viewerPair={viewerPairSummaryByMemberId.get(member.userId) ?? null}
+                      isCurrentUser={member.userId === currentUserId}
+                      expanded={expandedMemberId === member.userId}
+                      onToggle={() => handleToggleRosterMember(member.userId)}
+                      reduceMotion={shouldReduceMotion}
+                    />
+                  ))}
+                </View>
+              )}
+            </View>
+          ) : null}
+
+          {isCancelledGroup ? (
+            <View className='pool-group-detail__terminal-page'>
+              <Card className='pool-group-detail__terminal-card'>
+                <Text className='pool-group-detail__terminal-title'>这场没有成行</Text>
+                <Text className='pool-group-detail__terminal-refund'>报名费原路退回</Text>
+                <Text className='pool-group-detail__terminal-text'>有问题，回活动详情找客服</Text>
+                <Button
+                  className='pool-group-detail__terminal-cta'
+                  onClick={() => {
+                    haptics('light')
+                    void Taro.switchTab({ url: MINI_PROGRAM_ROUTES.discover })
+                  }}
+                >
+                  查看下一场
+                </Button>
+              </Card>
+            </View>
+          ) : null}
+        </View>
+      </ScrollView>
+    )
+  }
+
   return (
     <ScrollView
       className='pool-group-detail'
@@ -441,7 +548,7 @@ export default function PoolGroupDetailPage() {
         </Text>
         {group.matchScore != null ? (
           <View className='pool-group-detail__match-score'>
-            <Text className='pool-group-detail__match-score-text'>合拍度 {group.matchScore}分</Text>
+            <Text className='pool-group-detail__match-score-text'>合拍度 {group.matchScore}</Text>
           </View>
         ) : null}
       </View>

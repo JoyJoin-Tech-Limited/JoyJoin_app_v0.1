@@ -242,6 +242,8 @@ export interface PoolGroupSourceSummary {
   city?: string | null
   district?: string | null
   dateTime?: string | null
+  /** Pool lifecycle status; lets the terminal group page distinguish ended from cancelled. */
+  status?: string | null
   /** S3：池级保底承诺真值（服务端计算）。缺省/false 一律无承诺。 */
   hasGuaranteedDeal?: boolean
   /** S3：保底绑定是否存在（不论权益当前是否可兑现）。撤销后仍为 true → 「已调整」 */

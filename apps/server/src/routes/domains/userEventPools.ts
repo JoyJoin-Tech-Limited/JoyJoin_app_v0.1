@@ -1751,6 +1751,10 @@ export function registerUserEventPoolRoutes(app: Express): void {
             city: pool.city,
             district: pool.district,
             dateTime: pool.dateTime,
+            // 2026-12-08: group.status is not written by the completion sweep,
+            // so the terminal squad page needs the pool's own lifecycle status
+            // to tell 已结束 from 已取消.
+            status: pool.status,
             // S3：保底真值随同一响应下发，避免两次请求之间的状态竞争
             hasGuaranteedDeal: await computeHasGuaranteedDeal(pool),
             // 「当前保底仍有效」与「这桌基于保底绑定成局」是两个事实：

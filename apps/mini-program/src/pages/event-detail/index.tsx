@@ -22,6 +22,7 @@ import { useJoyJoinNavigation } from '../../hooks/navigation/useJoyJoinNavigatio
 import JoyJoinLoadingScreen from '../../components/loading/JoyJoinLoadingScreen'
 import ArchetypeHead from '../../components/mascot/ArchetypeHead'
 import MissingArchetypePlaceholder from '../../components/mascot/MissingArchetypePlaceholder'
+import JoyJoinIcon from '../../components/ui/JoyJoinIcon'
 import { getOracleCardCornerAsset } from '../../components/discover/oracleCardAssets'
 import EventFlowStrip from '../../components/event-detail/EventFlowStrip'
 import EventActivityGuide from '../../components/event-detail/EventActivityGuide'
@@ -128,8 +129,8 @@ export default function EventDetailPage() {
   if (authLoading || isLoading) {
     return (
       <JoyJoinLoadingScreen
-        title='活动详情加载中…'
-        subtitle={`${DEFAULT_MASCOT_DISPLAY_NAME}在帮你读取这场活动的信息`}
+        title='加载中…'
+        subtitle={`${DEFAULT_MASCOT_DISPLAY_NAME}正在读取`}
       />
     )
   }
@@ -144,7 +145,7 @@ export default function EventDetailPage() {
             mode='widthFix'
             lazyLoad
           />
-          <Text className='event-detail__error-text'>加载活动详情没成功</Text>
+          <Text className='event-detail__error-text'>加载失败</Text>
           <Button className='event-detail__retry-btn' onClick={() => navigateBack()}>
             返回
           </Button>
@@ -195,6 +196,14 @@ export default function EventDetailPage() {
     typeof joinedEvent?.venueAddress === 'string' && joinedEvent.venueAddress.trim()
       ? joinedEvent.venueAddress.trim()
       : undefined
+  const eventPlaceText = [venueName ?? event.location, venueAddress].filter(Boolean).join('\n')
+  // A district label is not an address: only a street address earns the copy
+  // affordance. Without one the row stays plain text (no role, no hover, no lie).
+  const canCopyPlace = Boolean(venueAddress)
+  const terminalHeadcount =
+    isTerminalEvent && typeof joinedEvent?.groupSize === 'number' && joinedEvent.groupSize > 0
+      ? joinedEvent.groupSize
+      : undefined
   // The card's own type vignette, reused so the tap lands on a recognisably
   // identical surface. Zero new assets: the CDN manifest already ships one
   // illustration per event family.
@@ -230,7 +239,7 @@ export default function EventDetailPage() {
   // (2026-12-07 decision: 「已评价态允许没有实心按钮」/ no solid CTA once the
   // night is over). 去评价 keeps ownership while its window is open; every other
   // terminal branch — already reviewed, window closed, ineligible, cancelled —
-  // offers 看看下一场. `submitted` stays acknowledged as an inline hint so the
+  // offers 查看下一场. `submitted` stays acknowledged as an inline hint so the
   // user is not left wondering whether their feedback was received.
   const showNextEventCta = isTerminalEvent && !showOpenFeedback && !icebreakerTarget
   const showActionBar =
@@ -252,7 +261,7 @@ export default function EventDetailPage() {
   const handleFeedbackTap = () => {
     if (feedbackState === 'locked') {
       trackFeedbackEvent('feedback_locked_tap', { eventId })
-      Taro.showToast({ title: '活动结束后才能评价哦', icon: 'none', duration: TOAST_DEFAULT_MS })
+      Taro.showToast({ title: '结束后才能评价', icon: 'none', duration: TOAST_DEFAULT_MS })
       return
     }
     if (feedbackState !== 'open') return
@@ -277,6 +286,27 @@ export default function EventDetailPage() {
     if (!tableLinkTarget) return
     haptics('light')
     Taro.navigateTo({ url: tableLinkTarget })
+  }
+
+  const handleCopyAddress = () => {
+    if (!eventPlaceText) return
+    haptics('light')
+    Taro.setClipboardData({
+      data: eventPlaceText,
+      success: () => {
+        Taro.showToast({ title: '地址已复制', icon: 'none', duration: TOAST_DEFAULT_MS })
+      },
+      fail: () => {
+        Taro.showToast({ title: '复制失败', icon: 'none', duration: TOAST_DEFAULT_MS })
+      },
+    })
+  }
+
+  const handleFeedbackResultTap = () => {
+    haptics('light')
+    Taro.navigateTo({
+      url: `/pages/event-feedback/index?id=${encodeURIComponent(event.id)}&from=event_detail`,
+    })
   }
 
   return (
@@ -313,26 +343,8 @@ export default function EventDetailPage() {
           />
         ) : null}
         <View className='event-detail__hero-content'>
-          {isTerminalEvent ? (
-            /* "When + where" as one stamp (2026-12-07 final polish). The venue is
-               a fact about that night, not a service detail, so it dates the page
-               the way the card does: date, name, street, right-aligned above the
-               title. It used to be the first row of the footer's service card,
-               where it read as one more rented block beside a brochure and a help
-               button. Falls back to the pool's area string so a cancelled night
-               still says something true. Address is 24rpx like its neighbours and
-               separates by weight alone — a fourth size would be a fourth role. */
-            <View className='event-detail__hero-stamp'>
-              {event.dateTime ? (
-                <Text className='event-detail__hero-date'>{formatEventFactDateTime(event.dateTime)}</Text>
-              ) : null}
-              {venueName || event.location ? (
-                <Text className='event-detail__hero-venue'>{venueName ?? event.location}</Text>
-              ) : null}
-              {venueAddress ? (
-                <Text className='event-detail__hero-address'>{venueAddress}</Text>
-              ) : null}
-            </View>
+          {isTerminalEvent && event.dateTime ? (
+            <Text className='event-detail__hero-kicker'>{formatEventFactDateTime(event.dateTime)}</Text>
           ) : null}
           <Text className='event-detail__title'>{event.title ?? '悦聚活动'}</Text>
           {isTerminalEvent && themePill ? (
@@ -356,27 +368,57 @@ export default function EventDetailPage() {
               not the raw pool status — a finished night must never read 招募中. */}
           <View className='event-detail__hero-meta'>
             {event.type ? <Text className='event-detail__type-badge'>{event.type}</Text> : null}
-            {event.attendeeCount ? (
+            {isTerminalEvent ? (
+              terminalHeadcount ? (
+                <Text className='event-detail__type-badge'>{terminalHeadcount} 人</Text>
+              ) : null
+            ) : event.attendeeCount ? (
               <Text className='event-detail__type-badge'>{event.attendeeCount} 人</Text>
             ) : null}
             {getEventDetailPhaseLabel(detailPhase) ? (
               <Text className='event-detail__type-badge'>{getEventDetailPhaseLabel(detailPhase)}</Text>
             ) : null}
           </View>
+          {isTerminalEvent && eventPlaceText ? (
+            /* The venue is a fact about that night, not a service detail. It
+               closes the hero on the same left edge as the title instead of
+               floating in the opposite corner, and the whole row is the copy
+               target so the address never has to be read character by
+               character. */
+            <View
+              className={`event-detail__hero-place${canCopyPlace ? '' : ' event-detail__hero-place--static'}`}
+              hoverClass={canCopyPlace ? 'event-detail__hero-place--pressed' : 'none'}
+              hoverStayTime={100}
+              onClick={canCopyPlace ? handleCopyAddress : undefined}
+              role={canCopyPlace ? 'button' : undefined}
+              aria-label={canCopyPlace ? '复制地址' : undefined}
+            >
+              <JoyJoinIcon emoji='📍' size={24} className='event-detail__hero-place-icon' />
+              <View className='event-detail__hero-place-copy'>
+                {venueName || event.location ? (
+                  <Text className='event-detail__hero-venue'>{venueName ?? event.location}</Text>
+                ) : null}
+                {venueAddress ? (
+                  <Text className='event-detail__hero-address'>{venueAddress}</Text>
+                ) : null}
+              </View>
+              {canCopyPlace ? <Text className='event-detail__hero-copy'>复制地址</Text> : null}
+            </View>
+          ) : null}
         </View>
       </View>
 
       {/* Facts card (时间 / 地点) is a pre-event object. On a finished night the
-          date moves into the hero's date stamp and the place becomes a named
-          venue in the footer, so repeating both here would be the third copy of
-          the same two facts on one screen. */}
+          date becomes the hero kicker and the place closes the hero footer, so
+          repeating both here would be the third copy of the same two facts on
+          one screen. */}
       {!isTerminalEvent ? (
         <View className='event-detail__card'>
           <View className='event-detail__info-row'>
             <Text className='event-detail__info-label'>时间</Text>
             <View className='event-detail__info-value-group'>
               <Text className='event-detail__info-value'>{formatEventFactDateTime(event.dateTime)}</Text>
-              <Text className='event-detail__info-note'>建议提前 15 分钟到</Text>
+              <Text className='event-detail__info-note'>提前 15 分钟到</Text>
             </View>
           </View>
           <View className='event-detail__info-row'>
@@ -395,7 +437,7 @@ export default function EventDetailPage() {
           face row is the card's own anatomy at a larger size, in seat order,
           with the chemistry score beside the label rather than after the count
           so no fact is stated twice. */}
-      {isTerminalEvent && tableFaces.length > 0 ? (
+      {isEndedEvent && (tableFaces.length > 0 || Boolean(tableLinkTarget)) ? (
         <View className='event-detail__table'>
           <View className='event-detail__table-head'>
             <Text className='event-detail__table-label'>这桌人</Text>
@@ -409,7 +451,7 @@ export default function EventDetailPage() {
                 return (
                   <MissingArchetypePlaceholder
                     key={`event-detail-face-${faceIndex}`}
-                    size={56}
+                    size={64}
                     className='event-detail__table-face-unknown'
                   />
                 )
@@ -423,7 +465,7 @@ export default function EventDetailPage() {
                 >
                   <ArchetypeHead
                     archetype={archetype}
-                    size={56}
+                    size={64}
                     variant='head'
                     fallback='initial'
                     fallbackText={archetype.charAt(0).toUpperCase()}
@@ -435,35 +477,64 @@ export default function EventDetailPage() {
           {tableLinkTarget ? (
             // View, not Text: WXSS press feedback needs hover-class, which the
             // WeChat text component does not support — so the page's only
-            // outward link had a haptic but no visual press on device.
+            // outward link had a haptic but no visual press on device. The row
+            // is the doorway, not a caption: full-width tonal fill, 88rpx tall.
             <View
-              className='event-detail__table-link'
-              hoverClass='event-detail__table-link--pressed'
+              className='event-detail__table-door'
+              hoverClass='event-detail__table-door--pressed'
               hoverStayTime={100}
               onClick={handleTableTap}
+              role='button'
+              aria-label='查看完整桌友'
             >
-              <Text>看看这桌 ›</Text>
+              <Text className='event-detail__table-door-label'>查看这桌人</Text>
+              <Text className='event-detail__table-door-arrow' aria-hidden='true'>›</Text>
             </View>
           ) : null}
         </View>
       ) : null}
 
-      {/* ─── L3 你留下的 ───────────────────────────────────────────────────
-          The feedback flow's position, stated where the night's facts live
-          instead of only as a button label. One sentence per state and no CTA:
-          去评价 owns the action bar while its window is open, and the terminal
-          decision allows zero solid buttons once it closes. Repeating the verb
-          here would put the same action in two places (one fact, one home). */}
-      {isTerminalEvent && feedbackState && feedbackState !== 'ineligible' ? (
-        <View className='event-detail__card event-detail__yours'>
-          <Text className='event-detail__yours-label'>你留下的</Text>
-          <Text className='event-detail__yours-line'>
-            {feedbackState === 'open'
-              ? '这桌还没评价'
-              : feedbackState === 'submitted'
-                ? '你已经评价过这桌'
-                : '评价窗口已关闭'}
+      {/* Closed feedback is a state, not a payload: a full white card holding
+          four characters read as a component that failed to load. It becomes a
+          chrome-less line under the table, and the ended page resolves to three
+          layers — hero / people + status / support. */}
+      {isEndedEvent && feedbackState === 'closed' ? (
+        <Text className='event-detail__feedback-closed'>评价已截止</Text>
+      ) : null}
+
+      {/* ─── L3 评价价值 ───────────────────────────────────────────────────
+          The feedback flow is the only action on a finished night that gives
+          the reader something back, so the block states the exchange instead of
+          only naming the button. Open is the whole surface (tap anywhere); the
+          bottom bar owns the single solid CTA. Submitted routes into the
+          existing revealed state, where mutual matches live. */}
+      {(feedbackState === 'open' || feedbackState === 'submitted') && isEndedEvent ? (
+        <View
+          className={`event-detail__card event-detail__feedback${
+            feedbackState === 'open' ? ' event-detail__feedback--open' : ''
+          }`}
+          onClick={feedbackState === 'open' ? handleFeedbackTap : undefined}
+          role={feedbackState === 'open' ? 'button' : undefined}
+          hoverClass={feedbackState === 'open' ? 'event-detail__feedback--pressed' : 'none'}
+          hoverStayTime={100}
+        >
+          <Text className='event-detail__feedback-title'>
+            {feedbackState === 'open' ? '评价这桌' : '评价已提交'}
           </Text>
+          {feedbackState === 'open' ? (
+            <Text className='event-detail__feedback-body'>选出想再见的人，双方都选就能继续联系</Text>
+          ) : null}
+          {feedbackState === 'submitted' ? (
+            <View
+              className='event-detail__feedback-result'
+              role='button'
+              hoverClass='event-detail__feedback-result--pressed'
+              hoverStayTime={100}
+              onClick={handleFeedbackResultTap}
+            >
+              <Text>查看互选结果 ›</Text>
+            </View>
+          ) : null}
         </View>
       ) : null}
 
@@ -510,8 +581,11 @@ export default function EventDetailPage() {
             <View className='event-detail__flow-divider' aria-hidden='true' />
           </>
         ) : null}
+        {isCancelledEvent ? (
+          <Text className='event-detail__refund-note'>报名费原路退回</Text>
+        ) : null}
         <View className='event-detail__support-row'>
-          <Text className='event-detail__support-subtitle'>需要帮忙？活动安排、签到、现场问题都能问</Text>
+          <Text className='event-detail__support-subtitle'>有问题找客服</Text>
           {/* Native WeChat customer-service session (open-type="contact") —
               no QR asset to maintain, user never leaves the mini program.
               sessionFrom carries the surface + event for agent context. */}
@@ -538,7 +612,7 @@ export default function EventDetailPage() {
             {icebreakerTarget ? (
               <Button
                 className='event-detail__cta event-detail__cta--live'
-                aria-label='进入破冰，活动进行中'
+                aria-label='进入破冰'
                 onClick={handleIcebreakerTap}
               >
                 <Text>进入破冰</Text>
@@ -550,14 +624,14 @@ export default function EventDetailPage() {
                 className={`event-detail__cta${
                   icebreakerTarget ? ' event-detail__cta--secondary' : ''
                 }`}
-                aria-label='去评价这场活动'
+                aria-label='去评价'
                 onClick={handleFeedbackTap}
               >
                 去评价
               </Button>
             ) : null}
             {/*
-              看看下一场 is the terminal page's ONLY affordance, so it carries no
+              查看下一场 is the terminal page's ONLY affordance, so it carries no
               `aria-label`: the visible label already supplies the accessible name,
               and duplicating it was 6 characters of pure redundancy. The reviewed
               acknowledgment deliberately does NOT live here — the review a reader
@@ -570,20 +644,20 @@ export default function EventDetailPage() {
                 className='event-detail__cta event-detail__cta--secondary'
                 onClick={handleNextEventTap}
               >
-                <Text>看看下一场</Text>
+                <Text>查看下一场</Text>
               </Button>
             ) : null}
             {showLockedFeedback ? (
               <>
                 <Button
                   className='event-detail__cta event-detail__cta--locked'
-                  aria-label='去评价，活动结束后开放'
+                  aria-label='去评价，结束后开放'
                   aria-disabled='true'
                   onClick={handleFeedbackTap}
                 >
                   去评价
                 </Button>
-                <Text className='event-detail__action-hint'>活动结束后可填写反馈</Text>
+                <Text className='event-detail__action-hint'>结束后可评价</Text>
               </>
             ) : null}
           </View>

@@ -30,7 +30,7 @@ describe('pool-group-detail × VenueDealCard 接线', () => {
   })
 
   it('整卡不渲染的默认路径与 collapsed 排除由真值表 hidden 承担', () => {
-    expect(pageSource).toContain("const showVenueDealCard = venueDealState !== 'hidden'")
+    expect(pageSource).toContain("const showVenueDealCard = !isTerminalGroup && venueDealState !== 'hidden'")
     expect(pageSource).toContain('isCollapsedGroup,')
   })
 
@@ -46,7 +46,7 @@ describe('pool-group-detail × VenueDealCard 接线', () => {
 
   it('S6 曝光按 group+deal 去重且只发 ticket，点卡先于导航', () => {
     expect(pageSource).toContain('dealImpressionsRef = useRef(new Set<string>())')
-    expect(pageSource).toContain("if (venueDealState !== 'ticket' || !venueDeal || !poolGroup?.pool.id) return")
+    expect(pageSource).toContain("if (isTerminalGroup || venueDealState !== 'ticket' || !venueDeal || !poolGroup?.pool.id) return")
     expect(pageSource).toContain('const key = `${groupId}:${venueDeal.id}`')
     expect(pageSource).toContain('trackVenueDealCardImpression({ poolId: poolGroup.pool.id, groupId, deal: venueDeal })')
     const tap = pageSource.indexOf('trackVenueDealCardTap({ poolId: pool.id, groupId, deal: venueDeal })')

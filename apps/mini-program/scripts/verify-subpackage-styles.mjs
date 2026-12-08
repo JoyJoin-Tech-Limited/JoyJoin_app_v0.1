@@ -93,6 +93,9 @@ const REQUIREMENTS = [
     selectors: [
       'tablemate-card__art{',
       'tablemate-card__temp-chip{',
+      // 已结束桌友册 (2026-12): full-width identity card + inline panel.
+      'tablemate-roster-card__face{',
+      'tablemate-roster-card__panel--open{',
       'pool-group-detail__deck-track',
       // 成员详情浮层 (2026-08-16): deck card taps open TablemateDetailSheet.
       'tablemate-sheet__surface{',

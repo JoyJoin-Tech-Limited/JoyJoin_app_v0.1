@@ -3,6 +3,10 @@
 // TablemateCard (桌友卡) styles co-compiled into the page WXSS so the deck
 // strip can never lose its rules to style chunking.
 @use '../../components/TablemateCard/index.scss';
+// TablemateRosterCard (已结束桌友册) — full-width identity row + inline panel.
+// Aliased because two `@use`d files named index.scss collide on the default
+// "index" namespace.
+@use '../../components/TablemateRosterCard/index.scss' as tablemate-roster;
 // TablemateDetailSheet (成员详情浮层) — co-compiled for the same reason.
 // Aliased: two `@use`d files both named index.scss would otherwise collide
 // on the default "index" namespace and fail the sass build.
@@ -142,13 +146,13 @@
     margin-left: $spacing-sm;
     padding: $spacing-sm $spacing-md;
     border-radius: 9999rpx;
-    background: rgba($color-secondary, 0.12);
+    background: rgba($color-primary, 0.08);
   }
 
   &__match-score-text {
     font-size: $font-size-base;
     font-weight: $font-weight-semibold;
-    color: $color-secondary;
+    color: $color-primary-dark;
   }
 
   &__card {
@@ -635,6 +639,115 @@
     font-size: $font-size-sm;
     font-weight: $font-weight-semibold;
     white-space: nowrap;
+  }
+
+  // ── Terminal 桌友册 (2026-12 after-event redesign) ──────────────────
+  // Completed: one-line header + full-width identity cards. Cancelled: one
+  // honest status card. Everything pre-event (venue, rules, deck, share,
+  // gathering room) is intentionally absent here.
+  &__scroll-inner--terminal {
+    @include safe-area-bottom-padding(padding-bottom, $spacing-xl);
+  }
+
+  &__roster-page {
+    padding-top: $spacing-xs;
+  }
+
+  &__roster-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: $spacing-sm;
+    margin-bottom: $spacing-md;
+    // Align to the roster card's inner text edge (card padding = $spacing-md),
+    // not to an arbitrary 8rpx inset that matched neither edge.
+    padding: 0 $spacing-md;
+  }
+
+  &__roster-group {
+    flex-shrink: 0;
+    font-size: 24rpx;
+    font-weight: 500;
+    color: $color-text-secondary;
+    line-height: 1.4;
+  }
+
+  &__roster-group-spacer {
+    flex: 1 1 auto;
+  }
+
+  &__roster-score {
+    flex-shrink: 0;
+    font-size: $type-title;
+    font-weight: 600;
+    color: $color-text-primary;
+    line-height: 1.3;
+  }
+
+  &__roster-list {
+    display: flex;
+    flex-direction: column;
+  }
+
+  &__roster-empty {
+    display: block;
+    padding: $spacing-xl 0;
+    text-align: center;
+    font-size: 24rpx;
+    color: $color-text-secondary;
+    line-height: 1.6;
+  }
+
+  // Cancelled is not a 桌友册; it is one centred status card so the empty space
+  // reads as calm rather than as a page that failed to finish loading.
+  &__terminal-page {
+    @include scroll-view-centered-state;
+    padding: 0;
+    text-align: left;
+  }
+
+  &__terminal-card {
+    width: 100%;
+    margin-top: 0;
+    padding: $spacing-xl $spacing-lg;
+  }
+
+  &__terminal-title {
+    display: block;
+    margin-bottom: $spacing-sm;
+    font-size: $type-caption;
+    font-weight: $font-weight-semibold;
+    letter-spacing: 0.08em;
+    color: $color-text-secondary;
+    line-height: 1.4;
+  }
+
+  &__terminal-refund {
+    display: block;
+    margin-bottom: $spacing-sm;
+    font-size: $type-title;
+    font-weight: $font-weight-semibold;
+    color: $color-text-primary;
+    line-height: 1.4;
+  }
+
+  &__terminal-text {
+    display: block;
+    margin-bottom: $spacing-xs;
+    font-size: $type-caption;
+    color: $color-text-secondary-on-light;
+    line-height: 1.6;
+  }
+
+  // Same brand-secondary outline as event-detail's terminal 看看下一场: the
+  // grey/dark variant read as a disabled control on the other screen.
+  &__terminal-cta.joy-button {
+    width: 100%;
+    margin-top: $spacing-xl;
+    background: $color-surface;
+    border: 2rpx solid rgba($color-primary, 0.45);
+    color: $color-primary-dark;
+    box-shadow: none;
   }
 
   &__spacer {

@@ -89,15 +89,15 @@ describe('event-detail action bar (2026-10-16 feedback activation)', () => {
     expect(lockedBlock).toContain('onClick={handleFeedbackTap}')
     expect(lockedBlock).toContain('aria-disabled')
     expect(lockedBlock).not.toMatch(/\sdisabled\b/)
-    expect(tsx).toContain("Taro.showToast({ title: '活动结束后才能评价哦'")
+    expect(tsx).toContain("Taro.showToast({ title: '结束后才能评价'")
   })
 
-  it('closes a reviewed terminal page with a secondary 看看下一场, never a solid CTA', () => {
+  it('closes a reviewed terminal page with a secondary 查看下一场, never a solid CTA', () => {
     // 2026-12-07 user decision: 已评价态允许没有实心按钮. The old state was a
     // native-disabled full-width pill with no onward route — a dead end.
     expect(nextEventBlock).toContain('event-detail__cta--secondary')
     expect(nextEventBlock).not.toContain('event-detail__cta--locked')
-    expect(nextEventBlock).toContain('看看下一场')
+    expect(nextEventBlock).toContain('查看下一场')
     expect(nextEventBlock).toContain('handleNextEventTap')
     // No native `disabled` on any Button: the terminal bar has nothing left to
     // block, so the platform disabled-colour trap has no subject. Scoped to a
@@ -159,7 +159,7 @@ describe('event-detail pool icebreaker window (2026-10-16 fix)', () => {
 //
 // 2026-12-07: no CTA on this page uses native `disabled` any more — the
 // reviewed terminal state (已评价) was a dead-end pill and now renders a
-// secondary 看看下一场 instead. The `--done` variant and its `[disabled]`
+// secondary 查看下一场 instead. The `--done` variant and its `[disabled]`
 // override are retained ON PURPOSE as the written record of the trap (the
 // override is what makes the rule discoverable), so this block locks the
 // SCSS rule rather than a TSX call site.
@@ -197,16 +197,15 @@ describe('event-detail trust layer insertion order (2026-10-21 lock)', () => {
   })
 
   it('renders at most four content blocks, in either phase', () => {
-    // Four card-class sites exist in source, but the facts card and 你留下的 are
-    // mutually exclusive by gate: facts are future-tense (when/where to arrive)
-    // and 你留下的 is past-tense (what is left to do). So at most three cards
-    // render beside the hero.
-    expect(tsx.match(/className='event-detail__card/g)?.length).toBe(4)
+    // Four card-class sites exist in source, but the facts card, the feedback
+    // value block, and the trust card are mutually exclusive by phase. The
+    // feedback block is ended-only, so at most three cards render beside the hero.
+    expect(tsx.match(/event-detail__card/g)?.length).toBe(4)
     expect(tsx).toContain('{!isTerminalEvent ? (')
-    expect(tsx).toContain('className=\'event-detail__card event-detail__yours\'')
-    // The 你留下的 card is terminal-only, which is what makes the count safe.
-    const yoursIdx = tsx.indexOf("className='event-detail__card event-detail__yours'")
-    expect(tsx.slice(0, yoursIdx)).toContain('{isTerminalEvent && feedbackState')
+    expect(tsx).toContain('event-detail__feedback')
+    // The feedback block is ended-only, which is what makes the count safe.
+    const feedbackIdx = tsx.indexOf('event-detail__feedback')
+    expect(tsx.slice(0, feedbackIdx)).toContain('{isEndedEvent && feedbackState')
     expect(tsx).toContain("className='event-detail__hero event-detail__hero--animated'")
     expect(tsx).not.toContain('event-detail__description-title')
     expect(tsx).not.toContain('>活动介绍<')
@@ -273,7 +272,7 @@ describe('event-detail trust layer insertion order (2026-10-21 lock)', () => {
 describe('event-detail information subtraction (2026-12-02)', () => {
   it('keeps the arrival advice as a quiet note under the time value', () => {
     expect(tsx).toContain('event-detail__info-note')
-    expect(tsx).toContain('建议提前 15 分钟到')
+    expect(tsx).toContain('提前 15 分钟到')
     expect(tsx).toContain('{!isTerminalEvent ? (')
     // 2026-12-07: the suppression now reads the derived phase instead of the
     // raw pool status, so a test pool parked on `active` (never swept) still
@@ -295,29 +294,35 @@ describe('event-detail information subtraction (2026-12-02)', () => {
   })
 
   it('keeps support to one scope line inside the closing card', () => {
-    expect(tsx).toContain('活动安排、签到、现场问题都能问')
+    expect(tsx).toContain('有问题找客服')
+    expect(tsx).not.toContain('活动安排、签到、现场问题都能问')
     expect(tsx).not.toContain('点这里直接和悦聚客服聊')
     expect(tsx).toContain("event-detail__support-row")
     expect(tsx).not.toContain('event-detail__support-copy')
   })
 
   it('states headcount and status once, in the hero meta (Wave 1)', () => {
+    // The terminal headcount uses the seated table size, not the pool's
+    // registration count (2026-12-08). The non-terminal line remains one render.
     expect(tsx.match(/\{event\.attendeeCount\} 人/g)?.length).toBe(1)
+    expect(tsx).toContain('terminalHeadcount')
+    expect(tsx).toContain('joinedEvent?.groupSize')
     // Counts the RENDERED form only — the ternary test on the preceding line
     // calls the same helper without braces, so it is not a second render.
     expect(tsx.match(/\{getEventDetailPhaseLabel\(detailPhase\)\}/g)?.length).toBe(1)
     expect(tsx).not.toContain("event-detail__info-label'>人数")
     expect(tsx).not.toContain("event-detail__info-label'>状态")
     // Two info-row sites, both inside the facts card, and that card is gated off
-    // on terminal events. The venue is NOT one of them: since the 2026-12-07 final
-    // polish it dates the night in the hero's when+where stamp, which is where the
-    // card prints it too. So a reader meets the place once, in the corner they
-    // already learned on the card — never as a third fact row beside a help button.
+    // on terminal events. The venue is NOT one of them: on an ended night it
+    // closes the hero as a copyable footer, on the same left rail as the title.
     expect(tsx.match(/className='event-detail__info-row'/g)?.length).toBe(2)
     expect(tsx.match(/event-detail__info-label'>地点/g)?.length).toBe(1)
     expect(tsx).toContain('{venueName || event.location ? (')
     expect(tsx).toContain("event-detail__hero-venue")
     expect(tsx).toContain("event-detail__hero-address")
+    expect(tsx).toContain("event-detail__hero-place")
+    expect(tsx).toContain('复制地址')
+    expect(tsx).not.toContain('event-detail__hero-stamp')
   })
 })
 
@@ -339,7 +344,7 @@ describe('event-detail terminal state (2026-12-07)', () => {
     // must never happen is rendering it under a terminal phase. Locking the
     // gate — not the absence of the copy — is the honest assertion here.
     expect(tsx).toContain('{!isTerminalEvent ? (')
-    expect(tsx).toContain('建议提前 15 分钟到')
+    expect(tsx).toContain('提前 15 分钟到')
   })
 
   it('deleted 城市桌点 rather than keeping a dead partner fact', () => {
@@ -351,7 +356,7 @@ describe('event-detail terminal state (2026-12-07)', () => {
     expect(tsx).toContain('{event.location || \'地点待定\'}')
   })
 
-  it('offers 看看下一场 as the only terminal action, via switchTab', () => {
+  it('offers 查看下一场 as the only terminal action, via switchTab', () => {
     // Discover is a TAB. navigateTo on a tab target fails silently and would
     // strand the reader on a page whose only affordance is dead.
     expect(tsx).toContain('showNextEventCta')
@@ -368,5 +373,65 @@ describe('event-detail terminal state (2026-12-07)', () => {
     // Every action-bar branch except the two solid primaries (live / open
     // feedback) must render the secondary outline.
     expect(tsx).toContain("event-detail__cta--secondary")
+  })
+
+  it('runs the ended hero on one left rail: kicker above title, place footer below', () => {
+    const kickerIdx = tsx.indexOf('event-detail__hero-kicker')
+    const titleIdx = tsx.indexOf("className='event-detail__title'")
+    const metaIdx = tsx.indexOf('event-detail__hero-meta')
+    const placeIdx = tsx.indexOf('event-detail__hero-place')
+    expect(kickerIdx).toBeGreaterThan(-1)
+    expect(kickerIdx).toBeLessThan(titleIdx)
+    expect(titleIdx).toBeLessThan(metaIdx)
+    expect(metaIdx).toBeLessThan(placeIdx)
+    expect(scss).toContain('&__hero-kicker')
+    expect(scss).toContain('&__hero-place')
+    expect(scss).toContain('&__hero-copy')
+    // The right-aligned corner stamp is retired.
+    expect(scss).not.toContain('&__hero-stamp')
+    expect(scss).not.toContain('&__hero-date')
+  })
+
+  it('turns 查看这桌人 into a full-width 88rpx door, ended-only', () => {
+    expect(tsx).toContain('{isEndedEvent && (tableFaces.length > 0 || Boolean(tableLinkTarget)) ? (')
+    expect(tsx).toContain("event-detail__table-door")
+    expect(tsx).toContain("event-detail__table-door-label'>查看这桌人")
+    expect(scss).toMatch(/&__table-door\s*\{[^}]*min-height:\s*88rpx/)
+    expect(tsx).not.toContain('event-detail__table-link')
+  })
+
+  it('states the feedback exchange without burying the value proposition', () => {
+    expect(tsx).toContain('选出想再见的人，双方都选就能继续联系')
+    expect(tsx).toContain("event-detail__feedback-title'>")
+    expect(tsx).toContain('查看互选结果 ›')
+    // One verb, one entry: the card states why, the bottom bar owns the action.
+    expect(tsx).not.toContain('event-detail__feedback-link')
+    expect(scss).toContain('&__feedback-title')
+    expect(scss).toContain('font-size: 32rpx')
+  })
+
+  it('renders closed feedback as a status line, not a tombstone card', () => {
+    expect(tsx).toContain("feedbackState === 'closed' ? (")
+    expect(tsx).toContain('event-detail__feedback-closed')
+    expect(scss).toContain('&__feedback-closed')
+    // Closed never enters the card branch.
+    expect(tsx).toContain("(feedbackState === 'open' || feedbackState === 'submitted') && isEndedEvent ? (")
+  })
+
+  it('gates the terminal place row copy affordance on a real street address', () => {
+    expect(tsx).toContain('const canCopyPlace = Boolean(venueAddress)')
+    expect(tsx).toContain("hoverClass={canCopyPlace ? 'event-detail__hero-place--pressed' : 'none'}")
+    expect(tsx).toContain('role={canCopyPlace ?')
+    expect(tsx).toContain('event-detail__hero-place--static')
+  })
+
+  it('hides the table and feedback blocks entirely on a cancelled event', () => {
+    // Both surfaces are ended-only; a cancelled night has no table to remember
+    // and no feedback to leave.
+    expect(tsx).toContain('{isEndedEvent && (tableFaces.length > 0 || Boolean(tableLinkTarget)) ? (')
+    expect(tsx).toContain("(feedbackState === 'open' || feedbackState === 'submitted') && isEndedEvent")
+    expect(tsx).not.toContain('{isTerminalEvent && tableFaces')
+    expect(tsx).toContain('报名费原路退回')
+    expect(scss).toContain('&__refund-note')
   })
 })

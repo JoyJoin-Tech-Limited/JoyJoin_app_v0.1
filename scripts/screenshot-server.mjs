@@ -10,6 +10,7 @@ import { registerEventDetailGenerators } from './screenshot/generators-event-det
 import { registerCheckoutConversionGenerators } from './screenshot/generators-checkout-conversion.mjs'
 import { registerSubtractionPoolRegistrationGenerators } from './screenshot/generators-subtraction-pool-registration.mjs'
 import { registerRewardsGenerators } from './screenshot/generators-rewards.mjs'
+import { registerPoolGroupGenerators } from './screenshot/generators-pool-group.mjs'
 
 const app = express()
 const PORT = process.env.SCREENSHOT_PORT || 9000
@@ -171,6 +172,7 @@ registerEventDetailGenerators(generatorCtx)
 registerCheckoutConversionGenerators(generatorCtx)
 registerSubtractionPoolRegistrationGenerators(generatorCtx)
 registerRewardsGenerators(generatorCtx)
+registerPoolGroupGenerators(generatorCtx)
 
 // ─── Generators ──────────────────────────────────────────────────
 
