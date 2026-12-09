@@ -248,9 +248,9 @@ JoyJoin 不是以“交友”为主诉的平台，而是以线下小桌体验为
 |---|---|---|---|
 | 游客 next-horizon | `登录后，悦仔就开始为你寻找同频的人` | `登录后，悦仔会按这张卡帮你找局。` | 删“同频”，把承诺落到“按卡找局” |
 | 解读兜底 | `悦仔的解读暂时不可用，先看看你的氛围卡吧` | `解读暂时不可用。先看卡面。` | 一句一个动作，不替用户软下来 |
-| 海报生成失败 | `卡片生成遇到小状况，再试试~` | `卡片没生成，再试一次。` | 去 `~`、去“小状况”，5 个分享入口统一 |
+| 海报生成失败 | `卡片生成遇到小状况，再试试~` | `卡片没生成，再试一次` | 去 `~`、去“小状况”，5 个分享入口统一；句末句号按 §17 去掉（2026-12-08） |
 | 海报生成中 | `正在渲染全息卡面…` | `正在生成卡面…` | 加载文案说人话，不用印刷术语 |
-| 短片失败 | `动态短片暂时生成不了，先用静态卡面分享吧~` | `短片没生成，先用静态卡面分享。` | 去 `~`，先事实后下一步 |
+| 短片失败 | `动态短片暂时生成不了，先用静态卡面分享吧~` | `短片没生成，先用静态卡面分享` | 去 `~`，先事实后下一步；句末句号按 §17 去掉（2026-12-08） |
 
 ### 资料确认页改动
 
@@ -397,6 +397,8 @@ AURA 仍只在签核位置出现；`同频率` 仍只做内部指标。三处二
 - `onboardingVoice.ts` 清掉 158 个句末句号；气泡行不再以 `。` 收尾。
 - `profile-settings` 的 AURA 说明改为 `排桌由自研 AURA 引擎完成`。
 - `essential-data`、`extended-data`、`profile-review`、`matching-status`、`events`、`center-hub`、`connections`、`discover`、`PersonalityTestIntro` 共 40 条短文案去掉句末句号；两句话的状态文案合并为一句，句中标点保留。
+- `2026-12-08`：结果页揭晓流程 8 条状态文案去掉句末句号（`results/SlotStage`、`RevealStage`、`BridgeStage`、`hooks/useResultsRevealSequence`），同组文案的 ASCII `...` 统一为 `…`。
+- `2026-12-08`（全局清点）：除豁免面外，全小程序 102 条单句 UI 文案去掉句末句号 —— 加载气泡（`lib/utils/loadingWhispers`）、支付状态与升级提示（`paymentFlowController`、`blind-box-payment`、`event-ticket-payment`）、分享/相册权限与失败 toast（`useInsightPosterShare`、`useProfileCardShare`、`useKeepsakeCard`、`useResultShareActions`、`handoffCopy`）、排桌/活动/反馈状态（`matching-status`、`events`、`event-feedback`、`pool-registration/*`）、邀请与个人故事（`duoCopy`、`profile-linked/invite`、`storyModel`）、揭晓气泡（`squadUnboxingViewModels`）等。多句正文、气场精读签名与原型叙事、街头盲盒/阿浪、现场破冰、条款与对外分享文案按规则保留；省略号统一为 `…`。
 - 相关 source-lock 测试同步更新；`copy-length` 基线从 16 条收敛到 10 条。
 
 验证：mini-program 定向 25 files / 284 tests、shared `onboardingVoice` 9 tests、typecheck、guardrails 0 errors / 13 warnings、copy-length 1326 条 / 10 基线 / 0 新增。

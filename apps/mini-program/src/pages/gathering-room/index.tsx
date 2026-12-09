@@ -258,7 +258,7 @@ export default function GatheringRoomPage() {
         <StatusCard
           tone='error'
           title='房间加载没成功'
-          description='可能是网络晃了一下，再试一次看看吧'
+          description='网络断了一下 再试一次'
           action={{ label: '重试', onClick: controller.retry }}
           footer={(
             <Button variant='secondary' onClick={navigateBackOrEventsTab}>

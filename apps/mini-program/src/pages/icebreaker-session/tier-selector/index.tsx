@@ -79,19 +79,19 @@ export const TIER_OPTIONS: Array<{
     id: 'breeze',
     duration: '40min',
     gameCount: '2 个游戏',
-    description: '轻松开场，让大家慢慢熟络',
+    description: '两个小游戏开场，先熟起来',
   },
   {
     id: 'glow',
     duration: '60min',
     gameCount: '3 个游戏',
-    description: '深度交流，适合想要走心的晚上',
+    description: '想聊点真的，选这个',
   },
   {
     id: 'blaze',
     duration: '90min',
     gameCount: '5-6 个游戏',
-    description: '游戏管够，不爱说话也能玩得开',
+    description: '五六个游戏接力，不用想话题',
   },
 ]
 
@@ -108,24 +108,24 @@ export const VIBE_OPTIONS: Array<{
 
 const YUEZAI_REACTIONS: Record<TierMachineId, Record<VibeId, string>> = {
   breeze: {
-    deep_chat: '先轻后深，是个聪明的节奏～',
-    balanced: '轻松开场，大家很快就能放下拘谨～',
-    play_fun: '从 playful 开始，气氛会升得很快！',
+    deep_chat: '40 分钟，聊得轻一点。',
+    balanced: '40 分钟，两个游戏热身。',
+    play_fun: '40 分钟，先玩起来。',
   },
   glow: {
-    deep_chat: '这个深度刚刚好，适合今晚的大家。',
-    balanced: '经典组合，稳妥又有惊喜。',
-    play_fun: '有深度也有游戏，大家会玩得很尽兴。',
+    deep_chat: '60 分钟，聊的时间多一点。',
+    balanced: '60 分钟，聊和玩各一半。',
+    play_fun: '60 分钟，玩得多一点。',
   },
   blaze: {
-    deep_chat: '全量深聊，适合已经熟悉的朋友们。',
-    balanced: '狂欢局开场，今晚记忆点会很足。',
-    play_fun: '游戏一个接一个，气氛会一路走高！',
+    deep_chat: '90 分钟，聊得深也玩得开。',
+    balanced: '90 分钟，环节一个接一个。',
+    play_fun: '90 分钟，游戏一个接一个。',
   },
   custom: {
-    deep_chat: '这一局你来搭，全场节奏听你指挥～',
-    balanced: '这一局你来搭，全场节奏听你指挥～',
-    play_fun: '这一局你来搭，全场节奏听你指挥～',
+    deep_chat: '顺序你排，时间你定。',
+    balanced: '顺序你排，时间你定。',
+    play_fun: '顺序你排，时间你定。',
   },
 }
 
@@ -572,12 +572,12 @@ export default function TierSelectorPage() {
         <Text className='tier-selector__title'>
           {displayName ? `${displayName}，你来定今晚的调调` : '为今晚的大家，选个开场节奏'}
         </Text>
-        <Text className='tier-selector__subtitle'>环节对了，大家很快就能熟络起来</Text>
+        <Text className='tier-selector__subtitle'>选好时长和玩法，今晚按这个顺序走</Text>
       </View>
 
       {/* Tier selection surface */}
       <View className='tier-selector__section'>
-        <Text className='tier-selector__section-label'>由你决定今晚的节奏</Text>
+        <Text className='tier-selector__section-label'>今晚的节奏</Text>
 
         <View className='tier-selector__preset-list'>
               {TIER_PRESETS.map((preset) => {
@@ -718,11 +718,11 @@ export default function TierSelectorPage() {
                 <Text className='tier-selector__custom-card-title'>自由局</Text>
                 <Text className='tier-selector__custom-card-badge'>自由定制</Text>
               </View>
-              <Text className='tier-selector__custom-card-tagline'>自己挑游戏排顺序，自由度最高</Text>
+              <Text className='tier-selector__custom-card-tagline'>自己挑游戏，自己排顺序</Text>
               <Text className='tier-selector__custom-card-meta'>
                 {selectedPhases.length > 0
                   ? `已选 ${selectedPhases.length} 个 · 约 ${getCustomSelectionMinutes(selectedPhases)} 分钟`
-                  : '时长由你定 · 至少 1 个游戏'}
+                  : '按选的游戏计时 · 至少 1 个'}
               </Text>
             </View>
             {selectedTier === 'custom' && (

@@ -58,7 +58,7 @@ describe('DuoSoloConfirmDialog — D-5 文案逐字', () => {
       '这场是和 阿明 约好的',
     )
     expect(container.querySelector('.duo-solo-confirm__body')?.textContent).toBe(
-      '一个人报名也可以，只是不会和 TA 同桌。',
+      '一个人报名也可以，只是不会和 TA 同桌',
     )
     expect(container.querySelector('.duo-solo-confirm__primary-text')?.textContent).toBe('还是一起去')
     expect(container.querySelector('.duo-solo-confirm__secondary-text')?.textContent).toBe('就我一个人')

@@ -1100,8 +1100,8 @@ export default function EventTicketPaymentPage() {
     // Only 'matching' means the matching engine is actually running.
     const isMatchingInProgress = pool.status === 'matching'
     const successSubtitle = isMatchingInProgress
-      ? `${DEFAULT_MASCOT_DISPLAY_NAME}已收到你的入场券，正在为你安排合适的同桌伙伴。`
-      : `报名成功！${DEFAULT_MASCOT_DISPLAY_NAME}拿着你的入场券，排桌开始前会第一时间通知你。`
+      ? `${DEFAULT_MASCOT_DISPLAY_NAME}已收到你的入场券，正在为你安排合适的同桌伙伴`
+      : `报名成功！${DEFAULT_MASCOT_DISPLAY_NAME}拿着你的入场券，排桌开始前会第一时间通知你`
     return (
       <View className='ticket-page'>
         <ScrollView className='ticket-scroll' scrollY>

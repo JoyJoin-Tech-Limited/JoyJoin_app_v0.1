@@ -217,8 +217,8 @@ describe('TicketPlanSelection — P0 Xiaoyue checkout clarity wiring', () => {
       />,
     )
 
-    expect(screen.getByText('你选的是「单场局票」，本次实付 ¥68。')).toBeInTheDocument()
-    expect(screen.getByText('见面礼券已计入，优惠 ¥20。')).toBeInTheDocument()
+    expect(screen.getByText('你选的是「单场局票」，本次实付 ¥68')).toBeInTheDocument()
+    expect(screen.getByText('见面礼券已计入，优惠 ¥20')).toBeInTheDocument()
     expect(container.querySelectorAll('.ticket-plan-card')).toHaveLength(3)
     fireEvent.click(screen.getByText('三连局包'))
     expect(onSelectPlan).toHaveBeenCalledWith('pack_3')

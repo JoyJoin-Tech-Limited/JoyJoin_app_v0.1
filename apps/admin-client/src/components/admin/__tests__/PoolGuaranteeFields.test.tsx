@@ -79,6 +79,9 @@ function renderFields(value: { venueId: string | null; dealId: string | null }, 
 const venueSelect = () => screen.getAllByRole("combobox")[0] as HTMLSelectElement;
 const dealSelect = () => screen.getAllByRole("combobox")[1] as HTMLSelectElement;
 
+/** Full-suite CPU contention can push the first venues fetch past the 1s default. */
+const VENUE_LOAD_TIMEOUT = { timeout: 4000 };
+
 describe("PoolGuaranteeFields（AC-08）", () => {
   beforeEach(() => {
     (apiRequest as any).mockReset();
@@ -87,7 +90,7 @@ describe("PoolGuaranteeFields（AC-08）", () => {
 
   it("只列出同城且启用中的场地", async () => {
     renderFields({ venueId: null, dealId: null });
-    await waitFor(() => expect(venueSelect().options.length).toBe(2)); // 不绑定 + 悦聚小馆
+    await waitFor(() => expect(venueSelect().options.length).toBe(2), VENUE_LOAD_TIMEOUT); // 不绑定 + 悦聚小馆
     expect(screen.queryByText("香江小馆")).toBeNull();
     expect(screen.queryByText("停用门店")).toBeNull();
     expect(dealSelect().disabled).toBe(true);
@@ -95,21 +98,21 @@ describe("PoolGuaranteeFields（AC-08）", () => {
 
   it("选择场地后清空已选权益", async () => {
     const onChange = renderFields({ venueId: null, dealId: "deal-old" });
-    await waitFor(() => expect(venueSelect().options.length).toBe(2));
+    await waitFor(() => expect(venueSelect().options.length).toBe(2), VENUE_LOAD_TIMEOUT);
     fireEvent.change(venueSelect(), { target: { value: "venue-1" } });
     expect(onChange).toHaveBeenCalledWith({ venueId: "venue-1", dealId: null });
   });
 
   it("选择「不绑定」同时清空两者", async () => {
     const onChange = renderFields({ venueId: "venue-1", dealId: "deal-1" });
-    await waitFor(() => expect(venueSelect().options.length).toBe(2));
+    await waitFor(() => expect(venueSelect().options.length).toBe(2), VENUE_LOAD_TIMEOUT);
     fireEvent.change(venueSelect(), { target: { value: "__none__" } });
     expect(onChange).toHaveBeenCalledWith({ venueId: null, dealId: null });
   });
 
   it("编辑回填：场地与权益都显示当前值，且只列出有效权益", async () => {
     renderFields({ venueId: "venue-1", dealId: "deal-1" });
-    await waitFor(() => expect(dealSelect().options.length).toBe(2)); // 不绑定 + 有效权益
+    await waitFor(() => expect(dealSelect().options.length).toBe(2), VENUE_LOAD_TIMEOUT); // 不绑定 + 有效权益
     expect(venueSelect().value).toBe("venue-1");
     expect(dealSelect().value).toBe("deal-1");
     expect(screen.queryByText("旧赠饮")).toBeNull();

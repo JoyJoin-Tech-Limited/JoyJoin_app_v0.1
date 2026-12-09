@@ -585,7 +585,7 @@ export default function EditProfilePage() {
       <ScrollView className='edit-profile__scroll' scrollY enhanced showScrollbar={false} scrollIntoView={scrollIntoViewId || undefined}>
         {/* Xiaoyue Coach */}
         <XiaoyueChatBubble
-          content='来看看你的资料吧，随时更新让排桌更对味哦～'
+          content='资料随时能改 排桌会用上'
           pose='casual'
           horizontal
           showGlow

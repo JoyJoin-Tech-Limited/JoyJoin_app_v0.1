@@ -323,13 +323,13 @@ export const questionsV4Extended: AdaptiveQuestion[] = [
     id: "Q55",
     level: 3,
     category: "历史模式",
-    scenarioText: "回头看，你在人群里更常是？",
-    questionText: "",
+    scenarioText: "回想过去一年，你在各种局里的样子。",
+    questionText: "你更常是哪个角色？",
     primaryTraits: ["X", "A", "E"],
     options: [
       {
         value: "A",
-        text: "发起和组局的那个",
+        text: "组局、招呼人的那个",
         traitScores: { A: 0, C: 1, E: -2, O: -1, X: 3, P: 1 }
       },
       {
@@ -389,12 +389,12 @@ export const questionsV4Extended: AdaptiveQuestion[] = [
     level: 3,
     category: "高精度区分",
     scenarioText: "朋友手一滑，饮料全洒在自己身上，一桌人笑翻。",
-    questionText: "你更可能？",
+    questionText: "这时你会做什么？",
     primaryTraits: ["X", "A", "P", "E"],
     options: [
       {
         value: "A",
-        text: "接着补一句，把这个梗做实",
+        text: "补一句，把这个梗做实",
         traitScores: { A: -1, C: 0, E: -1, O: 0, X: 3, P: 2 }
       },
       {
@@ -404,7 +404,7 @@ export const questionsV4Extended: AdaptiveQuestion[] = [
       },
       {
         value: "C",
-        text: "看ta是不是真尴尬，是就岔开",
+        text: "先看对方尴不尴尬，尴尬就岔开",
         traitScores: { A: 2, C: 0, E: 0, O: 0, X: 0, P: 0 }
       },
       {
@@ -454,7 +454,7 @@ export const questionsV4Extended: AdaptiveQuestion[] = [
     level: 3,
     category: "情绪敏感度",
     scenarioText: "有人说：我总能先察觉到桌上气氛的变化。",
-    questionText: "像你吗？",
+    questionText: "这话像你吗？",
     primaryTraits: ["A", "E", "O"],
     options: [
       {
@@ -464,7 +464,7 @@ export const questionsV4Extended: AdaptiveQuestion[] = [
       },
       {
         value: "B",
-        text: "有点像，但我有时顾不上",
+        text: "有点像，但有时顾不上",
         traitScores: { A: 1, C: -1, E: 0, O: 0, X: -1, P: 0 }
       },
       {
@@ -484,12 +484,12 @@ export const questionsV4Extended: AdaptiveQuestion[] = [
     level: 3,
     category: "终极价值观",
     scenarioText: "回想最近一次玩得最开心的局。",
-    questionText: "最让你满意的是？",
+    questionText: "最让你满意的是什么？",
     primaryTraits: ["A", "O", "P", "C", "E"],
     options: [
       {
         value: "A",
-        text: "聊得真诚，彼此懂",
+        text: "聊得真诚，彼此都懂",
         traitScores: { A: 5, C: -1, E: -1, O: 0, X: 0, P: 0 }
       },
       {
@@ -797,7 +797,7 @@ export const questionsV4Extended: AdaptiveQuestion[] = [
       },
       {
         value: "B",
-        text: "有意思，先查查安不安全。",
+        text: "有意思，先查查安不安全",
         traitScores: { A: 0, C: 2, E: 0, O: 0, X: 0, P: 0 }
       },
       {

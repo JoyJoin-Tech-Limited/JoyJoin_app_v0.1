@@ -42,6 +42,17 @@ async function regenerateAuthenticatedWechatSession(req: Request, userId: string
       });
     });
   });
+
+  // Login telemetry must never block authentication. Record after the session
+  // exists so the admin "最近登录" sort reflects real sign-ins only.
+  try {
+    await usersRepo.recordUserLastLogin(userId);
+  } catch (error) {
+    logger.warn("[WeChat Auth] Failed to record last login", {
+      userId,
+      error: String(error),
+    });
+  }
 }
 
 function hasImportableTraitDelta(value: unknown): boolean {

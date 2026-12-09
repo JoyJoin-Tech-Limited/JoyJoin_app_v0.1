@@ -38,10 +38,10 @@ export default function XiaoyueCheckoutGuidance({
   const hasFinalPrice = isValidAmount(finalPrice)
   const planLine = planLabel
     ? hasFinalPrice
-      ? `你选的是「${planLabel}」，本次实付 ${formatPrice(finalPrice)}。`
-      : `你选的是「${planLabel}」。`
+      ? `你选的是「${planLabel}」，本次实付 ${formatPrice(finalPrice)}`
+      : `你选的是「${planLabel}」`
     : hasFinalPrice
-      ? `本次实付 ${formatPrice(finalPrice)}。`
+      ? `本次实付 ${formatPrice(finalPrice)}`
       : ''
 
   const couponCode = effectiveCouponCode?.trim() ?? ''
@@ -50,7 +50,7 @@ export default function XiaoyueCheckoutGuidance({
     couponCode && bestCoupon?.code === couponCode && couponDiscount !== null,
   )
   const couponLine = hasEffectiveCoupon && couponDiscount !== null
-    ? `${getCouponDisplayName(couponCode)}已计入，优惠 ${formatPrice(couponDiscount)}。`
+    ? `${getCouponDisplayName(couponCode)}已计入，优惠 ${formatPrice(couponDiscount)}`
     : ''
 
   if (!planLine && !couponLine) return null

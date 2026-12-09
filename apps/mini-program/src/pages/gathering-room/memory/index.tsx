@@ -70,7 +70,7 @@ export default function GatheringRoomMemoryPage() {
         <StatusCard
           tone='error'
           title='这一桌还没打开'
-          description='网络有点慢，稍后再试一次。'
+          description='网络有点慢，稍后再试一次'
           action={{ label: '重试', onClick: () => void roomStateQuery.refetch() }}
         />
       </View>
@@ -83,7 +83,7 @@ export default function GatheringRoomMemoryPage() {
         <StatusCard
           tone='info'
           title='活动结束后再来'
-          description='这一桌的记忆页会在活动结束后亮起来。'
+          description='这一桌的记忆页会在活动结束后亮起来'
           action={{ label: '回到集结房间', onClick: () => Taro.navigateBack() }}
         />
       </View>

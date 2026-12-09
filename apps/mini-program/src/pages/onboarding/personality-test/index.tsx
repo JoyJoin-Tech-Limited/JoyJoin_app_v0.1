@@ -1330,8 +1330,8 @@ export default function PersonalityTestPage() {
       <OnboardingLoadingShell
         stepLabel='氛围测试'
         title={`${DEFAULT_MASCOT_DISPLAY_NAME}在准备你的聚会气场测试`}
-        subtitle='先对齐好你的进度，马上带你进入测试。'
-        hint='上次答到一半？我会帮你接上。'
+        subtitle='先对齐好你的进度，马上带你进入测试'
+        hint='上次答到一半？我会帮你接上'
         xiaoyueExpression={PERSONALITY_TEST_XIAOYUE_EXPRESSION.introHero}
       />
     )
@@ -1386,8 +1386,8 @@ export default function PersonalityTestPage() {
       <OnboardingLoadingShell
         stepLabel='聚会气场'
         title={`${DEFAULT_MASCOT_DISPLAY_NAME}在整理你的入场卡`}
-        subtitle='把你的回答整理成专属入场卡，马上揭晓。'
-        hint='我会把轮廓、关键词和后面的分享卡一起整理好。'
+        subtitle='把你的回答整理成专属入场卡，马上揭晓'
+        hint='我会把轮廓、关键词和后面的分享卡一起整理好'
         xiaoyueExpression={PERSONALITY_TEST_XIAOYUE_EXPRESSION.completing}
         celebrate
         celebrateMinDisplay={COMPLETING_CELEBRATE_MIN_MS}

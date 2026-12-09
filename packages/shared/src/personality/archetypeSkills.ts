@@ -219,7 +219,7 @@ export const archetypeSkills = {
 
   "rooster": {
     attribute: "☀️ 暖意",
-    cardTitle: "小太阳发光体",
+    cardTitle: "暖场的人",
     activeSkill: {
       name: "第一句话",
       type: "active",

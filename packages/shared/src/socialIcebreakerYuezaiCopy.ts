@@ -108,7 +108,7 @@ export const YUEZAI_PERMISSION_LINES: Record<SocialTopicDepthLevel, readonly str
     '说给自己听也行，这里没人打分',
     '讲一半也很好，剩下的留给我猜',
     '不用讲完，有感觉的那段就够',
-    '慢慢来，这道题不赶时间',
+    '这题不赶时间',
     '说得乱也没关系，我们都听得懂',
     '你可以只说今天想说的部分',
   ],

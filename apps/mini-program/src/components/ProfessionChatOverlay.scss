@@ -463,14 +463,20 @@
     margin-bottom: $spacing-md;
   }
 
+  &__reveal-footer {
+    display: flex;
+    align-items: center;
+    gap: $spacing-sm;
+    margin-top: $spacing-md;
+  }
+
   &__reveal-aigc {
     flex-shrink: 0;
-    margin-left: auto;
   }
 
   &__reveal-report {
-    margin-top: $spacing-md;
-    align-self: flex-start;
+    margin-top: 0;
+    align-self: center;
   }
 
   // Single soft check — verified-badge look pinned to the mascot corner (§6.1).
@@ -930,6 +936,46 @@
     display: block;
     word-break: keep-all;
     overflow-wrap: break-word;
+  }
+
+  // 群体特质 — the pill row. Deliberately a different material from the 印象
+  // chips above it: these are statements about a group, so they read as solid
+  // stamps (short, tight, one line) rather than soft tags. A short row is the
+  // normal case — the selector refuses to pad to three.
+  &__group-traits {
+    margin: 0 0 $spacing-md;
+  }
+
+  &__group-traits-label {
+    display: block;
+    margin-bottom: $spacing-xs;
+    font-size: $font-size-xs;
+    line-height: 1.4;
+    color: $color-text-tertiary-on-light;
+    letter-spacing: 0.02em;
+  }
+
+  &__group-traits-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: $spacing-xs;
+  }
+
+  &__group-trait-pill {
+    display: inline-flex;
+    align-items: center;
+    min-height: 52rpx;
+    padding: 0 $spacing-sm;
+    border-radius: 12rpx;
+    background-color: rgba($color-text-primary, 0.05);
+  }
+
+  &__group-trait-text {
+    font-size: $font-size-sm;
+    font-weight: 500;
+    line-height: 1.4;
+    color: $color-text-primary;
+    word-break: keep-all;
   }
 
   &__reveal-confirm {

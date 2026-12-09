@@ -1,11 +1,11 @@
 /**
- * Source-lock: 气场揭晓 visual refresh + per-surface AIGC disclosure (2026-11-26).
+ * Source-lock: 气场揭晓 visual refresh + AIGC chrome (2026-11-26, revised 2026-12-08).
  *
- * The inline "AI 生成内容" chips were removed. Each AI surface instead carries
- * one quiet 22rpx inline disclosure (hero quote, reading masthead), while the
- * detail-sheet footer keeps only the report affordance, gated on the same AIGC
- * meta. This is the product decision from the 2026-11-26 review: no chips, no
- * hidden-only footer disclosure.
+ * The results page carries no "AI 生成内容" label at all: the hero-quote and
+ * reading-masthead disclosures were removed on 2026-12-08 because they read as
+ * awkward chips glued to the Xiaoyue avatar. The detail-sheet footer keeps only
+ * the report affordance, meta-gated so it still appears for AI-generated copy.
+ * Global AIGC disclosure stays in place on other surfaces via AIGCLabel.
  *
  * The reading is an executive summary: one display verdict followed by indexed
  * highlight rows (精读要点) separated by hairlines. Every beat renders — the
@@ -23,18 +23,13 @@ const source = readFileSync(STAGE_PATH, 'utf8')
 const scss = readFileSync(SCSS_PATH, 'utf8')
 
 describe('personality results AIGC + reading chrome source-lock', () => {
-  it('places one quiet disclosure on each AI surface, never in the footer', () => {
-    const mounts = source.match(/<AIGCLabel/g) ?? []
-    expect(mounts).toHaveLength(2)
-
-    const heroIdx = source.indexOf("className='personality-results__hero-quote-aigc'")
-    const readingIdx = source.indexOf("className='personality-results__detail-reading-aigc'")
-    const footerIdx = source.indexOf("className='personality-results__detail-footer'")
-
-    expect(heroIdx).toBeGreaterThan(-1)
-    expect(readingIdx).toBeGreaterThan(heroIdx)
-    expect(footerIdx).toBeGreaterThan(readingIdx)
+  it('renders no AIGC label chip anywhere on the results page', () => {
+    expect(source).not.toContain('<AIGCLabel')
+    expect(source).not.toContain('hero-quote-aigc')
+    expect(source).not.toContain('detail-reading-aigc')
     expect(source).not.toContain('detail-footer-aigc')
+    expect(scss).not.toContain('hero-quote-aigc')
+    expect(scss).not.toContain('detail-reading-aigc')
   })
 
   it('keeps the report affordance meta-gated and drops the masthead badge wrapper', () => {
@@ -65,7 +60,7 @@ describe('personality results AIGC + reading chrome source-lock', () => {
   })
 
   it('labels the insight with expression tags above the quote', () => {
-    const labelIdx = source.indexOf('判断依据')
+    const labelIdx = source.indexOf('为什么这么说')
     const tagsIdx = source.indexOf('personality-results__detail-insight-tags')
     const quoteIdx = source.indexOf('personality-results__detail-insight-text')
     expect(labelIdx).toBeGreaterThan(-1)
@@ -92,12 +87,12 @@ describe('personality results AIGC + reading chrome source-lock', () => {
     expect(scss).not.toContain('detail-reading-body')
   })
 
-  it('keeps the footer report readable and both disclosures chrome-free', () => {
+  it('keeps the footer report readable now that the disclosure chips are gone', () => {
     // 0,3,0 so the page override wins over the component's 0,2,0 text rule
     // regardless of stylesheet import order.
     expect(scss).toContain('&__detail-footer &__detail-footer-report')
     expect(scss).toContain('.aigc-report-button__text')
-    expect(scss).toContain('&__hero-quote-aigc')
-    expect(scss).toContain('&__detail-reading-aigc')
+    expect(scss).not.toContain('&__hero-quote-aigc')
+    expect(scss).not.toContain('&__detail-reading-aigc')
   })
 })

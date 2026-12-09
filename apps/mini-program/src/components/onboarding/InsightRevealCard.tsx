@@ -99,6 +99,20 @@ export interface InsightRevealCardProps {
    */
   replayNonce?: number
   /**
+   * Settled presentation (2026-12-08): render the reading as a finished
+   * paragraph on first paint — no dual-bar skeletons, no staggered landing, no
+   * `haptics('success')`. Used by the 入场卡 review mode, where the card is a
+   * settled object and re-running the ceremony on every visit would replay a
+   * first-time ritual that the user has already seen.
+   */
+  settled?: boolean
+  /**
+   * Card-level feedback affordance (2026-12-08). Review mode disables it: the
+   * vote is a first-reading signal, and the page's `trackInteraction` is gated
+   * there, so rendering the ask would confirm a write that never happens.
+   */
+  allowFeedback?: boolean
+  /**
    * AC-21③: themed poster accent (e.g. `visual.accentText`). The reveal row
    * text inherits it when provided; falls back to the brand purple token.
    */
@@ -174,6 +188,8 @@ export default function InsightRevealCard({
   v2Enabled = true,
   queryStartedAt = null,
   replayNonce = 0,
+  settled = false,
+  allowFeedback = true,
   accentColor,
   onRetry,
   onAllRowsLanded,
@@ -184,6 +200,9 @@ export default function InsightRevealCard({
   const evidence = useMemo(() => sanitizeEvidence(tagline?.evidence), [tagline])
   // AC-18: flag-off forces the legacy rendering path even when v2 data arrives.
   const isV2 = v2Enabled && lines.length > 0
+  // Settled presentation OR reduced motion both mean "no sequence": the reading
+  // is painted complete on first render. A settled card is what review mode uses.
+  const staticSettle = shouldReduceMotion || settled
 
   // Landing order = DOM order: deterministic rows → evidence pills → LLM rows.
   const deterministicLines = useMemo(() => lines.filter((line) => !line.aigc), [lines])
@@ -231,7 +250,7 @@ export default function InsightRevealCard({
   // silent; only the FINAL landed row triggers haptics('success').
   // Reduced-motion and inactive gates skip the sequence entirely (AC-11).
   useEffect(() => {
-    if (!isV2 || !active || shouldReduceMotion) return
+    if (!isV2 || !active || staticSettle) return
     if (landedLlmRowCount >= llmRows.length) return
 
     const timer = setTimeout(() => {
@@ -242,11 +261,11 @@ export default function InsightRevealCard({
       }
     }, INSIGHT_ROW_STAGGER_MS)
     return () => clearTimeout(timer)
-  }, [isV2, active, shouldReduceMotion, llmRows.length, landedLlmRowCount])
+  }, [isV2, active, staticSettle, llmRows.length, landedLlmRowCount])
 
   // Never fire settle/telemetry while the query is in flight (no data yet).
   const allRowsLanded =
-    !isLoading && (!isV2 || shouldReduceMotion || landedLlmRowCount >= llmRows.length)
+    !isLoading && (!isV2 || staticSettle || landedLlmRowCount >= llmRows.length)
 
   const insightText = tagline?.insightLine?.trim() || ''
   const isGenericShape =
@@ -277,21 +296,24 @@ export default function InsightRevealCard({
   // flips active, not on mount (the section sits inside a hidden stage until
   // then). Static class = no animation; landed class = transform/opacity ease.
   const rowMotionClass =
-    shouldReduceMotion || !active ? 'insight-reveal__row--static' : 'insight-reveal__row--landed'
+    staticSettle || !active ? 'insight-reveal__row--static' : 'insight-reveal__row--landed'
   const evidenceMotionClass =
-    shouldReduceMotion || !active
+    staticSettle || !active
       ? 'insight-reveal__evidence--static'
       : 'insight-reveal__evidence--landed'
 
   // AC-16 fail-closed footer: render only when ≥1 LANDED row is aigc=true.
-  const landedLlmCount = shouldReduceMotion
+  const landedLlmCount = staticSettle
     ? llmRows.length
     : Math.min(landedLlmRowCount, llmRows.length)
   const showAigcFooter = isV2 && landedLlmCount > 0 && aigcLabelsEnabled
 
   // P1: the ask waits for the whole reveal — never over skeletons, the legacy
-  // single line, or before the page stage is actually visible.
-  const showFeedbackFooter = isV2 && active && allRowsLanded && primaryFeedbackRow !== null
+  // single line, or before the page stage is actually visible. Review mode
+  // suppresses it: the answer is a first-reading signal and its write is gated
+  // on the page, so an ask there would confirm something that never happened.
+  const showFeedbackFooter =
+    isV2 && active && allRowsLanded && allowFeedback && primaryFeedbackRow !== null
 
   // AC-21③: the reveal row inherits the themed poster accent when provided;
   // the SCSS token ($color-primary) stays the fallback when absent.
@@ -316,7 +338,7 @@ export default function InsightRevealCard({
 
   const renderLlmRow = (row: { line: InsightRevealLine; lineIndex: number }, index: number) => {
     const { line } = row
-    const landed = shouldReduceMotion || index < landedLlmRowCount
+    const landed = staticSettle || index < landedLlmRowCount
     if (!landed) {
       // AC-15: dual-bar skeleton (82% + 60%, each 32rpx, 8rpx apart)
       // approximates two-line text height — no landing height jump.
@@ -335,7 +357,7 @@ export default function InsightRevealCard({
       <View
         key={`llm-${index}`}
         className={`insight-reveal__row insight-reveal__row--${line.role} ${
-          shouldReduceMotion ? 'insight-reveal__row--static' : 'insight-reveal__row--landed'
+          staticSettle ? 'insight-reveal__row--static' : 'insight-reveal__row--landed'
         }`}
       >
         <View className='insight-reveal__row-body'>
@@ -449,7 +471,7 @@ export default function InsightRevealCard({
           {showFeedbackFooter ? (
             <View
               className={`insight-reveal__feedback ${
-                shouldReduceMotion
+                staticSettle
                   ? 'insight-reveal__feedback--static'
                   : 'insight-reveal__feedback--landed'
               }`}

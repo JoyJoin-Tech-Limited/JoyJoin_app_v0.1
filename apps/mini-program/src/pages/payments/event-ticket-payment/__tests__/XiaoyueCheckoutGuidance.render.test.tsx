@@ -29,7 +29,7 @@ describe('XiaoyueCheckoutGuidance', () => {
       />,
     )
 
-    expect(screen.getByText('你选的是「单场局票」，本次实付 ¥88。')).toBeInTheDocument()
+    expect(screen.getByText('你选的是「单场局票」，本次实付 ¥88')).toBeInTheDocument()
     expect(screen.queryByText(/优惠/)).not.toBeInTheDocument()
   })
 
@@ -44,8 +44,8 @@ describe('XiaoyueCheckoutGuidance', () => {
       />,
     )
 
-    expect(screen.getByText('你选的是「单场局票」，本次实付 ¥68。')).toBeInTheDocument()
-    expect(screen.getByText('见面礼券已计入，优惠 ¥20。')).toBeInTheDocument()
+    expect(screen.getByText('你选的是「单场局票」，本次实付 ¥68')).toBeInTheDocument()
+    expect(screen.getByText('见面礼券已计入，优惠 ¥20')).toBeInTheDocument()
   })
 
   it('omits coupon copy when the available coupon is not effective for this order', () => {
@@ -59,7 +59,7 @@ describe('XiaoyueCheckoutGuidance', () => {
       />,
     )
 
-    expect(screen.getByText('你选的是「三连局包」，本次实付 ¥191。')).toBeInTheDocument()
+    expect(screen.getByText('你选的是「三连局包」，本次实付 ¥191')).toBeInTheDocument()
     expect(screen.queryByText(/见面礼已计入/)).not.toBeInTheDocument()
   })
 

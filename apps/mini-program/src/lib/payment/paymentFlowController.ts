@@ -73,9 +73,9 @@ function getVerificationMessage(
       case 'paid':
         return '支付已确认，正在为你发放权益...'
       case 'failed':
-        return '支付未完成，请返回支付页重新发起支付。'
+        return '支付未完成，请返回支付页重新发起支付'
       case 'pending':
-        return '暂时无法确认支付结果，你可以稍后回来继续确认订单状态。'
+        return '暂时无法确认支付结果，你可以稍后回来继续确认订单状态'
       case 'polling':
       default:
         return '正在确认支付结果...'
@@ -86,9 +86,9 @@ function getVerificationMessage(
     case 'paid':
       return '支付已确认，正在带你回到报名页继续完成这场报名...'
     case 'failed':
-      return '支付未完成，你刚才填写的偏好已经保留，返回后可以重新发起支付。'
+      return '支付未完成，你刚才填写的偏好已经保留，返回后可以重新发起支付'
     case 'pending':
-      return '支付状态仍在同步中，你可以先回报名页，稍后继续确认这笔订单。'
+      return '支付状态仍在同步中，你可以先回报名页，稍后继续确认这笔订单'
     case 'polling':
     default:
       return '正在确认支付结果，确认后会自动带你回到报名页...'

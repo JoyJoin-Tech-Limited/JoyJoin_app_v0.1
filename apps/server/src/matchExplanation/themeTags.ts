@@ -159,11 +159,11 @@ export function generateGroupDynamics(
   );
   
   if (avgChemistry >= 80 && hasEnergizers) {
-    return `这是一个充满活力的组合！${eventType}氛围会非常热闹，记得留点时间让每个人都能分享故事。`;
+    return `这桌活力足，${eventType}不会冷场。留点时间让每个人都能说上几句。`;
   } else if (hasEnergizers && hasListeners) {
-    return `完美的平衡组合！有人带动气氛，有人倾听回应，这场${eventType}会很温馨。`;
+    return `这桌有人带话题，也有人愿意接话。${eventType}聊起来会比较顺。`;
   } else if (hasListeners) {
-    return `这是一个温和、深度的组合，适合慢慢建立信任，聊一些走心的话题。`;
+    return `这桌节奏偏慢，适合聊得深一点。`;
   }
-  return `多元化的组合带来不同视角，期待你们在${eventType}中发现彼此的有趣之处！`;
+  return `这桌背景不太一样，${eventType}里能听到不同的看法。`;
 }

@@ -17,6 +17,49 @@ const MAX_TRAITS = 2
 /** The one key this line is allowed to carry (profession-persona spec §9). */
 export const ENTRY_CARD_PERSONALITY_LABEL = '相处方式'
 
+/**
+ * Raw shape of `GET /api/assessment/result` for the six ACOEXP scores. Kept
+ * here so the profession overlay and the entry card read one query cache entry
+ * instead of two fields-of-truth.
+ */
+export interface EntryCardAssessmentScores {
+  affinityScore?: number | null
+  opennessScore?: number | null
+  conscientiousnessScore?: number | null
+  emotionalStabilityScore?: number | null
+  extraversionScore?: number | null
+  positivityScore?: number | null
+  completedAt?: string | null
+}
+
+/** Shared cache key — the overlay warms it, the entry card reuses it. */
+export const ENTRY_CARD_ASSESSMENT_QUERY_KEY = ['mini-program', 'entry-card-assessment'] as const
+
+/** Shared cache key for the user's persona-claim vetoes. */
+export const PERSONA_VETO_QUERY_KEY = ['mini-program', 'profile-review', 'persona-vetoes'] as const
+
+/**
+ * Maps the assessment response onto the six trait keys. Returns null when there
+ * is no result at all, so callers can distinguish "no assessment" from "a flat
+ * profile" (the latter still renders the score-gated line, or nothing).
+ */
+export function toEntryCardTraitScores(
+  result: EntryCardAssessmentScores | null | undefined,
+): EntryCardTraitScores | null {
+  if (!result) {
+    return null
+  }
+
+  return {
+    A: result.affinityScore ?? undefined,
+    O: result.opennessScore ?? undefined,
+    C: result.conscientiousnessScore ?? undefined,
+    E: result.emotionalStabilityScore ?? undefined,
+    X: result.extraversionScore ?? undefined,
+    P: result.positivityScore ?? undefined,
+  }
+}
+
 export type EntryCardPersonalityParts = { label: string; value: string }
 
 /**

@@ -268,6 +268,10 @@ export const users = pgTable("users", {
   // the earliest timestamp always survives.
   seenGuidance: jsonb("seen_guidance").$type<Record<string, string>>(),
 
+  // Nullable on purpose: existing accounts have no trustworthy login timestamp,
+  // and admin "最近登录" must render 未知 rather than a fabricated date.
+  lastLoginAt: timestamp("last_login_at"),
+
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });

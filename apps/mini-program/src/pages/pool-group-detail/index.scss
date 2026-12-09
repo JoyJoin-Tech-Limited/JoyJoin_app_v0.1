@@ -106,8 +106,15 @@
     margin-bottom: $spacing-xs;
   }
 
-  &__analysis-report {
+  &__analysis-footer {
+    display: flex;
+    align-items: center;
+    gap: $spacing-sm;
     margin-top: $spacing-sm;
+  }
+
+  &__analysis-report {
+    margin-top: 0;
   }
 
   &__analysis-body {

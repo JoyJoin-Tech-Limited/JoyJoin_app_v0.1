@@ -65,56 +65,56 @@ export function registerAIServiceRoutes(app: Express): void {
 
   /** Fallback copy used when no profile data is available. */
   const VIBE_BRIEF_FALLBACK = {
-    insight: '悦仔已经初步读懂你的活动画像',
-    matchingPromise: '我们会以此为基础，为你安排更对 vibe 的小组',
+    insight: '悦仔看过你的活动画像',
+    matchingPromise: '我们会按这些信息来排桌',
   } as const;
 
   // Archetype-keyed insight copy (12 archetypes)
   const ARCHETYPE_INSIGHTS: Record<string, string> = {
-    '社牛柯基': '你天生自带暖场能量，最容易让整桌气氛活跃起来',
-    '小太阳鸡': '你的热情感染力强，适合引领话题的群体节奏',
-    '夸夸仓鼠': '你善于欣赏他人，最容易在轻松氛围里建立连接',
-    '寻宝狐': '你对话题的洞察快，适合那种先破冰、再深聊的群体',
-    '机灵海豚': '你不需要刻意表现，真实感反而是你最强的社交优势',
-    '人脉蛛': '你擅长把不同背景的人串联在一起，天然的社交节点',
-    '树洞考拉': '你给人安全感，最容易在小群体里慢慢成为大家信任的人',
-    '脑洞章鱼': '你的跨界联想力强，适合多元背景交汇的小组',
-    '好奇猫头鹰': '你更适合先观察、再发言的节奏，深聊比破冰更适合你',
-    '靠谱大象': '你的稳定感让整个群体更有安全感，适合偏深度的小聚',
-    '慢热龟': '你不求一夜深交，但会让别人记住你的踏实感',
-    '小透明猫': '你慢热但有质感，在对的氛围里往往是最让人印象深刻的那个',
+    '社牛柯基': '冷场的时候，你会先开口',
+    '小太阳鸡': '你会记得给别人续杯，也会等别人把话说完',
+    '夸夸仓鼠': '别人一笔带过、其实在意的地方，你会专门提一句',
+    '寻宝狐': '没走过的巷子、没试过的店，你会想去看看',
+    '机灵海豚': '别人急起来的时候，你说话还是原来的速度',
+    '人脉蛛': '谁和谁熟、谁和谁别扭，你坐一会儿就看出来',
+    '树洞考拉': '你不急着给办法，会先让别人把话说完',
+    '脑洞章鱼': '你接话会跳到别处，过两分钟又绕回原点',
+    '好奇猫头鹰': '听到结论，你会先问它怎么来的',
+    '靠谱大象': '场面一乱，大家会先看向你',
+    '慢热龟': '新场合里，你会先看一圈再坐下',
+    '小透明猫': '你到了，先不出声，找到舒服的位置再开口',
   };
 
   // WorkMode-keyed matching promise variants
   const WORK_MODE_PROMISES: Record<string, string> = {
-    founder: '我们会为你安排同样有主见、聊得来的同频小组',
-    self_employed: '我们会优先把你放进背景多元、互相启发的小组',
-    employed: '我们会以此为基础，为你安排更对 vibe 的小组',
-    student: '我们会帮你找到同样好奇心旺盛、愿意交流的小组',
+    founder: '我们会把同样有主见、愿意聊的人排到一起',
+    self_employed: '我们会优先把你放进背景多元、能互相启发的小组',
+    employed: '我们会按你的时间和区域来排桌',
+    student: '我们会帮你找到好奇心强、愿意开口的同龄人',
   };
 
   // Archetype-keyed fit reasons per event type (饭局 / 酒局)
   const ARCHETYPE_FIT_REASONS: Record<string, { 饭局: string; 酒局: string }> = {
-    '社牛柯基':    { 饭局: '你的暖场感很适合围桌聊天', 酒局: '你的活力能自然带热气氛' },
-    '小太阳鸡':     { 饭局: '你的感染力很适合带动全桌', 酒局: '你的热情能自然带动全场破冰' },
-    '夸夸仓鼠':     { 饭局: '轻松饭局最能发挥你的共情力', 酒局: '你的温柔让酒局不只热闹' },
-    '寻宝狐':     { 饭局: '话题型饭局很适合你的机智', 酒局: '自由节奏给你更多即兴空间' },
-    '机灵海豚':   { 饭局: '你的真实感很适合轻松饭局', 酒局: '你的松弛感在酒局里很加分' },
-    '人脉蛛':     { 饭局: '你擅长把一桌人自然串联', 酒局: '多元背景更容易被你聊开' },
-    '树洞考拉':     { 饭局: '你的安全感适合慢慢熟络', 酒局: '你的体贴会让酒局更有温度' },
-    '脑洞章鱼':   { 饭局: '跨界话题里你更容易发光', 酒局: '松弛酒局最能放大你的灵感' },
-    '好奇猫头鹰': { 饭局: '饭局的慢节奏适合你深入聊', 酒局: '你偶尔的深刻观点会很出彩' },
-    '靠谱大象':   { 饭局: '你的稳定感适合有温度的小聚', 酒局: '你的沉稳会让热闹更舒服' },
-    '慢热龟':     { 饭局: '你的踏实感适合慢慢熟悉彼此', 酒局: '热闹过后别人更容易记住你' },
-    '小透明猫':     { 饭局: '饭局给你更自然的展开空间', 酒局: '松弛环境适合你慢慢打开自己' },
+    '社牛柯基':    { 饭局: '你开口快，围桌聊天不会冷', 酒局: '你一热场，别人也跟着放松' },
+    '小太阳鸡':     { 饭局: '你会照顾到桌上没怎么说话的人', 酒局: '你会记得谁杯子空了很久' },
+    '夸夸仓鼠':     { 饭局: '你夸人能说出具体哪里好', 酒局: '别人没说完的那句话，你会记住' },
+    '寻宝狐':     { 饭局: '一个普通话题，你能聊到别处去', 酒局: '自由一点的节奏，你更能聊开' },
+    '机灵海豚':   { 饭局: '有人急着下结论时，你会先听完', 酒局: '桌上再吵，你说话还是原来的速度' },
+    '人脉蛛':     { 饭局: '一桌人怎么坐、谁和谁熟，你很快看出来', 酒局: '不同圈子的人，你能搭上话' },
+    '树洞考拉':     { 饭局: '你不急着给建议，别人愿意多说两句', 酒局: '有人想倒苦水，你会听完' },
+    '脑洞章鱼':   { 饭局: '一个话题，你能拐出三个方向', 酒局: '话题跳得快，你反而聊得开' },
+    '好奇猫头鹰': { 饭局: '饭局慢一点，你能把一个问题聊透', 酒局: '你偶尔一句反问，会让全桌停一下' },
+    '靠谱大象':   { 饭局: '点菜、买单、时间，你会先安排好', 酒局: '场面一乱，大家会先看向你' },
+    '慢热龟':     { 饭局: '你先看一圈，熟了才慢慢开口', 酒局: '热闹过后，别人会记得你说过的那句' },
+    '小透明猫':     { 饭局: '你会先找个不显眼的位置坐下', 酒局: '人多的局，你先看，再决定跟谁聊' },
   };
 
   // WorkMode-keyed social goal reasons
   const WORK_MODE_GOAL_REASONS: Record<string, string> = {
     founder: '同桌多半有主见，也更有聊头',
-    self_employed: '多元背景更容易带来新灵感',
-    employed: '小而精的局更容易留下真连接',
-    student: '年纪相近的话题更容易接住',
+    self_employed: '背景不同，容易聊出新东西',
+    employed: '人少的局，聊得更深',
+    student: '年纪相近，话题更容易聊开',
   };
 
   // Valid event types for type-safe checks across VibeBrief logic
@@ -150,7 +150,7 @@ export function registerAIServiceRoutes(app: Express): void {
     if (archetypeName && ARCHETYPE_INSIGHTS[archetypeName]) {
       insight = ARCHETYPE_INSIGHTS[archetypeName];
     } else if (industry) {
-      insight = `我们已读懂你在${industry}领域的活动画像`;
+      insight = `你在${industry}行业，这一栏已经记下了`;
     } else {
       insight = VIBE_BRIEF_FALLBACK.insight;
     }
@@ -167,16 +167,16 @@ export function registerAIServiceRoutes(app: Express): void {
     if (archetypeName && ARCHETYPE_FIT_REASONS[archetypeName] && normalizedEventType) {
       reasons.push(ARCHETYPE_FIT_REASONS[archetypeName][normalizedEventType]);
     } else if (normalizedEventType === '饭局') {
-      reasons.push('轻松饭局更适合自然拉近距离');
+      reasons.push('人少的饭局，聊起来更自然');
     } else if (normalizedEventType === '酒局') {
-      reasons.push('松弛酒局让初见没那么拘束');
+      reasons.push('酒局节奏松一点，初见没那么拘束');
     }
 
     // Reason 2: workMode-based social dynamic
     if (workMode && WORK_MODE_GOAL_REASONS[workMode]) {
       reasons.push(WORK_MODE_GOAL_REASONS[workMode]);
     } else {
-      reasons.push('小规模聚会更容易建立真实连接');
+      reasons.push('人少的局，更容易聊到具体的事');
     }
 
     // Reason 3: area-based (only if area is available, to keep it specific)

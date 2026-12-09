@@ -389,7 +389,7 @@ export default function RewardsPage() {
               <Text className='rewards-page__empty-body'>
                 {historyCoupons.length > 0
                   ? '已使用和已过期的券都收在下面。新券到账后，会出现在这里。'
-                  : '新券到账后会出现在这里，报名结算时可直接抵扣。'}
+                  : '新券到账后会出现在这里，报名结算时可直接抵扣'}
               </Text>
               <Button variant='primary' className='rewards-page__empty-btn' onClick={handleDiscover}>
                 去挑一场活动

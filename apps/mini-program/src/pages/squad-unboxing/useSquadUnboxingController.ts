@@ -915,7 +915,7 @@ export function useSquadUnboxingController({ groupId, routerParams, focusedIndex
     haptics('light')
     const { confirm } = await Taro.showModal({
       title: '先离开这桌？',
-      content: '确认后可以在「我的足迹」随时回看这桌的揭晓内容。',
+      content: '确认后可以在「我的足迹」随时回看这桌的揭晓内容',
       confirmText: '先离开',
       cancelText: '再看看',
       confirmColor: COLOR_DANGER,

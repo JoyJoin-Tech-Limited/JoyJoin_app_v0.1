@@ -145,9 +145,11 @@ export default function AdminMatchingLabPage() {
     }
   }, [currentConfig]);
 
-  // 加载所有用户（用于测试场景）- 请求更多用户以确保有足够archetype用户
+  // 加载所有用户（用于测试场景）- 请求更多用户以确保有足够archetype用户。
+  // 匹配实验室刻意把测试号纳入候选；用户管理默认隐藏它们，因此这里显式传
+  // includeTestBots=1，否则候选池会从 100+ 缩到几十个真实用户。
   const { data: usersResponse, isLoading: usersLoading, isError: usersError, error: usersErrorDetail, refetch: refetchUsers } = useQuery<UsersResponse>({
-    queryKey: ["/api/admin/users?limit=200"],
+    queryKey: ["/api/admin/users?limit=200&includeTestBots=1"],
   });
 
   const allUsers = usersResponse?.users || [];

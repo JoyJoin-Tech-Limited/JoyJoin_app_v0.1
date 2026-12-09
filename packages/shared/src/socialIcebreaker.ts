@@ -535,7 +535,7 @@ export interface GlowPointBreakdown {
 }
 
 /** Wave 4 (contract AC-03, verifier R1): tier machine values — lowercase
- *  English, persisted in state. Chinese display words 微光/暖心/闪闪发光
+ *  English, persisted in state. Chinese display words 微光/暖心/高光
  *  live in the copy layer (packages/shared/src/copy/sessionGlow.ts). */
 export type GlowTier = 'ember' | 'warm' | 'blazing';
 

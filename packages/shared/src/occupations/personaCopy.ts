@@ -15,10 +15,10 @@ import type { PersonaTrait } from './traitRules'
 
 type Band = 'high' | 'low'
 
-const TYPICAL_COPY: Partial<Record<PersonaTrait, Record<Band, string>>> = {
+export const TYPICAL_COPY: Partial<Record<PersonaTrait, Record<Band, string>>> = {
   affinity: {
-    high: '同行大多会先接住对方的话',
-    low: '同行在桌上不太需要一直照顾气氛',
+    high: '同行大多会先听对方说完',
+    low: '同行不用一直找话题',
   },
   openness: {
     high: '同行习惯先接收新信息再判断',
@@ -38,7 +38,7 @@ const TYPICAL_COPY: Partial<Record<PersonaTrait, Record<Band, string>>> = {
   },
   positivity: {
     high: '同行更习惯把话说得有余地',
-    low: '同行很少把情绪往外放',
+    low: '同行很少把不高兴说出来',
   },
 }
 

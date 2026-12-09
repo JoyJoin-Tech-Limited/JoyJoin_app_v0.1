@@ -13,6 +13,25 @@ export interface AdminProfileCompleteness {
 }
 
 /**
+ * Segment-read facts for the 用户管理 tabs.
+ *
+ * `completedEventCount` counts DISTINCT `event_pool_registrations.pool_id`
+ * rows whose `match_status` is `completed` (the pool-completion sweep is the
+ * only authority that writes that value). It is deliberately NOT the
+ * check-in-based `CommercialSnapshot.isRepeat` definition used by the finance
+ * drill-down: a user can be 成局 without a confirmed check-in row.
+ *
+ * `null` means "not computed for this response" — callers must render 未知,
+ * never 0. A genuine zero is `0`.
+ */
+export interface AdminUserSegmentFacts {
+  completedEventCount: number
+  lastCompletedEventAt: Date | string | null
+  hasEventBooking: boolean
+  personalityTestCompletedAt: Date | string | null
+}
+
+/**
  * Deterministic allow-list DTO for admin user GET endpoints.
  *
  * Deny-list of sensitive/internal columns that must never be added:
@@ -118,8 +137,15 @@ export interface AdminUserDto {
   wechatContactIdSetAt: Date | string | null
   createdAt: Date | string | null
   updatedAt: Date | string | null
+  /** Null for legacy users: no trustworthy login timestamp exists before 2026-12-08. */
+  lastLoginAt: Date | string | null
   /** @deprecated Only preserved for the existing list-page interest filter; do not use for new features. */
   interestsTop?: string[] | undefined
+  /**
+   * Segment-read facts. Optional so older callers/tests stay valid; the list
+   * route always populates it, and the detail route leaves it null.
+   */
+  segmentFacts?: AdminUserSegmentFacts | null
   profileCompleteness: AdminProfileCompleteness
 }
 

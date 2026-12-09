@@ -166,8 +166,8 @@ export function buildSquadSoulBubbleText(
   const resolvedCompanion = normalizedCompanion || `${DEFAULT_MASCOT_DISPLAY_NAME}觉得这桌会聊得很自然`
   const trimmedMix = mix.trim()
   return trimmedMix
-    ? `人到齐了！${trimmedMix}，${resolvedCompanion}。`
-    : `人到齐了！${resolvedCompanion}。`
+    ? `人到齐了！${trimmedMix}，${resolvedCompanion}`
+    : `人到齐了！${resolvedCompanion}`
 }
 
 /**
@@ -232,8 +232,8 @@ export function buildFocusedMemberBubbleText(
     ? `TA身上${archetype}的气质，和你正好互补`
     : 'TA的气质和你正好互补'
   const opener = interests[0]
-    ? `${complement}——今晚从${interests[0]}聊起，说不定能互相打开新话题。`
-    : `${complement}——不妨先聊聊最近各自遇到的一件有趣小事。`
+    ? `${complement}——今晚从${interests[0]}聊起，说不定能互相打开新话题`
+    : `${complement}——不妨先聊聊最近各自遇到的一件有趣小事`
   return `${introduction}。${opener}`
 }
 
@@ -254,7 +254,7 @@ export const SQUAD_SELF_CARD_BUBBLE_TEXT =
  * Single group-completion bubble line after a reveal-all burst finishes
  * (AC-05). Replaces any per-member narration; chip = progress, bubble = voice.
  */
-export const SQUAD_BURST_COMPLETION_BUBBLE_TEXT = '全员揭晓，今晚这桌，慢慢认识。'
+export const SQUAD_BURST_COMPLETION_BUBBLE_TEXT = '全员揭晓，今晚这桌，慢慢认识'
 
 /**
  * Resting bubble while the deck still holds face-down cards in an interactive
@@ -262,7 +262,7 @@ export const SQUAD_BURST_COMPLETION_BUBBLE_TEXT = '全员揭晓，今晚这桌�
  * then the bubble explains the game, not the group. No exclamation: the chip
  * already carries the call to act.
  */
-export const SQUAD_TEASE_BUBBLE_TEXT = '桌友卡都扣好了，轻点翻开，看看今晚和谁一桌。'
+export const SQUAD_TEASE_BUBBLE_TEXT = '桌友卡都扣好了，轻点翻开，看看今晚和谁一桌'
 
 // ── Tease V2 预告片文案池 (2026-10-14 PRD squad-unboxing-polish) ────────────
 // The static tease was an instruction manual; the pool turns the resting
@@ -271,14 +271,14 @@ export const SQUAD_TEASE_BUBBLE_TEXT = '桌友卡都扣好了，轻点翻开，�
 // Copy discipline: no 匹配/社交/撮合/AI wording, restrained exclamation.
 
 /** 金卡认领句 — highest-priority line while the 最佳拍档 back is still down. */
-export const SQUAD_TEASE_GOLD_UNFLIPPED_TEXT = '有一张卡不太一样——它和你今晚最合拍。'
+export const SQUAD_TEASE_GOLD_UNFLIPPED_TEXT = '有一张卡不太一样——它和你今晚最合拍'
 
 /** Progress beats by remaining face-down count (early counts fall through). */
 export const SQUAD_TEASE_PROGRESS_POOL: Readonly<Record<number, string>> = {
   4: '还有四位等着认识你——先从哪张开始？',
-  3: '还剩三张没翻开，说不定最聊得来的就在里面。',
-  2: '最后两张了，悦仔的心跳有点快。',
-  1: '最后一张，悦仔先卖个关子。',
+  3: '还剩三张没翻开，说不定最聊得来的就在里面',
+  2: '最后两张了，悦仔的心跳有点快',
+  1: '最后一张，悦仔先卖个关子',
 }
 
 export type SquadTeaseVariant = 'gold' | `progress-${number}` | 'diagnosis' | 'base' | 'legacy'
@@ -356,7 +356,7 @@ export function buildWhosComingLine(
  * (`SQUAD_DECK_POCKETED_HINT_TEXT`) — that teaches the gesture once; this is
  * the standing resting voice and names the affordance (小条 = the pill).
  */
-export const SQUAD_TEASE_POCKETED_BUBBLE_TEXT = '拉下小条，继续揭晓今晚的同桌。'
+export const SQUAD_TEASE_POCKETED_BUBBLE_TEXT = '拉下小条，继续揭晓今晚的同桌'
 
 /**
  * Hint-chip label — live unflipped count plus an explicit tap verb, since the
@@ -520,35 +520,35 @@ export function getSquadChemistryTokens(chemistry?: OverallChemistry): SquadChem
       return {
         iconRef: 'fire',
         title: CHEMISTRY_TITLES.fire,
-        description: '这桌的聊天温度很高，基本不会冷场。',
+        description: '这桌的聊天温度很高，基本不会冷场',
         chipClassName: 'squad-unboxing__chemistry-chip--fire',
       }
     case 'warm':
       return {
         iconRef: 'warm',
         title: CHEMISTRY_TITLES.warm,
-        description: '合拍感很稳定，适合边吃边慢慢聊开。',
+        description: '合拍感很稳定，适合边吃边慢慢聊开',
         chipClassName: 'squad-unboxing__chemistry-chip--warm',
       }
     case 'cold':
       return {
         iconRef: 'cold',
         title: CHEMISTRY_TITLES.cold,
-        description: '这桌是耐聊型组合，越往后越容易找到共同节奏。',
+        description: '这桌是耐聊型组合，越往后越容易找到共同节奏',
         chipClassName: 'squad-unboxing__chemistry-chip--cold',
       }
     case 'mild':
       return {
         iconRef: 'mild',
         title: CHEMISTRY_TITLES.mild,
-        description: '这桌的风格平衡又自然，很适合从小话题慢慢热起来。',
+        description: '这桌的风格平衡又自然，很适合从小话题慢慢热起来',
         chipClassName: 'squad-unboxing__chemistry-chip--mild',
       }
     default:
       return {
         iconRef: 'mild',
         title: CHEMISTRY_FALLBACK_WORD,
-        description: `${DEFAULT_MASCOT_DISPLAY_NAME}已经替你把这一桌锁定，接下来看看你们为什么会聊得来。`,
+        description: `${DEFAULT_MASCOT_DISPLAY_NAME}已经替你把这一桌锁定，接下来看看你们为什么会聊得来`,
         chipClassName: 'squad-unboxing__chemistry-chip--fallback',
       }
   }

@@ -129,7 +129,7 @@ export const OBSERVATION_INTEREST_TEMPLATES: RuleTemplate[] = [
 export const ARCHETYPE_OBSERVATION_LINES: Record<string, string> = {
   corgi: '你一到场子，气氛就会热起来',
   rooster: '别人情绪一落，你会先接一句',
-  hamster_praise: '你夸人时，对方会觉得自己被看见',
+  hamster_praise: '你夸人时，会说出对方具体哪里好',
   fox: '你先看一圈，再挑个没人想到的角度',
   dolphin_calm: '你在的地方，紧绷的气氛会松下来',
   spider: '你会顺手把两个陌生人介绍到一起',
@@ -185,7 +185,7 @@ export const ARCHETYPE_RULE_TEMPLATES: Record<string, RuleTemplate[]> = {
   ],
   koala: [
     { role: 'inference', text: '你在{interest}里更愿意慢慢聊下去', requiredSlots: ['interest'] },
-    { role: 'inference', text: '你说过「{answer}」安全感是你先听完再说', requiredSlots: ['answer'] },
+    { role: 'inference', text: '你说过「{answer}」你习惯先听完再开口', requiredSlots: ['answer'] },
     { role: 'reveal', text: '你把{priority}标成最在意，想要几个聊得深的人', requiredSlots: ['priority'] },
     { role: 'inference', text: '饭局后半场，别人会主动坐到你旁边', requiredSlots: [] },
   ],

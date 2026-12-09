@@ -207,7 +207,7 @@
 | `profession_ask_shown` | 追问气泡渲染 | `candidateCount` |
 | `profession_ask_selected` | 选中某个候选 | `occupationId`, `rank` |
 | `profession_ask_skipped` | 点「都不是」 | `hadVerbatim` |
-| `profession_verbatim_shown` | 结果卡以原话渲染 | `source`（`industry` / `category`） |
+| `profession_verbatim_shown` | 结果卡以原话渲染（渲染点上报，每次出卡一次） | `tier` |
 | `profession_declined` | 明确拒答 | 无 |
 
 不复用 `industry_source_preserved`：那是纠错终态的保护埋点，语义不同。
@@ -262,7 +262,7 @@
 | §3 原话角色行 | `professionLadderReducer.ts` `toVerbatimOccupation` / `formatVerbatimLabel` / `occupationSource:'verbatim'`；`ProfessionChatOverlay.scss` `__ladder-pill--verbatim` |
 | §4 追问气泡 | `apps/server/src/lib/professionAsk.ts`（证据触发、品牌排除、≤3）+ `ProfessionChatOverlay.tsx` `__ask-bubble`（reveal 不在 DOM） |
 | §5 跳过语义 | `handleAskSkip` → 保留原话；`handleAskDecline` → 关闭浮层 |
-| §6 拒答收敛 | onboarding 不落 `user_declined`（只关浮层），标记保留给编辑页 |
+| §6 拒答收敛 | onboarding 现在落 `industrySource: 'user_declined'`（overlay `onDecline` → essential-data 提交载荷）；编辑页暂未消费该标记 |
 | §7-① 原话可点 | **已做**。点击原话 pill 在其下方展开全文（`__ladder-verbatim-full`），再点收起；展开态按文本内容 keyed，换一次分类自动收起；pill 的 `aria-label` 为「查看你说的完整内容」 |
 | §11 埋点 | 五个事件已接入 `analytics` |
 | §12 验收 | 除"原话 12 字截断在真机上的点击展开"外，其余由 vitest 覆盖 |

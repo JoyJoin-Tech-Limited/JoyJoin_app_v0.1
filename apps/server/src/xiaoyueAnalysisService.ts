@@ -84,8 +84,6 @@ interface DerivedSocialSnapshot {
   definitionLine: string;
   /** L0 — the verdict: one declarative sentence that opens on a concrete scene. */
   verdictLine: string;
-  /** L0.5 — why this archetype carries that animal name (empty for blends). */
-  archetypeNoteLine: string;
   /** L1 — what others perceive first. */
   sceneLens: string;
   /** L2 — why this person runs this way. */
@@ -290,109 +288,109 @@ export interface ArchetypeReading {
 const ARCHETYPE_READINGS: Record<string, ArchetypeReading> = {
   corgi: {
     verdict: '你进门那一下，屋里的声音会往上抬一格。',
-    definition: '「社牛柯基」冷场的时候，你会先把自己递出去。先开玩笑，先认怂。',
-    signal: '电梯里碰到不熟的同事，你先问“吃了没”，再自己接一句“我也没吃”，把那两秒的尴尬先揽走。',
-    mechanism: '你开口不是为热场，是想知道这屋子今天什么温度。有人接，你就再往里走一步。没人接，你自己把话说完，也不觉得丢人。',
-    misread: '你先拿自己当引子，热闹起来之后，你想说的那件事还站在原地。有人问“你刚才想说什么”，你多半说“没什么”。',
-    condition: '有人回头接你那句，你就能一直热下去。每次都你一个人撑，热就变成活儿。',
+    definition: '你是「社牛柯基」：冷场的时候，先把自己递出去。先开玩笑，认怂也快。',
+    signal: '电梯里碰到不熟的同事，你先问“吃了没”，声音不大，再自己接一句“我也没吃”，把那两秒的尴尬先揽走。',
+    mechanism: '你开口，先看有没有人接。有人接，你就再往里走一步。',
+    misread: '你先拿自己当引子。热闹起来之后，你想说的那件事还没说。有人问“你刚才想说什么”，你多半说“没什么”。',
+    condition: '有人回头接你那句，你就能一直热下去。每次都你一个人撑，你不想开口，也没关系。',
     practice: '热闹起来之后，你一般会急着接下一句。这次停两秒，把你自己那件事放回桌上：“我这儿也有个事”。',
   },
   rooster: {
     verdict: '一桌人里，最先发现水壶空了的通常是你。',
-    definition: '「小太阳鸡」落在你身上的，是把暖放在杯子、座位、半截话这些地方。',
-    signal: '坐下先问一圈喝什么，问完自己那杯还没倒。别人聊得起劲，你在把远处的纸巾盒挪过来。',
-    mechanism: '你不靠漂亮话让人安心，靠同一件小事重复做：今天续杯，下周还记得他喝热的。',
+    definition: '你是「小太阳鸡」：热水、座位、别人没说完的话，你都记得。',
+    signal: '坐下先问一圈喝什么，问完自己那杯还没倒。别人聊得起劲，声音越来越高，你在把远处的纸巾盒挪过来。',
+    mechanism: '你让人安心，靠的是同一件小事反复做：今天续杯，下周还记得他喝热的。',
     misread: '把人一个个安顿好，你那份想法就排到最后。轮到你，你常说“我都行”。其实不是都行。',
-    condition: '你沉默的时候，对方不追问，也不急着把气氛填满。这样你才不用一直稳着。',
+    condition: '你沉默的时候，对方不追问，也不急着找话。你才不用一直照顾桌上的每个人。',
     practice: '有人问你想吃什么的时候，那句“都行”到嘴边，先停一下。说“我想吃热的”。',
   },
   hamster_praise: {
-    verdict: '你会记住别人自己都不当回事的那句话，隔很久还给他。',
-    definition: '「夸夸仓鼠」的本事你也有：夸人时挑他自己一带而过、其实很得意的那句话。',
-    signal: '别人说“我最近在学做面包”，你会问“哪个最难”。他说完，你能把那个难点原样复述一遍。',
-    mechanism: '你夸人很少夸结果，夸的是他自己没留意的动作：“你刚才等他讲完才接话。”',
-    misread: '这套本事只对外。轮到你被夸，第一反应是把它翻译成客气：“哪有，运气好。”',
-    condition: '对方被说中时那一下的反应，比回礼更让你愿意把好话说出口。',
-    practice: '被夸的时候，你的第一反应是把它翻译成客气。先别翻译，说“这句我收下了”。',
+    verdict: '你会记住别人自己都不当回事的那句话，隔很久还会说给他听。',
+    definition: '你是「夸夸仓鼠」：别人一笔带过、其实在意的地方，你会专门提一句。',
+    signal: '别人说“我最近在学做面包”，你会问“哪个最难”。他讲完，你把他卡住的那一步说了一遍。',
+    mechanism: '你夸人，很少说“厉害”。你说的是他自己没当回事的动作：“你刚才等他说完才接话。”',
+    misread: '别人以为你夸人只是嘴甜。轮到你被夸，你第一反应是“哪有”，后面那句“运气好”，是你顺手找的理由。',
+    condition: '你把他的动作说出来，他愣了一下，说“这你都知道”。那一下，比他说谢谢更让你想再说。',
+    practice: '有人夸你，别急着说“哪有”。先听完，说声“谢谢”就好。',
   },
   fox: {
     verdict: '同一条街，你总能看见别人没留意的那扇门。',
-    definition: '「寻宝狐」的周末也是你的：从一条没走过的巷子开始。',
+    definition: '你是「寻宝狐」：周末常从一条没走过的巷子开始。',
     signal: '别人还在讨论去哪吃，你已经翻出三条街外那家只有六个座位的店，还知道老板周三休息。',
-    mechanism: '你脑子里常年挂着一张“还没试过”的清单。什么话题进来，你先拿它去对一遍。',
+    mechanism: '听到一个地方、一种做法，你会先想“我试过没有”。没试过的，你记着。',
     misread: '同一件事重复到第三遍，你的眼神就往门口飘。别人以为你不耐烦，其实你只是已经把它看完了。',
     condition: '一个地方还有没被你摸清的角落，你就待得住。全摸清了，你开始看门口。',
-    practice: '同一件事听到第三遍，你的眼神往门口飘之前，先问一句“这事儿还有没有别的做法”。',
+    practice: '同一件事听到第三遍，你的眼神往门口飘之前，先问一句“这事儿还有没有别的做法”，不急着走。',
   },
   dolphin_calm: {
     verdict: '一句话快掉地上的时候，你会不动声色地接住。',
-    definition: '「机灵海豚」耳朵比嘴先到。谁的话被盖过去，你都听得见。',
+    definition: '你是「机灵海豚」：先听，不急着接。谁的话被盖过去，你都听得见。',
     signal: '有人第二次低头看手机，你顺势把话题挪开，动作轻到像本来就要换。',
-    mechanism: '你接话先不看内容对不对，先看它会不会让人难堪。哪句要落地、哪句要放过，几秒钟就分好了。',
-    misread: '你盯着不让任何一句话掉地上，自己那半句就咽回去了。别人问“你刚才想说什么”，你说“没什么”。第二次也这么说。',
+    mechanism: '你接话先不看内容对不对，先看它会不会让人难堪。能接的接住，接不住的换个话题。',
+    misread: '你顾着接别人的话，自己那半句就没说。别人问“你刚才想说什么”，你说“没什么”。第二次也这么说。',
     condition: '身边的人会自己把话接住，安静下来也不慌，你就不用一直盯着气氛。',
-    practice: '别人问“你刚才想说什么”，那句“没什么”先咽回去。把半句话捡回来。',
+    practice: '别人问“你刚才想说什么”，别再说“没什么”。把你刚才那半句说完。',
   },
   spider: {
     verdict: '你进一个门，眼睛会自己去找那个还没人搭话的人。',
-    definition: '「人脉蛛」记的是处境，不是名字和头衔。谁现在缺什么，谁手上正好有，你心里有数。',
+    definition: '你是「人脉蛛」：记的是处境，不是名字和头衔。谁缺什么，你心里有数。',
     signal: '饭桌上有人说自己在找工作，你没接话，先看了一眼斜对面。等凉菜转过来，你才说一句：他那边好像在招人。',
     mechanism: '别人说完一件事，你会先看一圈谁合适。看准了也不急着说，等有人真需要。',
-    misread: '他们以为你只是爱张罗、爱热闹。真到需要人的时候，他们才发现你记得每个人的处境。',
+    misread: '别人以为你只是爱张罗。真到需要人的时候，他们才发现你记得每个人的处境。',
     condition: '那两个人后来自己约上了，你比被谢一顿还高兴。',
     practice: '牵完线别急着走。加一句“有事也可以找我”，让对方知道回头能找到你。',
   },
   koala: {
     verdict: '别人跟你说着说着，会突然发现自己说了很多。',
-    definition: '「树洞考拉」的耐心你有：不急着给办法。大部分人缺的是把话说完的地方。',
+    definition: '你是「树洞考拉」：不急着给办法，先让别人把话说完。',
     signal: '对方停下来，你接一句“然后呢”。接的常常是他刚说漏的那半句。',
-    mechanism: '你听的不是字面，是他绕开的那一段。绕开的地方你记着，但不追问。',
-    misread: '你太会把别人的话接完整，轮到自己就只剩梗概。别人问你怎么了，你说“还好”，然后真的就还好。',
+    mechanism: '你听得出他绕开了哪一段。你记着，但不追问。',
+    misread: '你听别人说话很有耐心，轮到自己，三两句就说完了。别人问你怎么了，你说“还好”。',
     condition: '有一个人不急着给建议，也不急着把话接到自己身上，你才真正松下来。',
     practice: '别人问“你怎么了”，那句“还好”太顺了。换一件具体的事说出来。',
   },
   octopus: {
     verdict: '别人说一句话，你能岔出三条路，还都想走一遍。',
-    definition: '「脑洞章鱼」念头比话题跑得快，别人刚跟上，你又拐了。',
+    definition: '你是「脑洞章鱼」：念头比话题跑得快。别人刚跟上，你又拐到别处。',
     signal: '你接话经常先跳到不相干的地方：“这让我想起……”语速快起来，眼睛先亮。',
-    mechanism: '一个念头值不值得说，你看它新不新，不看它稳不稳。稳的那些你早想完了。',
-    misread: '线头抛得太多，收的那一步常悬着。桌上一半人在等你讲完，你已经讲到第三条路。',
+    mechanism: '一个念头冒出来，你先看它新不新。新的就说。旧的，你早想过了。',
+    misread: '你抛出去的念头太多，常常收不回来。桌上一半人在等你讲完，你已经讲到第三条路。',
     condition: '有人先接住你最离谱那条，再陪你一起拆，你就敢说出口。',
     practice: '第三条路到嘴边，先停一下。问一句“刚才那条你还想听吗”。',
   },
   owl: {
     verdict: '一句轻松的话，你会先想它得在什么条件下才成立。',
-    definition: '「好奇猫头鹰」那一面你也有：听到结论，先看它底下垫着什么。',
+    definition: '你是「好奇猫头鹰」：听到结论，会先问它怎么来的。',
     signal: '大家笑着聊，你停一下问“为什么”，问完补一句“那反过来呢”。',
-    mechanism: '你只认经得起再问一层的东西。听着都对的话，你先找它的反例。',
-    misread: '你往下拆的时候，对方可能只是想把话说完。他要答案还是要人应一声，这一步你常慢半拍才想到。',
+    mechanism: '一个说法，你会再问一层。听着都对的话，你先找它的反例。',
+    misread: '你往下拆的时候，对方可能只是想把话说完。他要的是答案，还是有人应一声，你常过一会儿才想到。',
     condition: '对方愿意跟你一起停在原地想，你就不用先掂量“这话会不会太重”。',
     practice: '往下拆之前，先问一句“你是想听我说，还是想让我一起骂两句”。',
   },
   elephant: {
     verdict: '事情还没乱，你已经想好了第二步。',
-    definition: '「靠谱大象」的做法你熟：先把重的接过来，等别人发现，事情已经落地。',
+    definition: '你是「靠谱大象」：重的活先接过来，自己那份先放下。等别人发现，事情已经做完了。',
     signal: '出岔子的时候你说话反而更慢，先问的不是“怎么搞的”，是“现在缺什么”。',
-    mechanism: '不确定的部分你先自己消化，交出去的都是能用的。别人看到的稳，是你提前替它试过一遍。',
-    misread: '你咽下去的那些不确定，别人当你不需要帮忙。有人说“你怎么不早说”，你想了想，说“也没多大事”。',
+    mechanism: '没把握的地方，你先自己做一遍。交出去的时候，已经是能用的。别人看到的稳，是你提前试过。',
+    misread: '你没说出口的那些没把握，别人当你不需要帮忙。有人说“你怎么不早说”，你想了想，说“也没多大事”。',
     condition: '有人在你开口之前，就把你那份也算进去，你才不必一直兜底。',
     practice: '那点不确定，你一般自己咽。这次说一句“这个我其实也没底”。',
   },
   turtle: {
     verdict: '前面几十分钟你几乎不开口，最后一句把整件事说清楚。',
-    definition: '「慢热龟」的节奏你有：开口前话常在嘴里过一遍。说早了，怕不算数。',
+    definition: '你是「慢热龟」：开口前，话常在嘴里过一遍。说早了，怕不算数。',
     signal: '一桌人的声音落了半截，你才放下杯子开口。说完那桌静了一秒，然后有人说“对，就是这样”。',
     mechanism: '你先看够才肯下判断。没看够的时候，你宁愿不说，也不想说错再圆。',
-    misread: '门槛设在“说得准”，那些“其实也行”的话就都留在你这边。别人以为你没想法。',
+    misread: '你给自己定的线是“说得准”。“其实也行”的话，你就没说。别人以为你没想法。',
     condition: '有人不催，也不在你沉默的时候替你下结论，你才愿意开口。慢一点不是问题。',
-    practice: '“其实也行”那句话，你一般留在自己这边。放出来一句，不用说得准。',
+    practice: '“其实也行”那句话，你一般不说。这次说一句，不用说得准。',
   },
   cat: {
     verdict: '你能在一屋子人里待一整晚，让谁都没注意到你。',
-    definition: '「小透明猫」的坐法你熟：能看见所有人，又不太被注意到。',
+    definition: '你是「小透明猫」：找一个能看见所有人、又不太被注意到的位置。',
     signal: '你会坐在稍微靠外、能看见所有人的位置。不插话，只在某一句上轻轻笑一下。',
-    mechanism: '你进每个场子都在算消耗：谁的声音会把你拽进去，哪句话接上就要陪很久。',
-    misread: '你把“不打扰”做得太干净，干净到别人以为你什么都不缺。想让谁看见你也想要点什么，这个动作你一直没练过。',
+    mechanism: '你进每个场子，先看哪里能待。谁的声音会把你拽进去，哪句话接上就要陪很久。',
+    misread: '你把“不打扰”做得太干净，别人以为你什么都不缺。你想让谁看见你，却一直没开口。',
     condition: '有人不把那份安静当成不高兴，你就能待一整晚。安静本身从来不是问题。',
     practice: '你一般不让别人看见你想要什么。这次说一句“这个我也想”。',
   },
@@ -401,39 +399,6 @@ const ARCHETYPE_READINGS: Record<string, ArchetypeReading> = {
 function getArchetypeReading(archetypeId?: string | null): ArchetypeReading | null {
   if (!archetypeId) return null;
   return ARCHETYPE_READINGS[archetypeId] ?? null;
-}
-
-/**
- * The name's origin — why this archetype carries that animal.
- *
- * The reading explains a person; this line explains the *label*. Without it the
- * animal name is a metaphor the reader has to decode alone, and a name left
- * undecoded starts to read as the cause ("我是人脉蛛型所以…"). Each entry names
- * one observable habit the animal is known for, then hands that habit back to
- * the person — the animal is a handle, not an explanation.
- *
- * Kept separate from ARCHETYPE_READINGS because a blend has no single name.
- */
-const ARCHETYPE_NOTES: Record<string, string> = {
-  corgi: '柯基是那种走两步就要跟所有人打一遍招呼的狗。你身上最像它的地方不是热闹，是你根本不怕先开口。',
-  rooster: '鸡群里最早醒的那只，天亮不靠闹钟。你像它的地方是，没人提醒，你也会先把气氛托住。',
-  hamster_praise:
-    '仓鼠总往颊囊里塞东西，一路都舍不得吃。你对别人优点的记性也是这样，先攒着，再一颗一颗给回去。',
-  fox: '狐狸走路不看路，看两边。你像它的地方是，同一条街上你能看见别人没留意的那扇门。',
-  dolphin_calm: '海豚在水里靠回声摸清前面有什么。你靠的是别人说话时那一下停顿。',
-  spider:
-    '蜘蛛结网不靠力气，靠位置：它知道哪根线连着哪根线。你身上这一点最明显：两个人还没发现彼此有关，你已经看见了。',
-  koala: '树洞本来是别人往里说秘密的地方。你的耳朵就是那个洞，等别人说完，才发现自己说了很多。',
-  octopus: '章鱼有八条腕，每条都在自己找东西。你说的每句话底下，通常还压着三条没出口的路。',
-  owl: '猫头鹰夜里看得清，靠的不是眼睛亮，是脖子能转。你像它的地方是，你愿意把头转过去看别人没看的那一面。',
-  elephant: '象群走路会等走得慢的那只，没有谁下令。你身上最像它的地方是，你会自动放慢，而且不觉得这是牺牲。',
-  turtle: '龟壳不是用来躲的，是它移动的方式：把要紧的部分收好，再慢慢往前。你只在确定安全时才把头伸出来。',
-  cat: '猫进屋会先找一个能看见所有人、又没人会注意到的位置。这个位置你很熟。',
-};
-
-function getArchetypeNote(archetypeId?: string | null): string {
-  if (!archetypeId) return '';
-  return ARCHETYPE_NOTES[archetypeId] ?? '';
 }
 
 function getConfidenceBand(confidence = 1): {
@@ -543,9 +508,9 @@ export function deriveSocialSnapshot(input: ArchetypeAnalysisInput): DerivedSoci
     },
     '灵感破冰型': {
       sceneLens: '你说的话常常不是最响的那句，是最让人想接的那句。',
-      mechanism: '你听的时候就在找缝：这个话题还能往哪儿拐，拐过去会不会更有意思。',
+      mechanism: '你听人说话时，会想这个话题还能聊到哪儿。换个方向，会不会更有意思。',
       misread: '聊过的人记得那个角度，不一定记得你。你的存在感藏在内容里。',
-      condition: '有人接得住你的拐弯，而不是把话题拽回原处，你才松得下来。',
+      condition: '有人愿意跟着你换话题，而不是把话拉回原处，你才松得下来。',
       socialRole: '把平聊天点着的那个人。',
       bestScene: '能交换想法、允许话题拐弯的场合',
       headlineHint: '你不靠硬聊，你靠一个念头把话头点着',
@@ -553,7 +518,7 @@ export function deriveSocialSnapshot(input: ArchetypeAnalysisInput): DerivedSoci
     },
     '慢热深聊型': {
       sceneLens: '你在人群里的前半小时，看起来像在等什么。',
-      mechanism: '你判断一个人值不值得把话递过去，比开口快。你在等的不是话题，是人。',
+      mechanism: '你判断一个人值不值得深聊，比开口快。你在等的不是话题，是人。',
       misread: '你错过的人比你以为的多。有些值得的人只出现一次，那一次你没开口。',
       condition: '人多人少不是关键。有一个人能让你把一句话说完，你才松下来。',
       socialRole: '慢，但一开口就是深水区的那个人。',
@@ -567,7 +532,7 @@ export function deriveSocialSnapshot(input: ArchetypeAnalysisInput): DerivedSoci
       misread: '你的判断需要时间，很多场合不给这个时间。你很少输在看错，你输在开口比看准晚一步。',
       condition: '允许你慢半拍进入，而不是一上来就要表态，你才松得下来。',
       socialRole: '话最少，但常在关键处说到点上的那个人。',
-      bestScene: '节奏不吵、允许各自留白的场合',
+      bestScene: '人不多、可以各自安静一会的场合',
       headlineHint: '你不是掉线，你是先看完再出手',
       shareLineHint: `我是${archetypeToCn(input.archetype)}，习惯先看气场，再决定什么时候出声。`,
     },
@@ -611,11 +576,11 @@ export function deriveSocialSnapshot(input: ArchetypeAnalysisInput): DerivedSoci
    * rest of the reading (no 「下次/局/活动/开场/破冰」).
    */
   const practiceByState: Record<string, string> = {
-    '快热带动型': '留一句没说完的给别人接。你停两秒，天不会塌。',
-    '稳场推进型': '第一次开口就说“这个我需要搭把手”。你会发现没人因此觉得你不行。',
+    '快热带动型': '话别说满，留点空给别人。你停两秒，天不会塌。',
+    '稳场推进型': '第一次开口就说“这个我需要搭把手”。没人会因此觉得你不行。',
     '熟了更有火花型': '你可以在第一面丢一个没答案的问题给别人，比留联系方式好用。',
-    '灵感破冰型': '说完点子加一句“你觉得呢”，把线头递出去。不然大家只记得点子。',
-    '慢热深聊型': '早一点说“我慢热，但我想聊”。这句话一出口，等你的人就不着急了。',
+    '灵感破冰型': '说完点子加一句“你觉得呢”，让对方接得上。不然大家只记得点子。',
+    '慢热深聊型': '早一点说“我慢热，但我想聊”。你说完这句，等你的人就不着急了。',
     '低耗观察型': '看够一圈，挑一个人问一个具体的问题。“你这杯是什么”也算。',
     '局内升温型': '进门先跟一个人说上三句。不用有意思，三句够你先落地。',
   };
@@ -656,13 +621,8 @@ export function deriveSocialSnapshot(input: ArchetypeAnalysisInput): DerivedSoci
     stateLabel,
     confidenceBand: confidence.band,
     confidenceInstruction: confidence.instruction,
-    definitionLine: archetypeReading
-      ? `${archetypeReading.definition}${getArchetypeNote(input.archetype)}`
-      : verdictByState[stateLabel] ?? '',
+    definitionLine: archetypeReading?.definition ?? verdictByState[stateLabel] ?? '',
     verdictLine: archetypeReading?.verdict ?? verdictByState[stateLabel] ?? '',
-    // Only a single, named archetype carries the standalone note; for a blend it
-    // is already folded into definitionLine above.
-    archetypeNoteLine: readingLayers ? getArchetypeNote(input.archetype) : '',
     sceneLens: readingLayers?.signal ?? copy.sceneLens,
     mechanismLine: readingLayers?.mechanism ?? copy.mechanism,
     misreadLine: readingLayers?.misread ?? copy.misread,
@@ -715,35 +675,45 @@ const TRAIT_ALL_LOW = 45;
  */
 const TRAIT_BEHAVIOUR: Record<TraitKey, Record<'high' | 'mid' | 'low', string>> = {
   affinity: {
-    high: '别人靠近你不太费力',
-    mid: '你先看人，再决定给多少',
-    low: '你的距离感是自带的，不是针对谁',
+    high: '别人有事，常先来找你商量',
+    mid: '你先看对方是谁，再决定帮到什么程度',
+    low: '不熟的人，你很少主动搭话',
   },
   openness: {
-    high: '没试过的东西，你先有兴趣',
-    mid: '新鲜的和验过的，你各信一半',
-    low: '你更信已经走通的那条路',
+    high: '没试过的店、没走过的路，你会想去一次',
+    mid: '别人推荐的新东西，你会试一半',
+    low: '比起没去过的，你更愿意去吃过的那几家',
   },
   conscientiousness: {
-    high: '答应下来的事，你会自己落地',
-    mid: '该做的你会做，但不喜欢被催',
+    high: '答应下来的事，你会记到做完',
+    mid: '该你做的你会做，但不喜欢被催',
     low: '你更愿意临场看情况再定',
   },
   emotionalStability: {
-    high: '场面的波动很少传到你身上',
-    mid: '你会被带着起伏，但回得快',
-    low: '场面的温度会直接写在你脸上',
+    high: '事情突然变了，你的语速和表情都还在',
+    mid: '你会跟着起伏，但很快能回来',
+    low: '事情一紧，你的表情先变',
   },
   extraversion: {
-    high: '你先出声，场子跟着你动',
-    mid: '你先看半场，再决定说不说',
+    high: '人一多，你通常是先开口的那个',
+    mid: '你先听半场，再决定说不说',
     low: '你先听，话留在后面',
   },
   positivity: {
-    high: '好事先落进你眼里',
+    high: '一件事，你先看见它好的那一面',
     mid: '你不打鸡血，也不泼冷水',
     low: '你先想风险，再想好处',
   },
+};
+
+/** What has to happen before the lowest dimension shows up. Never a deficit. */
+const TRAIT_LATE_CONDITION: Record<TraitKey, string> = {
+  affinity: '要等跟人熟了，才出来',
+  openness: '要等这事有先例，才出来',
+  conscientiousness: '要等截止时间近了，才出来',
+  emotionalStability: '要等事情过去，才回来',
+  extraversion: '要等话题落到你熟的，才出来',
+  positivity: '要等风险看清，才出来',
 };
 
 /**
@@ -813,23 +783,25 @@ function buildTraitReading(input: ArchetypeAnalysisInput): { traitLens: string; 
   const { most, second, least, allHigh, allLow } = getTraitReadingParts(input);
 
   const opener = allHigh
-    ? `六项都在高位，${most.label}和${second.label}排在最前。`
+    ? `六项都在高位。${most.label}和${second.label}排在最前。`
     : allLow
-      ? `六项都不太外露，${most.label}和${second.label}是最先出来的两个。`
-      : `六项里，${most.label}和${second.label}最顺手。`;
+      ? `六项都没有特别高。${most.label}和${second.label}相对靠前。`
+      : `${most.label}和${second.label}最高，${least.label}最低。`;
 
   // Two ends only. Naming the middle three without describing them was filler —
   // it read as a table of contents for a paragraph that never arrived.
   const traitLens =
-    `${opener}${most.label}那一头，${TRAIT_BEHAVIOUR[most.key][getTraitBand(most.score)]}。` +
-    `${least.label}那一头，${TRAIT_BEHAVIOUR[least.key][getTraitBand(least.score)]}。`;
+    `${opener}${TRAIT_BEHAVIOUR[most.key][getTraitBand(most.score)]}。` +
+    `${TRAIT_BEHAVIOUR[least.key][getTraitBand(least.score)]}。`;
 
   // Timing, not cause: the test ranks the six against each other, it does not
-  // prove that one produced the archetype. What it can say honestly is which
-  // move arrives first and what has to happen before the other one shows up.
-  // The low end is a condition, never a gap.
-  const tensionLine =
-    `默认先出来的是${most.label}。${least.label}要等你觉得这事稳了才出来。`;
+  // prove that one produced the archetype. All-high has no late dimension, so
+  // do not claim one arrives later just to fill the beat.
+  const tensionLine = allHigh
+    ? `你身上默认先出来的是${most.label}。${least.label}也一直在。`
+    : allLow
+      ? `六项都不高，你身上默认先出来的是${most.label}。`
+      : `你身上默认先出来的是${most.label}。${least.label}${TRAIT_LATE_CONDITION[least.key]}。`;
 
   return { traitLens, tensionLine };
 }

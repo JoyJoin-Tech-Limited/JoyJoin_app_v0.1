@@ -61,15 +61,24 @@ const CSV_FIELD_RENDERERS: Partial<Record<CsvFieldKey, (u: AdminUser) => string>
   isBanned: (u) => (u.isBanned ? "已封禁" : "正常"),
 };
 
+/**
+ * Segment facts are nested on the DTO, so they cannot ride the flat
+ * `CSV_FIELD_ORDER` renderers. Appended as end columns for the tab-driven
+ * workflow: a 复购 export without 成局次数 forces the operator back into the UI.
+ * A blank cell means "fact not returned", never zero.
+ */
+const SEGMENT_CSV_HEADERS = ["成局次数", "最近成局", "测评完成时间"] as const;
+
 export interface AdminUsersCsvExportOptions {
   /**
    * Scope suffix appended to the default filename, e.g. `全部12人` or
    * `前5000人-共9000人`.
    *
-   * Without it the file is `users-YYYY-MM-DD.csv`, which is indistinguishable
-   * between "every user" and "the first 5000 of 9000" once it is out of the
-   * toast and sitting in a downloads folder next to another one from the same
-   * day. The caller knows the scope — the filename is where it has to live.
+   * Without it the file is `用户管理-YYYY-MM-DD.csv`, which is indistinguishable
+   * between "every user" and "the first 5000 of 9000", or between 复购 and 全部,
+   * once it is out of the toast and sitting in a downloads folder next to
+   * another one from the same day. The caller knows the scope — the filename
+   * is where it has to live.
    */
   filenameHint?: string;
 }
@@ -97,18 +106,26 @@ export function exportAdminUsersCsv(
   users: AdminUser[],
   options: AdminUsersCsvExportOptions = {},
 ): void {
-  const headers = CSV_FIELD_ORDER.map((key) => adminUserCsvLabelMap[key] ?? key);
-  const rows = users.map((u) =>
-    CSV_FIELD_ORDER.map((key) => {
+  const headers = [
+    ...CSV_FIELD_ORDER.map((key) => adminUserCsvLabelMap[key] ?? key),
+    ...SEGMENT_CSV_HEADERS,
+  ];
+  const rows = users.map((u) => [
+    ...CSV_FIELD_ORDER.map((key) => {
       const renderer = CSV_FIELD_RENDERERS[key];
       if (renderer) return renderer(u);
       const value = u[key];
       return value == null ? "" : String(value);
-    })
-  );
+    }),
+    u.segmentFacts ? String(u.segmentFacts.completedEventCount) : "",
+    u.segmentFacts?.lastCompletedEventAt ? fmtDate(u.segmentFacts.lastCompletedEventAt) : "",
+    u.segmentFacts?.personalityTestCompletedAt
+      ? fmtDate(u.segmentFacts.personalityTestCompletedAt)
+      : "",
+  ]);
   const hint = options.filenameHint ? sanitizeFilenameHint(options.filenameHint) : "";
   downloadCsv({
-    filename: `users-${fmtCsvDate(new Date())}${hint ? `-${hint}` : ""}.csv`,
+    filename: `用户管理-${fmtCsvDate(new Date())}${hint ? `-${hint}` : ""}.csv`,
     headers,
     rows,
   });

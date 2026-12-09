@@ -45,7 +45,7 @@ export async function reportAIContent(options: ReportAIContentOptions): Promise<
 export async function showAIContentReportFlow(options: ReportAIContentOptions): Promise<void> {
   const { confirm } = await Taro.showModal({
     title: '反馈这段内容',
-    content: '确认要举报这段 AI 生成内容吗？我们会尽快审核。',
+    content: '确认要举报这段 AI 生成内容吗？我们会尽快审核',
     confirmText: '提交',
     cancelText: '取消',
     confirmColor: '#8B5CF6',

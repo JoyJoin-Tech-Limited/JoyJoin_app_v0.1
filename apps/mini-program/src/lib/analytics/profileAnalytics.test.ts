@@ -77,11 +77,11 @@ describe('profileAnalytics', () => {
       'profile_view',
       'profile_edit_tap',
       'profile_edit_save',
-      'profile_completion',
-      'profile_avatar_load_error',
-      'connection_card_view',
-      'connection_empty_state_cta_tap',
-      'connection_empty_state_impression',
+      // The five values that used to sit here (`profile_completion`,
+      // `profile_avatar_load_error`, and the three `connection_*`) were removed
+      // on 2026-12-08: nothing ever emitted them, so listing them advertised
+      // telemetry that did not exist. Re-add a value here only together with
+      // the call site that emits it and the server allowlist entry.
       'identity_stage_fallback_static',
       'identity_stage_shown',
       'identity_stage_asset_error',

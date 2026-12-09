@@ -25,7 +25,7 @@ export default function BridgeStage({ displayArchetypeName, accentText, typicali
         <Text>已经准备好了</Text>
       </Text>
       <Text className='personality-results__immersive-copy'>
-        先把这份气场翻成一张更好分享的 JoyJoin 卡面，再把完整结果交到你手上。
+        先把这份气场翻成一张更好分享的 JoyJoin 卡面，再把完整结果交到你手上
       </Text>
 
       <Card className='personality-results__bridge-card'>
@@ -45,7 +45,7 @@ export default function BridgeStage({ displayArchetypeName, accentText, typicali
               <>
                 <Text>我已经把</Text>
                 <Text style={{ color: accentText }}>{displayArchetypeName}</Text>
-                <Text>的气场关键词、分享语和后续提示收进同一张卡里，马上展开给你。</Text>
+                <Text>的气场关键词、分享语和后续提示收进同一张卡里，马上展开给你</Text>
               </>
             )}
           </Text>

@@ -12,6 +12,7 @@ import {
   toggleIntentValue,
 } from '@shared/constants'
 import { getOccupationGuidance } from '@shared/occupations'
+import { INDUSTRY_SOURCE } from '@shared/industrySource'
 import { submitEssentialData, type AuthUserResponse } from '@shared/api'
 import { getErrorForSurface } from '@shared/copy/errorBaselines'
 import { useAuthGuard } from '../../../hooks/useAuthGuard'
@@ -261,6 +262,12 @@ export default function EssentialDataPage() {
   // profession hint persists until the field is re-opened or accepted.
   const [professionHint, setProfessionHint] = useState('')
   const [professionClassification, setProfessionClassification] = useState<ProfessionClassificationData | null>(null)
+  /**
+   * 「不想说」is a preference, not a data gap. We persist `user_declined` so
+   * every surface knows to hide the profession block entirely instead of
+   * nagging with a 待补充 slot (visual spec §6).
+   */
+  const [professionDeclined, setProfessionDeclined] = useState(false)
   // Direction-aware step swap: the outgoing card plays a 220ms exit (forward
   // tucks up, back drops down) before the new card mounts.
   const [isStepExiting, setIsStepExiting] = useState(false)
@@ -544,7 +551,7 @@ export default function EssentialDataPage() {
     try {
       const { confirm } = await Taro.showModal({
         title: '跳过当前步骤',
-        content: '确定要跳过这一步吗？悦仔建议尽量完成，排桌会更对味。',
+        content: '确定跳过？填完排桌会更准',
         confirmText: '确认跳过',
         cancelText: '继续填写',
       })
@@ -602,19 +609,26 @@ export default function EssentialDataPage() {
         ...(hometownRegionCity.trim() !== '' ? { hometownRegionCity: hometownRegionCity.trim() } : {}),
         ...(relationshipStatus ? { relationshipStatus } : {}),
         ...(educationLevel ? { educationLevel } : {}),
-        ...(shouldSubmitProfession ? {
-          occupationId: professionForSubmit,
-          industryRawInput: professionForSubmit,
-          ...(professionClassification?.standardizedOccupationId ? { standardizedOccupationId: professionClassification.standardizedOccupationId } : {}),
-          ...(professionClassification?.industryCategoryLabel ? { industryCategoryLabel: professionClassification.industryCategoryLabel } : {}),
-          ...(professionClassification?.industrySegmentLabel ? { industrySegmentLabel: professionClassification.industrySegmentLabel } : {}),
-          ...(professionClassification?.industryNicheLabel ? { industryNicheLabel: professionClassification.industryNicheLabel } : {}),
-          ...(professionClassification?.industryCategory ? { industryCategory: professionClassification.industryCategory } : {}),
-          ...(professionClassification?.industrySegmentNew ? { industrySegmentNew: professionClassification.industrySegmentNew } : {}),
-          ...(professionClassification?.industryNiche ? { industryNiche: professionClassification.industryNiche } : {}),
-          ...(professionClassification?.industrySource ? { industrySource: sanitizeIndustrySource(professionClassification.industrySource) } : {}),
-          ...(professionClassification?.industryConfidence !== undefined ? { industryConfidence: professionClassification.industryConfidence } : {}),
-        } : {}),
+        // 「不想说」persists a preference marker only — no text, no classification.
+        // Skipped when the user actually submitted a profession in this pass.
+        ...(professionDeclined && !shouldSubmitProfession
+          ? { industrySource: INDUSTRY_SOURCE.userDeclined }
+          : {}),
+        ...(shouldSubmitProfession
+          ? {
+              occupationId: professionForSubmit,
+              industryRawInput: professionForSubmit,
+              ...(professionClassification?.standardizedOccupationId ? { standardizedOccupationId: professionClassification.standardizedOccupationId } : {}),
+              ...(professionClassification?.industryCategoryLabel ? { industryCategoryLabel: professionClassification.industryCategoryLabel } : {}),
+              ...(professionClassification?.industrySegmentLabel ? { industrySegmentLabel: professionClassification.industrySegmentLabel } : {}),
+              ...(professionClassification?.industryNicheLabel ? { industryNicheLabel: professionClassification.industryNicheLabel } : {}),
+              ...(professionClassification?.industryCategory ? { industryCategory: professionClassification.industryCategory } : {}),
+              ...(professionClassification?.industrySegmentNew ? { industrySegmentNew: professionClassification.industrySegmentNew } : {}),
+              ...(professionClassification?.industryNiche ? { industryNiche: professionClassification.industryNiche } : {}),
+              ...(professionClassification?.industrySource ? { industrySource: sanitizeIndustrySource(professionClassification.industrySource) } : {}),
+              ...(professionClassification?.industryConfidence !== undefined ? { industryConfidence: professionClassification.industryConfidence } : {}),
+            }
+          : {}),
         ...(lifeStage ? { lifeStage } : {}),
         ...(intent.length > 0 ? { intent } : {}),
       }
@@ -722,6 +736,7 @@ export default function EssentialDataPage() {
     }
     setProfessionHint('')
     setProfessionText(quality.normalized)
+    setProfessionDeclined(false)
     if (classification) {
       setProfessionClassification(classification)
     } else {
@@ -741,6 +756,13 @@ export default function EssentialDataPage() {
       setIsProfessionOverlayClosing(false)
     }, shouldReduceMotion ? 0 : 350)
   }, [shouldReduceMotion])
+
+  /** 「不想说」— closes like a skip, but leaves a durable `user_declined` marker. */
+  const handleProfessionDecline = useCallback(() => {
+    setProfessionDeclined(true)
+    setProfessionClassification(null)
+    handleProfessionSkip()
+  }, [handleProfessionSkip])
 
   const INTENT_REACTIONS: Record<string, string> = useMemo(
     () => ({
@@ -943,7 +965,7 @@ export default function EssentialDataPage() {
             <Card className={`essential-data__card essential-data__stage essential-data__stage--2${stepMotionClass}`}>
               <View className='essential-data__field'>
                 {intentGrid}
-                <Text className='essential-data__hint'>可以多选；都感兴趣就选随缘</Text>
+                <Text className='essential-data__hint'>可以多选 都感兴趣就选随缘</Text>
               </View>
             </Card>
           )}
@@ -1027,11 +1049,11 @@ export default function EssentialDataPage() {
                           haptics('light')
                           setLifeStage(option)
                           const reactions: Record<string, string> = {
-                            '学生党': '校园生活多精彩，来认识新朋友吧~',
-                            '职场新人': '刚起步的旅程，有很多故事可以分享~',
-                            '职场老手': '经验丰富，适合带带新伙伴~',
-                            '创业中': '创业路上不孤单，一起碰撞灵感~',
-                            '自由职业': '自由节奏，也能遇上对味的局~',
+                            '学生党': '学生党 记下了',
+                            '职场新人': '刚工作 记下了',
+                            '职场老手': '工作多年 记下了',
+                            '创业中': '创业中 记下了',
+                            '自由职业': '自由职业 记下了',
                           }
                           triggerMascotReaction(reactions[option] || '了解！')
                         }}
@@ -1110,7 +1132,7 @@ export default function EssentialDataPage() {
                   </View>
                 ) : (
                   <Text className='essential-data__hint'>
-                    {professionText !== '' ? '已记录，我会用它来帮你排得更对味~' : occupationGuidance.matchPreview}
+                    {professionText !== '' ? '已记录 排桌时会用上' : occupationGuidance.matchPreview}
                   </Text>
                 )}
               </View>
@@ -1128,15 +1150,7 @@ export default function EssentialDataPage() {
                     if (relationshipStatus === '' && selectedIndex === DEFAULT_RELATIONSHIP_INDEX) {
                       analytics.interaction('picker_default_adopted', { field: 'relationshipStatus', value: status })
                     }
-                    const reactions: Record<string, string> = {
-                      '单身': '单身贵族！悦仔记住了~',
-                      '恋爱中': '甜甜蜜蜜！祝你们幸福~',
-                      '已婚/伴侣': '稳定的幸福，很踏实~',
-                      '离异': '新的篇章，新的开始~',
-                      '丧偶': '感谢你愿意信任我们~',
-                      '不透露': '保持神秘感也是一种魅力~',
-                    }
-                    triggerMascotReaction(reactions[status] || '了解！')
+                    triggerMascotReaction('记下了')
                   }}
                 >
                   <View
@@ -1270,6 +1284,7 @@ export default function EssentialDataPage() {
         userCity={user?.currentCity ?? undefined}
         onSubmit={handleProfessionSubmit}
         onSkip={handleProfessionSkip}
+        onDecline={handleProfessionDecline}
       />
     </View>
   )

@@ -15,7 +15,7 @@ const onboardingVoice = readFileSync(
 
 describe('results copy sync with the 2026-12-02 charter', () => {
   it('keeps the result promise concrete instead of 同频', () => {
-    expect(finalStage).toContain('登录后，悦仔会按这张卡帮你找局。')
+    expect(finalStage).toContain('登录后，悦仔会按这张卡帮你找局')
     expect(finalStage).not.toContain('同频的人')
   })
 
@@ -24,10 +24,10 @@ describe('results copy sync with the 2026-12-02 charter', () => {
   })
 
   it('uses the direct card-generation failure line without a tilde', () => {
-    expect(shareActions).toContain('卡片没生成，再试一次。')
+    expect(shareActions).toContain('卡片没生成，再试一次')
     expect(shareActions).not.toContain('卡片生成遇到小状况，再试试~')
     expect(shareActions).not.toContain('正在渲染全息卡面…')
-    expect(shareActions).toContain('短片没生成，先用静态卡面分享。')
+    expect(shareActions).toContain('短片没生成，先用静态卡面分享')
   })
 
   it('removes 同频/圈子 and the exclamation from the entry-card purpose copy', () => {

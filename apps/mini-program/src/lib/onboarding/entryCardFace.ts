@@ -37,6 +37,12 @@ export interface EntryCardFaceInput {
 export interface EntryCardFace {
   /** Dot-joined identity run, `lifeStage` folded in (blank → ''). */
   identityLine: string
+  /**
+   * The same run as discrete facts, in display order. The Profile meta row
+   * renders these with a hairline separator instead of ` · `, but the page
+   * never re-derives them — `identityLine` stays the single string owner.
+   */
+  identityParts: string[]
   /** The fact line + usage sentence. `facts: []` → the page renders nothing. */
   thesis: EntryCardThesis
   /** The interest that became a fact ('' when none was promoted). */
@@ -101,6 +107,7 @@ export function buildEntryCardFace(input: EntryCardFaceInput): EntryCardFace {
 
   return {
     identityLine: identityRun.join(IDENTITY_SEPARATOR),
+    identityParts: identityRun,
     thesis,
     promotedInterest,
     heatRows,

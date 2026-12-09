@@ -1076,6 +1076,11 @@
     color: $color-surface;
     font-size: 14rpx;
     @include flex-center;
+
+    &::after {
+      content: '\2713';
+      line-height: 1;
+    }
   }
 
   &__venue-row {

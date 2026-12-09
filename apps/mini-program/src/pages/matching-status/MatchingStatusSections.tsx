@@ -249,7 +249,6 @@ export function MatchingStatusDetailSections({
               <JoyJoinIcon emoji={persistedThemeSummary.emoji} size={32} className='matching-status__theme-emoji' />
             ) : null}
             <Text className='matching-status__theme-title'>{persistedThemeSummary.title}</Text>
-            <AIGCLabel meta={{ aiGenerated: true, labelType: 'ai-generated' }} />
           </View>
 
           {persistedThemeSummary.subtitle ? (
@@ -277,10 +276,14 @@ export function MatchingStatusDetailSections({
           ) : null}
 
           {aigcLabelsEnabled ? (
-            <AIContentReportButton
-              options={{ reason: '举报桌面主题内容', relatedEventId }}
-              className='matching-status__theme-report-button'
-            />
+            <View className='matching-status__theme-footer'>
+              <AIGCLabel meta={{ aiGenerated: true, labelType: 'ai-generated' }} />
+              <AIContentReportButton
+                variant='text'
+                options={{ reason: '举报桌面主题内容', relatedEventId }}
+                className='matching-status__theme-report-button'
+              />
+            </View>
           ) : null}
         </Card>
       ) : null}
@@ -521,7 +524,6 @@ export function MatchingStatusLiveOverlay({
           {persistedThemeSummary.emoji ? (
             <JoyJoinIcon emoji={persistedThemeSummary.emoji} size={32} className='matching-status__overlay-emoji' />
           ) : null}
-          <AIGCLabel meta={{ aiGenerated: true, labelType: 'ai-generated' }} className='matching-status__overlay-aigc-label' />
           <Text className='matching-status__overlay-title'>{persistedThemeSummary.title}</Text>
           {persistedThemeSummary.subtitle ? (
             <Text className='matching-status__overlay-copy'>{persistedThemeSummary.subtitle}</Text>
@@ -541,10 +543,14 @@ export function MatchingStatusLiveOverlay({
             </View>
           ) : null}
           {aigcLabelsEnabled ? (
-            <AIContentReportButton
-              options={{ reason: '举报桌面主题内容', relatedEventId }}
-              className='matching-status__overlay-report-button'
-            />
+            <View className='matching-status__overlay-aigc-row'>
+              <AIGCLabel meta={{ aiGenerated: true, labelType: 'ai-generated' }} />
+              <AIContentReportButton
+                variant='text'
+                options={{ reason: '举报桌面主题内容', relatedEventId }}
+                className='matching-status__overlay-report-button'
+              />
+            </View>
           ) : null}
           <Text className='matching-status__overlay-next-step'>
             主题已定

@@ -140,7 +140,7 @@ export function buildGlowCards(params: {
 /**
  * Honest all-zero table detection (spec D5): every card sits on the 微光
  * floor AND no medals were awarded. Drives the positive empty-state framing
- * (「静静发光也是光」 direction) — never fabricates highlights.
+ * (「安静待着，也是在参与」 direction) — never fabricates highlights.
  */
 export function isFloorOnlyTable(cards: ReadonlyArray<GlowCardView>): boolean {
   return (

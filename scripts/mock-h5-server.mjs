@@ -40,7 +40,13 @@ const MOCK_USER = {
   primaryArchetype: 'corgi',
   bio: '喜欢晚风、深聊，也喜欢偶尔说走就走的城市漫步。',
   gender: 'female',
-  lifeStage: '探索生活的新阶段',
+  lifeStage: '职场新人',
+  // 2026-12-08: the profile hero now renders the identity run as three inked
+  // parts (role / stage / city). The fixture only carried `lifeStage`, so the
+  // screenshot harness could never show the three-ink row or its hairline
+  // separators — one part rendered, styled as if it were the role.
+  currentCity: '深圳',
+  standardizedOccupationId: 'product_manager',
   experiencePoints: 260,
   nextStep: 'discover',
   hasCompletedOnboarding: true,
@@ -535,6 +541,14 @@ app.get('/api/shell/profile', (req, res) => {
     stats: {
       eventsJoined: 4,
       connectionsCount: 11,
+    },
+    // 2026-12-08: the profile 票夹 card reads this field. It has always shipped
+    // from the real shell (apiShell.ts) and the fixture simply never carried it,
+    // so the card could not render in any visual check.
+    entitlement: {
+      mode: 'subscription',
+      eventCredits: 3,
+      subscription: { planType: 'monthly', daysRemaining: 12 },
     },
     meta: {
       cacheKey: 'screenshot-profile-v17',

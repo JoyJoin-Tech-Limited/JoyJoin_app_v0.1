@@ -28,7 +28,7 @@ import {
 import './index.scss'
 
 const DEFAULT_STORY_TITLE = '你的故事，正在慢慢长大'
-const DEFAULT_STORY_SUBTITLE = '每次真实出发，都会在这里变成同一部只属于你的连续小说。'
+const DEFAULT_STORY_SUBTITLE = '每次真实出发都会写进同一部只属于你的连续小说'
 
 export default function PersonalStoryPage() {
   const { isLoading: authLoading, isAuthenticated, user } = useAuthGuard()
@@ -79,7 +79,7 @@ export default function PersonalStoryPage() {
       Taro.showToast({
         title: response.noNewExperiences
           ? '最近的故事都已经写进来了'
-          : '新的一章正在写到故事最后',
+          : '新的一章正在写',
         icon: 'none',
         duration: 2200,
       })
@@ -144,7 +144,7 @@ export default function PersonalStoryPage() {
         <StatusCard
           tone='error'
           title='故事页暂时没有翻开'
-          description='网络恢复后，可以重新读取已经写下的章节。'
+          description='网络恢复后可以重新读取已经写下的章节'
           action={{
             label: '重新翻开',
             onClick: () => { void storyQuery.refetch() },
@@ -155,12 +155,12 @@ export default function PersonalStoryPage() {
   }
 
   const updateHint = updateInProgress
-    ? '悦仲正在整理这段真实经历，你可以先读以前的章节。'
+    ? '悦仔在整理这段经历 你可以先读以前的章节'
     : updateFailed || serverUpdateFailed
-      ? '旧章节都好好留着。准备好时，可以再试一次更新。'
+      ? '旧章节都留着 准备好再试一次更新'
       : updateUnavailable
-        ? '旧章节会一直留在这里，故事更新开放后再继续写。'
-        : '有了新的真实经历，就把它写成故事的下一章。'
+        ? '旧章节会一直留在这里 故事更新开放后再继续写'
+        : '有了新的真实经历就写成故事的下一章'
 
   return (
     <ScrollView
@@ -233,7 +233,6 @@ export default function PersonalStoryPage() {
                     <Text className='personal-story__chapter-meta'>
                       {formatPersonalStoryChapterDate(chapter.occurredAt)} · {chapter.activityType}
                     </Text>
-                    <AIGCLabel meta={chapter.aigc} className='personal-story__aigc-label' />
                     <Text id={chapterTitleId} className='personal-story__chapter-title'>{chapter.title}</Text>
                     <Text className='personal-story__chapter-preview'>{getPersonalStoryPreview(chapter)}</Text>
                     <View
@@ -264,6 +263,7 @@ export default function PersonalStoryPage() {
                         ))}
                       </View>
                     )}
+                    <AIGCLabel meta={chapter.aigc} className='personal-story__aigc-label' />
                   </View>
                 </View>
               )
@@ -273,12 +273,12 @@ export default function PersonalStoryPage() {
           <View className='personal-story__empty' role='status' aria-live='polite'>
             <Text className='personal-story__empty-title'>故事的第一页还留着空白</Text>
             <Text className='personal-story__empty-copy'>
-              下一次真实出发后，你经历过的人和事会从这里开始连成一部小说。
+              下一次真实出发后 你经历过的人和事会从这里连成一部小说
             </Text>
           </View>
         )}
 
-        <Text className='personal-story__footer'>旧章节不会被新故事覆盖，每一次相遇都留在原来的位置。</Text>
+        <Text className='personal-story__footer'>旧章节不会被新故事覆盖 每一次相遇都留在原来的位置</Text>
       </View>
     </ScrollView>
   )

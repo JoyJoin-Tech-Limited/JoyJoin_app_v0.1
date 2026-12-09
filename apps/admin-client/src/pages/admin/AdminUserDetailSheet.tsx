@@ -458,7 +458,7 @@ export function AdminUserDetailSheet({
                         消费与出席
                         <FieldInfoTooltip
                           title="消费与出席"
-                          description="实付金额与付费订单来自已完成的支付记录；出席按签到记录统计（已签到 / 迟到），分母为已排桌报名场次。"
+                          description="实付金额与付费订单来自已完成的支付记录；出席按签到记录统计（已签到 / 迟到），分母为已排桌报名场次。高频参与 = 出席 ≥2 次或付费订单 ≥2 笔，与用户管理的「复购（成局 ≥2 场）」不是同一口径。"
                         />
                       </span>
                       {commercial && (

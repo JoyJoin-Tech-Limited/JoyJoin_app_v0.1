@@ -69,7 +69,7 @@
 | # | Step | Expected | Pass/Fail |
 |---|------|----------|-----------|
 | 4.1 | **Precondition:** Go to WeChat Settings → Privacy → Authorized Services → Revoke JoyJoin's album permission | | |
-| 4.2 | Return to JoyJoin, tap "保存我的氛围卡" / "分享卡片" → "保存到相册" | Modal appears: "需要相册权限" / "保存卡片到相册需要您授权访问相册。" | |
+| 4.2 | Return to JoyJoin, tap "保存我的氛围卡" / "分享卡片" → "保存到相册" | Modal appears: "需要相册权限" / "保存卡片到相册需要您授权访问相册" | |
 | 4.3 | Tap "取消" on modal | Modal dismisses; no crash; no toast | |
 | 4.4 | Tap "保存到相册" again → tap "去设置" | Opens WeChat mini-program settings page | |
 | 4.5 | In settings, enable "保存到相册" permission | Permission toggles on | |

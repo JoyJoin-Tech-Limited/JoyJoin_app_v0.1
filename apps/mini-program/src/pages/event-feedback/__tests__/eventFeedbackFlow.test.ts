@@ -31,12 +31,15 @@ const scss = readFileSync(resolve(here, '..', 'index.scss'), 'utf-8')
 const connectionsTsx = readFileSync(resolve(here, '..', 'steps', 'ConnectionsStep.tsx'), 'utf-8')
 const wrapupTsx = readFileSync(resolve(here, '..', 'steps', 'WrapupStep.tsx'), 'utf-8')
 const avatarTsx = readFileSync(resolve(here, '..', 'steps', 'ParticipantAvatar.tsx'), 'utf-8')
+// 2026-12-09: the balanced-layer scale primitives moved to steps/FeedbackScales.tsx
+// (page was 1862 lines, over the 1800 harness ceiling).
+const scalesTsx = readFileSync(resolve(here, '..', 'steps', 'FeedbackScales.tsx'), 'utf-8')
 const acknowledgmentCopy = readFileSync(
   resolve(here, '../../../../../../packages/shared/src/copy/acknowledgmentBeat.ts'),
   'utf-8',
 )
 /** index + extracted steps — for assertions that hold across the whole page. */
-const allTsx = [tsx, connectionsTsx, wrapupTsx].join('\n')
+const allTsx = [tsx, connectionsTsx, wrapupTsx, scalesTsx].join('\n')
 
 describe('event-feedback flow polish (2026-07-28)', () => {
   it('fetches participants via the shared contract (endpoint exists server-side)', () => {
@@ -207,13 +210,13 @@ describe('event-feedback merged 3-screen flow (2026-08-15)', () => {
   })
 
   it('uses one shared 1-5 dot language for thermometer and radar', () => {
-    expect(tsx).toContain('function ScaleDots')
-    expect(tsx).toContain('event-feedback__scale-dot--lit')
+    expect(scalesTsx).toContain('function ScaleDots')
+    expect(scalesTsx).toContain('event-feedback__scale-dot--lit')
     // G8 (2026-08-07 audit): the fill animates via compositor transform
     // (scaleX), not layout-triggering width. RM-gated.
     expect(scss).toContain('transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1)')
     expect(scss).toContain('transform-origin: left center')
-    expect(tsx).toContain('transform: `scaleX(${value > 0 ? (value - 0.5) / 5 : 0})`')
+    expect(scalesTsx).toContain('transform: `scaleX(${value > 0 ? (value - 0.5) / 5 : 0})`')
   })
 
   it('applies the Alimama brand display font to titles with display line-height', () => {
@@ -234,8 +237,8 @@ describe('event-feedback merged 3-screen flow (2026-08-15)', () => {
   })
 
   it('adds hover press states and haptics to every interactive surface', () => {
-    expect(tsx).toContain("hoverClass='event-feedback__scale-dot--pressed'")
-    expect(tsx).toContain("hoverClass='event-feedback__select-pill--pressed'")
+    expect(scalesTsx).toContain("hoverClass='event-feedback__scale-dot--pressed'")
+    expect(scalesTsx).toContain("hoverClass='event-feedback__select-pill--pressed'")
     expect(wrapupTsx).toContain("hoverClass={disabled ? undefined : 'event-feedback__improve-item--pressed'}")
     // Each surface defines its pressed modifier (nested under its own
     // block: scale-dot, select-pill, improve-item).
@@ -705,7 +708,7 @@ describe('premium uplift Batch C (2026-10-16, items 3/4/5/6C/7/8/9/14)', () => {
     expect(dotBlock).toContain('background: $color-border')
     expect(dotBlock).not.toContain('$color-surface')
     // Fill math untouched.
-    expect(tsx).toContain('transform: `scaleX(${value > 0 ? (value - 0.5) / 5 : 0})`')
+    expect(scalesTsx).toContain('transform: `scaleX(${value > 0 ? (value - 0.5) / 5 : 0})`')
     // Selected anchor word is brand purple + semibold (pre-existing contract).
     const labelBlock = scss.split('&__scale-label {')[1]?.split('&__thermo {')[0] ?? ''
     expect(labelBlock).toContain('&--active')
@@ -720,9 +723,9 @@ describe('premium uplift Batch C (2026-10-16, items 3/4/5/6C/7/8/9/14)', () => {
     expect(hintBlock).toContain('font-size: $font-size-xs')
     expect(hintBlock).toContain('$color-text-tertiary-on-light')
     // Radar rows carry the shared anchors but display them only once selected.
-    expect(tsx).toContain('selectedOnlyLabels')
-    expect(tsx).toContain('labels={ATMOSPHERE_LABELS}')
-    expect(tsx).toContain('event-feedback__scale-label--hidden')
+    expect(scalesTsx).toContain('selectedOnlyLabels')
+    expect(scalesTsx).toContain('labels={ATMOSPHERE_LABELS}')
+    expect(scalesTsx).toContain('event-feedback__scale-label--hidden')
     // --hidden is nested under &__scale-label (opacity only, no layout shift).
     const labelBlock = scss.split('&__scale-label {')[1]?.split('&__thermo {')[0] ?? ''
     expect(labelBlock).toContain('&--hidden')

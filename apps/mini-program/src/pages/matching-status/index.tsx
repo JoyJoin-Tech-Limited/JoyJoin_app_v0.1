@@ -350,9 +350,9 @@ export default function MatchingStatusPage() {
         {matchStatus !== 'pending' ? (
           <Text className='matching-status__status-hint'>
             {isCollapsedRegistration
-              ? '报名费已原路退回。看看下一场。'
+              ? '报名费已原路退回 看看下一场'
               : matchStatus === 'unmatched'
-                ? '这场没成行，报名费已原路退回。看看下一场。'
+                ? '这场没成行 报名费已原路退回 看看下一场'
                 : venueUnlocked
                   ? '桌友和活动信息已解锁，今晚的安排在下面'
                   : '桌友已经定了，活动详情在下一页'}
@@ -364,7 +364,7 @@ export default function MatchingStatusPage() {
         <Card className='matching-status__notice-card matching-status__notice-card--collapse'>
           <Text className='matching-status__notice-title'>这次没能成行</Text>
           <Text className='matching-status__notice-text'>
-            报名费已退回。已为你优先保留下一场的排桌资格
+            报名费已退回 已为你优先保留下一场的排桌资格
           </Text>
           <View className='matching-status__notice-actions'>
             <Button
@@ -495,7 +495,7 @@ export default function MatchingStatusPage() {
       {matchStatus === 'matched' && vacatedSeatCount > 0 ? (
         <Card className='matching-status__notice-card'>
           <Text className='matching-status__notice-text'>
-            {`有位伙伴临时来不了，今晚这桌 ${groupDisplayCount} 人。`}
+            {`有位伙伴临时来不了 今晚这桌 ${groupDisplayCount} 人`}
           </Text>
         </Card>
       ) : null}

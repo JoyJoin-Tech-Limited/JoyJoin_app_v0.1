@@ -1,8 +1,13 @@
 import type { Express, Request } from "express";
 import { z } from "zod";
-import { type AdminUserDto, type AdminProfileCompleteness, getCanonicalDisplayName } from "@shared/api/adminUser";
+import {
+  type AdminUserDto,
+  type AdminProfileCompleteness,
+  type AdminUserSegmentFacts,
+  getCanonicalDisplayName,
+} from "@shared/api/adminUser";
 import { db } from "../../db";
-import { eq, and, or, inArray, desc, gt, sql } from "drizzle-orm";
+import { eq, and, or, inArray, desc, gt, isNotNull, sql } from "drizzle-orm";
 import { requireAdmin, requireOperatorOrAbove } from "../../adminAuth";
 import { logger } from "../../lib/logger";
 import { getActingAdminId } from "../../lib/getActingAdminId";
@@ -26,7 +31,7 @@ import { reassignOrTombstoneHostedSessions } from "../../lib/socialIcebreakerSto
 import { resolveEntitlementMode } from "../../lib/entitlement";
 import { getAdminUserCommercialSnapshot } from "../../lib/adminMetrics";
 import { registerAdminSocialIcebreakerRoutes } from "./adminSocialIcebreaker";
-import { assessmentSessions, eventPoolRegistrations, eventPoolGroups, eventPools, connections, matchHistory, userInterests, poolMatchingLogs, users, events, payments, subscriptions } from "@shared/schema";
+import { assessmentSessions, eventAttendance, eventPoolRegistrations, eventPoolGroups, eventPools, connections, matchHistory, userInterests, poolMatchingLogs, users, events, payments, subscriptions } from "@shared/schema";
 
 /**
  * Account-deletion retention set (memo 2026-10-06, Option B): de-identified
@@ -145,6 +150,7 @@ export function toAdminUserDto(
   options: {
     profileCompleteness: AdminProfileCompleteness;
     interests?: { totalSelections?: number | null; selections?: any[] | null; topPriorities?: any[] | null } | null;
+    segmentFacts?: AdminUserSegmentFacts | null;
   },
 ): AdminUserDto {
   const { profileCompleteness, interests } = options;
@@ -244,7 +250,9 @@ export function toAdminUserDto(
     wechatContactIdSetAt: user.wechatContactIdSetAt ?? null,
     createdAt: user.createdAt ?? null,
     updatedAt: user.updatedAt ?? null,
+    lastLoginAt: user.lastLoginAt ?? null,
     interestsTop: deriveInterestsTop(interests),
+    segmentFacts: options.segmentFacts ?? null,
     profileCompleteness,
   };
 }
@@ -269,6 +277,260 @@ const stalledUsersQuerySchema = z.object({
     ])
     .optional(),
 });
+
+/**
+ * User-management segmentation (2026-12-08).
+ *
+ * Tabs are population views, not a partition: 复购 is a subset of 参加过活动,
+ * so `all ≠ new + tested_no_booking + attended + repeat`. The server owns the
+ * definitions below; the client only selects a key.
+ *
+ * `banned`, `stuck`, and `subscribed` are legacy `filter` values kept for deep
+ * links. They are not peer tabs: `stuck` uses a different CTE/denominator and
+ * `banned` is an account-status filter.
+ */
+const ADMIN_USER_SEGMENTS = ["all", "new", "tested_no_booking", "attended", "repeat"] as const;
+export type AdminUserSegment = (typeof ADMIN_USER_SEGMENTS)[number];
+
+const ADMIN_USER_SORTS = [
+  "created_desc",
+  "created_asc",
+  "last_attended_desc",
+  "events_desc",
+  "last_login_desc",
+] as const;
+export type AdminUserSort = (typeof ADMIN_USER_SORTS)[number];
+
+type AdminUserFilterValue = AdminUserSegment | "banned" | "stuck" | "subscribed";
+
+export function normalizeAdminUserSegment(value: unknown): AdminUserFilterValue {
+  const raw = typeof value === "string" ? value : "";
+  if ((ADMIN_USER_SEGMENTS as readonly string[]).includes(raw)) return raw as AdminUserSegment;
+  if (raw === "banned" || raw === "stuck" || raw === "subscribed") return raw;
+  return "all";
+}
+
+/**
+ * Default order per segment. `null` means "no explicit sort was requested" and
+ * the route applies the segment default.
+ */
+export function normalizeAdminUserSort(value: unknown, segment: AdminUserFilterValue): AdminUserSort {
+  const raw = typeof value === "string" ? value : "";
+  if ((ADMIN_USER_SORTS as readonly string[]).includes(raw)) return raw as AdminUserSort;
+  if (segment === "repeat") return "events_desc";
+  if (segment === "attended") return "last_attended_desc";
+  return "created_desc";
+}
+
+/**
+ * Bulk segment facts. One query per fact family avoids the N+1 that a
+ * per-user `getAdminUserCommercialSnapshot` call would create. All four
+ * queries are bounded by the current page's candidate user ids.
+ *
+ * 成局 authority = `event_pool_registrations.match_status === 'completed'`
+ * written by the pool completion sweep. This is intentionally different from
+ * the check-in-based finance snapshot (`attendance_status IN confirmed/late`).
+ */
+async function loadAdminUserSegmentFacts(
+  userIds: string[],
+): Promise<Map<string, AdminUserSegmentFacts>> {
+  const facts = new Map<string, AdminUserSegmentFacts>();
+  if (userIds.length === 0) return facts;
+
+  for (const id of userIds) {
+    facts.set(id, {
+      completedEventCount: 0,
+      lastCompletedEventAt: null,
+      hasEventBooking: false,
+      personalityTestCompletedAt: null,
+    });
+  }
+
+  const [completedRows, bookingRows, attendanceRows, testRows] = await Promise.all([
+    db
+      .select({
+        userId: eventPoolRegistrations.userId,
+        completedEventCount: sql<number>`count(distinct ${eventPoolRegistrations.poolId})`.as(
+          "completed_event_count",
+        ),
+        lastCompletedEventAt: sql<Date | null>`max(${eventPools.dateTime})`.as(
+          "last_completed_event_at",
+        ),
+      })
+      .from(eventPoolRegistrations)
+      .innerJoin(eventPools, eq(eventPoolRegistrations.poolId, eventPools.id))
+      .where(
+        and(
+          inArray(eventPoolRegistrations.userId, userIds),
+          eq(eventPoolRegistrations.matchStatus, "completed"),
+        ),
+      )
+      .groupBy(eventPoolRegistrations.userId),
+    db
+      .select({ userId: eventPoolRegistrations.userId })
+      .from(eventPoolRegistrations)
+      .where(inArray(eventPoolRegistrations.userId, userIds))
+      .groupBy(eventPoolRegistrations.userId),
+    db
+      .select({ userId: eventAttendance.userId })
+      .from(eventAttendance)
+      .where(inArray(eventAttendance.userId, userIds))
+      .groupBy(eventAttendance.userId),
+    db
+      .select({
+        userId: assessmentSessions.userId,
+        completedAt: sql<Date | null>`max(${assessmentSessions.completedAt})`.as(
+          "personality_test_completed_at",
+        ),
+      })
+      .from(assessmentSessions)
+      .where(
+        and(
+          inArray(assessmentSessions.userId, userIds),
+          isNotNull(assessmentSessions.completedAt),
+        ),
+      )
+      .groupBy(assessmentSessions.userId),
+  ]);
+
+  for (const row of completedRows) {
+    const fact = facts.get(row.userId);
+    if (!fact) continue;
+    fact.completedEventCount = Number(row.completedEventCount) || 0;
+    fact.lastCompletedEventAt = row.lastCompletedEventAt ?? null;
+  }
+  for (const row of bookingRows) {
+    const fact = facts.get(row.userId);
+    if (fact) fact.hasEventBooking = true;
+  }
+  for (const row of attendanceRows) {
+    const fact = facts.get(row.userId);
+    if (fact) fact.hasEventBooking = true;
+  }
+  for (const row of testRows) {
+    if (!row.userId) continue;
+    const fact = facts.get(row.userId);
+    if (fact) fact.personalityTestCompletedAt = row.completedAt ?? null;
+  }
+
+  return facts;
+}
+
+export function compareAdminUserDtos(
+  a: AdminUserDto,
+  b: AdminUserDto,
+  sort: AdminUserSort,
+): number {
+  const time = (value: unknown): number => {
+    if (!value) return 0;
+    const parsed = value instanceof Date ? value.getTime() : new Date(String(value)).getTime();
+    return Number.isFinite(parsed) ? parsed : 0;
+  };
+  const createdA = time(a.createdAt);
+  const createdB = time(b.createdAt);
+  const lastA = time(a.segmentFacts?.lastCompletedEventAt);
+  const lastB = time(b.segmentFacts?.lastCompletedEventAt);
+  const loginA = time(a.lastLoginAt);
+  const loginB = time(b.lastLoginAt);
+  const eventsA = a.segmentFacts?.completedEventCount ?? 0;
+  const eventsB = b.segmentFacts?.completedEventCount ?? 0;
+  const idCompare = String(a.id).localeCompare(String(b.id));
+
+  switch (sort) {
+    case "created_asc":
+      return createdA - createdB || idCompare;
+    case "last_attended_desc":
+      return lastB - lastA || createdB - createdA || idCompare;
+    case "events_desc":
+      return eventsB - eventsA || lastB - lastA || createdB - createdA || idCompare;
+    case "last_login_desc":
+      return loginB - loginA || createdB - createdA || idCompare;
+    case "created_desc":
+    default:
+      return createdB - createdA || idCompare;
+  }
+}
+
+/**
+ * Segment counts over the base population (after search/geo/account/completeness
+ * filters, before the segment predicate). Exported so the fixture test can lock
+ * the one-denominator rule used by tab labels, the result summary, and CSV.
+ */
+export function computeAdminUserSegmentCounts(
+  users: AdminUserDto[],
+  newWindowStart: Date,
+): Record<AdminUserSegment, number> {
+  return {
+    all: users.length,
+    new: users.filter(
+      (u) => u.createdAt && new Date(u.createdAt).getTime() >= newWindowStart.getTime(),
+    ).length,
+    tested_no_booking: users.filter(
+      (u) => u.hasCompletedPersonalityTest === true && u.segmentFacts?.hasEventBooking !== true,
+    ).length,
+    attended: users.filter((u) => (u.segmentFacts?.completedEventCount ?? 0) >= 1).length,
+    repeat: users.filter((u) => (u.segmentFacts?.completedEventCount ?? 0) >= 2).length,
+  };
+}
+
+export function filterAdminUserDtosBySegment(
+  users: AdminUserDto[],
+  segment: AdminUserFilterValue,
+  newWindowStart: Date,
+): AdminUserDto[] {
+  switch (segment) {
+    case "new":
+      return users.filter(
+        (u) => u.createdAt && new Date(u.createdAt).getTime() >= newWindowStart.getTime(),
+      );
+    case "tested_no_booking":
+      return users.filter(
+        (u) => u.hasCompletedPersonalityTest === true && u.segmentFacts?.hasEventBooking !== true,
+      );
+    case "attended":
+      return users.filter((u) => (u.segmentFacts?.completedEventCount ?? 0) >= 1);
+    case "repeat":
+      return users.filter((u) => (u.segmentFacts?.completedEventCount ?? 0) >= 2);
+    case "all":
+    case "banned":
+    case "stuck":
+    case "subscribed":
+    default:
+      return users;
+  }
+}
+
+export function paginateAdminUserDtos(
+  users: AdminUserDto[],
+  page: number,
+  limit: number,
+): { items: AdminUserDto[]; page: number; limit: number; total: number; totalPages: number } {
+  const total = users.length;
+  const offset = (page - 1) * limit;
+  return {
+    items: users.slice(offset, offset + limit),
+    page,
+    limit,
+    total,
+    totalPages: total === 0 ? 0 : Math.ceil(total / limit),
+  };
+}
+
+/**
+ * Share of the base population with a last-login timestamp inside 30 days.
+ * The client only exposes the 最近登录 sort when this reaches 0.6, so a sparse
+ * rollout does not sort most users into a meaningless 未知 bucket.
+ */
+export function computeLastLoginCoverage30d(users: AdminUserDto[], now: Date = new Date()): number {
+  if (users.length === 0) return 0;
+  const cutoff = now.getTime() - 30 * 24 * 60 * 60 * 1000;
+  const covered = users.filter((u) => {
+    if (!u.lastLoginAt) return false;
+    const parsed = new Date(u.lastLoginAt).getTime();
+    return Number.isFinite(parsed) && parsed >= cutoff;
+  }).length;
+  return covered / users.length;
+}
 
 export function registerAdminUserRoutes(app: Express): void {
 
@@ -616,50 +878,94 @@ export function registerAdminUserRoutes(app: Express): void {
   // User Management - Get all users with filters and pagination
   app.get("/api/admin/users", requireAdmin, async (req, res) => {
     try {
-      const { search, filter, city, archetype, intent, interest, minCompleteness, maxCompleteness, within } = req.query;
-      const page = parseInt(req.query.page as string) || 1;
-      const limit = parseInt(req.query.limit as string) || 50;
-      const offset = (page - 1) * limit;
+      const {
+        search,
+        filter,
+        status,
+        accountStatus,
+        sort,
+        city,
+        archetype,
+        intent,
+        interest,
+        minCompleteness,
+        maxCompleteness,
+        within,
+      } = req.query;
+      const page = Math.max(parseInt(req.query.page as string) || 1, 1);
+      const limit = Math.max(parseInt(req.query.limit as string) || 50, 1);
+      /**
+       * 用户管理 hides test bots / staff by default. Admin tools that need the
+       * full roster (匹配实验室 selects test users deliberately) opt back in
+       * explicitly instead of relying on the old implicit behavior.
+       */
+      const includeTestBots =
+        req.query.includeTestBots === "1" || req.query.includeTestBots === "true";
+      const includeAdmins =
+        req.query.includeAdmins === "1" || req.query.includeAdmins === "true";
 
       /**
-       * 新注册 drill-down (`?status=new&within=N`).
-       *
-       * The 新增注册用户 KPI counts non-test, non-staff accounts created in the
-       * window, so this list must apply the SAME two exclusions in SQL. Filtering
-       * them after pagination would make `pagination.total` disagree with the
-       * card that linked here — the exact "the dashboard says 2, the list shows
-       * 0" class of bug this page exists to avoid.
+       * `filter` is the legacy key; `status` is the 2026-12-08 tab contract.
+       * Both are accepted so existing `?filter=stuck` / `?filter=banned`
+       * deep links keep working. `banned` is an account-status filter, not a
+       * peer segment tab.
        */
-      const isNewFilter = filter === "new";
+      const rawFilterValue = typeof filter === "string" ? filter : status;
+      const segment = normalizeAdminUserSegment(rawFilterValue);
+      const effectiveAccountStatus =
+        typeof accountStatus === "string"
+          ? accountStatus
+          : filter === "banned" || status === "banned"
+            ? "banned"
+            : "all";
+      const bannedOnly = effectiveAccountStatus === "banned";
+      const isStuckView = segment === "stuck";
       const withinDays = Math.min(
         Math.max(Number.parseInt(String(within ?? ""), 10) || 30, 1),
         365,
       );
-      const createdAfter = isNewFilter
-        ? new Date(Date.now() - withinDays * 24 * 60 * 60 * 1000)
-        : undefined;
+      const newWindowStart = new Date(Date.now() - withinDays * 24 * 60 * 60 * 1000);
+      const sortOption = normalizeAdminUserSort(sort, segment);
 
       // `subscribed` is a known-empty filter (subscription state is not
       // projected here) — short-circuit before touching the DB.
-      if (filter === "subscribed") {
+      if (segment === "subscribed") {
         return res.json({
           users: [],
           pagination: { page, limit, total: 0, totalPages: 0 },
+          meta: {
+            segment,
+            sort: sortOption,
+            segmentCounts: { all: 0, new: 0, tested_no_booking: 0, attended: 0, repeat: 0 },
+            hiddenTestBots: 0,
+            hiddenAdmins: 0,
+          },
         });
       }
 
-      // Search / banned / city / archetype are pushed into SQL so a keystroke
-      // never scans and hydrates the entire users table.
+      // Search / banned / city / archetype are pushed into SQL. Test-bot and
+      // staff exclusion happens in memory so the response can disclose how
+      // many rows were hidden instead of silently shrinking the denominator.
       const rawUsers = await storage.getAllUsers({
         search: typeof search === "string" ? search : undefined,
-        banned: filter === "banned",
+        banned: bannedOnly,
         city: typeof city === "string" ? city : undefined,
         archetype: typeof archetype === "string" ? archetype : undefined,
-        ...(createdAfter ? { createdAfter } : {}),
-        ...(isNewFilter ? { excludeTestBots: true, excludeAdmins: true } : {}),
       });
 
-      const userIds = rawUsers.map((user: any) => user.id);
+      const hiddenTestBots = includeTestBots
+        ? 0
+        : rawUsers.filter((user: any) => user.isTestBot === true).length;
+      const hiddenAdmins = includeAdmins
+        ? 0
+        : rawUsers.filter((user: any) => user.isAdmin === true).length;
+      let users = rawUsers.filter(
+        (user: any) =>
+          (includeTestBots || user.isTestBot !== true) &&
+          (includeAdmins || user.isAdmin !== true),
+      );
+
+      const userIds = users.map((user: any) => user.id);
       let allUserInterests: Array<AdminUserInterestSummary> = [];
       if (userIds.length > 0) {
         allUserInterests = await db
@@ -674,35 +980,41 @@ export function registerAdminUserRoutes(app: Express): void {
       }
       const interestsByUser = new Map(allUserInterests.map((row) => [row.userId, row]));
 
-      let users = rawUsers;
-
-      // Apply status filter
-      if (filter === "stuck") {
+      if (isStuckView) {
         const sevenDaysAgo = new Date();
         sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
         users = users.filter((user: any) => {
           const checkpoint = user.onboardingCheckpoint;
-          const checkpointTime = user.onboardingCheckpointTimestamp ? new Date(user.onboardingCheckpointTimestamp) : null;
+          const checkpointTime = user.onboardingCheckpointTimestamp
+            ? new Date(user.onboardingCheckpointTimestamp)
+            : null;
           const createdAt = user.createdAt ? new Date(user.createdAt) : null;
-          const isComplete = checkpoint === 'profile-review';
-          if (isComplete) return false;
-          const isStale = (checkpointTime && checkpointTime < sevenDaysAgo) || (createdAt && createdAt < sevenDaysAgo);
-          return isStale;
+          if (checkpoint === "profile-review") return false;
+          return Boolean(
+            (checkpointTime && checkpointTime < sevenDaysAgo) ||
+              (createdAt && createdAt < sevenDaysAgo),
+          );
         });
       }
 
-      // Apply intent filter
       if (intent && typeof intent === "string") {
-        users = users.filter((user: any) =>
-          Array.isArray(user.intent) && user.intent.includes(intent)
+        users = users.filter(
+          (user: any) => Array.isArray(user.intent) && user.intent.includes(intent),
         );
       }
 
-      // Build deterministic admin DTOs with canonical completeness
+      const segmentFactsByUser = await loadAdminUserSegmentFacts(
+        users.map((user: any) => user.id),
+      );
+
       let userDtos = users.map((user: any) => {
         const interests = interestsByUser.get(user.id);
         const profileCompleteness = calculateAdminProfileCompleteness({ user, interests });
-        return toAdminUserDto(user, { profileCompleteness, interests });
+        return toAdminUserDto(user, {
+          profileCompleteness,
+          interests,
+          segmentFacts: segmentFactsByUser.get(user.id) ?? null,
+        });
       });
 
       // Apply interest filter (deprecated interestsTop is derived from user_interests)
@@ -725,16 +1037,42 @@ export function registerAdminUserRoutes(app: Express): void {
         userDtos = userDtos.filter((u) => u.profileCompleteness.score <= maxVal);
       }
 
-      const totalUsers = userDtos.length;
-      const paginatedUsers = userDtos.slice(offset, offset + limit);
+      // Counts describe the base population AFTER search / geo / account-status
+      // / completeness filters but BEFORE the segment predicate. This keeps the
+      // tab labels stable while a tab is selected, and it is the one denominator
+      // shared by the tab count, the result summary, and CSV export.
+      const segmentCounts = computeAdminUserSegmentCounts(userDtos, newWindowStart);
+
+      // Server-enforced coverage gate: until at least 60% of the visible
+      // population has a last-login timestamp inside 30 days, "最近登录" is not
+      // an honest ordering (it would sort almost everyone as null). Fall back
+      // to the segment default and report the sort actually applied.
+      const lastLoginCoverage30d = computeLastLoginCoverage30d(userDtos);
+      const effectiveSortOption: AdminUserSort =
+        sortOption === "last_login_desc" && lastLoginCoverage30d < 0.6
+          ? normalizeAdminUserSort(undefined, segment)
+          : sortOption;
+
+      const filteredUsers = filterAdminUserDtosBySegment(userDtos, segment, newWindowStart).sort(
+        (a, b) => compareAdminUserDtos(a, b, effectiveSortOption),
+      );
+      const pagination = paginateAdminUserDtos(filteredUsers, page, limit);
 
       res.json({
-        users: paginatedUsers,
+        users: pagination.items,
         pagination: {
-          page,
-          limit,
-          total: totalUsers,
-          totalPages: Math.ceil(totalUsers / limit),
+          page: pagination.page,
+          limit: pagination.limit,
+          total: pagination.total,
+          totalPages: pagination.totalPages,
+        },
+        meta: {
+          segment,
+          sort: effectiveSortOption,
+          segmentCounts,
+          hiddenTestBots,
+          hiddenAdmins,
+          lastLoginCoverage30d,
         },
       });
     } catch (error) {

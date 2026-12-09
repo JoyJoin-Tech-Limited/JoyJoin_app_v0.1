@@ -9,6 +9,8 @@ import {
   ARCHETYPE_FAMILY_NAME,
   stripChapterDatePrefix,
   buildGrowthLine,
+  buildTicketWallet,
+  splitLevelLabel,
   PROFILE_STORY_ARTWORK_PATH,
 } from './profileConstants'
 import type { PoolRegistrationSummary } from '@shared/api'
@@ -245,5 +247,178 @@ describe('stripChapterDatePrefix (P0, re-audit #3)', () => {
     expect(stripChapterDatePrefix(null)).toBeNull()
     expect(stripChapterDatePrefix(undefined)).toBeNull()
     expect(stripChapterDatePrefix('2026.07.15 · ')).toBe('2026.07.15 · ')
+  })
+})
+
+describe('splitLevelLabel (2026-12-08 Lv. micro-typography)', () => {
+  it('splits the marker out of the sentence so it can be set small', () => {
+    expect(splitLevelLabel('2 局 · 悦历 Lv.1')).toEqual([
+      { text: '2 局 · 悦历', marker: false },
+      { text: 'Lv.', marker: true },
+      { text: '1', marker: false },
+    ])
+  })
+
+  it('returns one run when the label carries no marker', () => {
+    expect(splitLevelLabel('已是「老地方」')).toEqual([
+      { text: '已是「老地方」', marker: false },
+    ])
+  })
+
+  it('returns no runs for an empty label — never an empty Text', () => {
+    expect(splitLevelLabel('')).toEqual([])
+  })
+})
+
+describe('buildTicketWallet (2026-12-08 票夹 card)', () => {
+  const now = new Date('2026-12-08T00:00:00.000Z').getTime()
+  const inDays = (days: number) => new Date(now + days * 24 * 60 * 60 * 1000).toISOString()
+
+  it('is fail-closed: nothing held → no card content at all', () => {
+    expect(buildTicketWallet({ entitlement: null, coupons: null, availableCouponCount: 0, now }))
+      .toEqual({ balance: null, coupon: null, statusLine: null, hasContent: false })
+  })
+
+  it('prints credits as a number and the card days as the note', () => {
+    const model = buildTicketWallet({
+      entitlement: {
+        mode: 'subscription',
+        eventCredits: 3,
+        subscription: { planType: 'monthly', daysRemaining: 12 },
+      },
+      coupons: null,
+      availableCouponCount: 0,
+      now,
+    })
+    expect(model.balance).toEqual({ value: '3', unit: '局可用', note: '悦聚月卡剩 12 天' })
+    expect(model.statusLine).toBeNull()
+    expect(model.hasContent).toBe(true)
+  })
+
+  it('names 季卡 when the plan is quarterly', () => {
+    const model = buildTicketWallet({
+      entitlement: {
+        mode: 'subscription',
+        eventCredits: 6,
+        subscription: { planType: 'quarterly', daysRemaining: 80 },
+      },
+      coupons: null,
+      availableCouponCount: 0,
+      now,
+    })
+    expect(model.balance?.note).toBe('悦聚季卡剩 80 天')
+  })
+
+  it('falls back to a text line when the plan has no credits left', () => {
+    const model = buildTicketWallet({
+      entitlement: {
+        mode: 'subscription',
+        eventCredits: 0,
+        subscription: { planType: 'monthly', daysRemaining: 5 },
+      },
+      coupons: null,
+      availableCouponCount: 0,
+      now,
+    })
+    expect(model.balance).toBeNull()
+    expect(model.statusLine).toBe('悦聚月卡剩 5 天')
+    expect(model.hasContent).toBe(true)
+  })
+
+  it('labels event-pack credits and test credits without inventing a date', () => {
+    expect(buildTicketWallet({
+      entitlement: { mode: 'event_pack', eventCredits: 2 },
+      coupons: null,
+      availableCouponCount: 0,
+      now,
+    }).balance?.note).toBe('局包可用')
+
+    expect(buildTicketWallet({
+      entitlement: { mode: 'test', eventCredits: 1 },
+      coupons: null,
+      availableCouponCount: 0,
+      now,
+    }).balance?.note).toBe('测试额度')
+  })
+
+  it('prints the coupon amount and the earliest expiry, and never a wrong discount', () => {
+    const model = buildTicketWallet({
+      entitlement: null,
+      coupons: [
+        { status: 'used', discountType: 'fixed_amount', discountValue: 5000, validUntil: inDays(2) },
+        { status: 'available', discountType: 'fixed_amount', discountValue: 2000, validUntil: inDays(8) },
+        { status: 'available', discountType: 'fixed_amount', discountValue: 3000, validUntil: inDays(20) },
+      ],
+      availableCouponCount: 2,
+      now,
+    })
+    expect(model.coupon).toEqual({ value: '¥20 立减', note: '8 天后过期' })
+    expect(model.hasContent).toBe(true)
+  })
+
+  it('converts fixed amounts from cents to yuan, keeping sub-yuan precision', () => {
+    const model = buildTicketWallet({
+      entitlement: null,
+      coupons: [{ status: 'available', discountType: 'fixed_amount', discountValue: 1990, validUntil: null }],
+      availableCouponCount: 1,
+      now,
+    })
+    expect(model.coupon?.value).toBe('¥19.9 立减')
+  })
+
+  it('prints the percentage coupon as the share the payment service actually takes off', () => {
+    // paymentService.ts:1030 → amount * (value / 100), so 20 means 20% off.
+    const model = buildTicketWallet({
+      entitlement: null,
+      coupons: [
+        { status: 'available', discountType: 'percentage', discountValue: 20, validUntil: inDays(3) },
+      ],
+      availableCouponCount: 1,
+      now,
+    })
+    expect(model.coupon?.value).toBe('立减 20%')
+  })
+
+  it('drops an expired coupon instead of advertising it', () => {
+    const model = buildTicketWallet({
+      entitlement: null,
+      coupons: [
+        { status: 'available', discountType: 'fixed_amount', discountValue: 2000, validUntil: inDays(-1) },
+      ],
+      availableCouponCount: 0,
+      now,
+    })
+    expect(model.coupon).toBeNull()
+    expect(model.hasContent).toBe(false)
+  })
+
+  it('keeps the amount when the expiry is unknown, but says nothing about a date', () => {
+    const model = buildTicketWallet({
+      entitlement: null,
+      coupons: [{ status: 'available', discountType: 'fixed_amount', discountValue: 2000, validUntil: null }],
+      availableCouponCount: 1,
+      now,
+    })
+    expect(model.coupon).toEqual({ value: '¥20 立减', note: null })
+  })
+
+  it('falls back to a count when the coupon payload is not contracted', () => {
+    const model = buildTicketWallet({
+      entitlement: null,
+      coupons: [],
+      availableCouponCount: 2,
+      now,
+    })
+    expect(model.coupon).toEqual({ value: '2 张券', note: null })
+  })
+
+  it('says nothing for an unknown discount type', () => {
+    const model = buildTicketWallet({
+      entitlement: null,
+      coupons: [{ status: 'available', discountType: 'mystery', discountValue: 2000, validUntil: null }],
+      availableCouponCount: 0,
+      now,
+    })
+    expect(model.coupon).toBeNull()
   })
 })

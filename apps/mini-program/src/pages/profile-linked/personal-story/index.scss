@@ -246,13 +246,7 @@
   }
 
   &__aigc-label {
-    margin-top: 10rpx;
-    border-color: rgba($color-primary-dark, 0.24);
-    background: $color-primary-light;
-
-    .aigc-label__text {
-      color: $color-primary-dark;
-    }
+    margin-top: $spacing-sm;
   }
 
   &__chapter-title {

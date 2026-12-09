@@ -1278,29 +1278,6 @@ $color-skill-cool: #7c3aed;
     background: $color-surface;
   }
 
-  &__hero-quote-aigc,
-  &__detail-reading-aigc {
-    flex: 0 0 auto;
-    padding: 0;
-    border: none;
-    background: transparent;
-
-    .aigc-label__text {
-      font-size: $font-size-xs;
-      line-height: 1.5;
-      color: $color-text-tertiary-on-light;
-    }
-  }
-
-  // Keep the quiet disclosure from losing to AIGCLabel.scss at equal
-  // specificity if import order ever changes.
-  &__hero-quote &__hero-quote-aigc,
-  &__detail-reading &__detail-reading-aigc {
-    padding: 0;
-    border: none;
-    background: transparent;
-  }
-
   &__hero-quote-text {
     display: block;
     font-family: $font-cn-display, PingFang SC, -apple-system, sans-serif;

@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { ARCHETYPE_BY_ID } from '@shared/personality/archetypeNames'
 import type { AIGCMeta, AIResponseMeta } from '@shared/types/aiMeta'
-import type { EventPoolSummary } from '@shared/api'
+import type { EventPoolSummary, ProfessionAsk } from '@shared/api'
 import Chip from './ui/Chip'
 import { haptics } from '../lib/utils/haptics'
 import { getXiaoyueExpressionAsset } from '../lib/mascot/xiaoyueExpressions'
@@ -62,6 +62,8 @@ import {
   type ProfessionLadderState,
 } from '../lib/onboarding/professionLadderReducer'
 import { deriveProfessionTraitTagGroups } from '../lib/onboarding/professionTraitTags'
+import { deriveGroupTraitPills } from '@shared/occupations/groupTraits'
+import { lookupWorkStructure } from '@shared/occupations/workStructure'
 // NOTE: the stylesheet is NOT imported here. `ProfessionChatOverlay` is used by
 // two subpackage pages (profile-linked/edit-profile, onboarding/essential-data),
 // and a CSS module reached by more than one page entry is hoisted into the root
@@ -123,6 +125,10 @@ const CORRECTION_ACK_DURATION_MS = 2400
     the archetype registry, so they read as a judgement about the occupation.
     印象 stays — it is AI-only and gated by meta.aigc.aiGenerated. */
 const TRAIT_IMPRESSION_GROUP_LABEL = '悦仔的印象'
+// Group-level, not person-level: 同行普遍，not「你就是这样」。The two words are
+// the whole honesty of this row — they scope the claim to a population, which
+// is what lets it exist without a personality test.
+const TRAIT_GROUP_LABEL = '同行普遍'
 
 export interface ProfessionChatOverlayProps {
   visible: boolean
@@ -137,19 +143,21 @@ export interface ProfessionChatOverlayProps {
   userCity?: string
   onSubmit: (value: string, classificationData?: ProfessionClassificationData) => void
   onSkip: () => void
+  /**
+   * The user picked 「不想说」. The parent persists `industrySource:
+   * 'user_declined'` (a durable preference) before closing. Without this prop
+   * the overlay degrades to the plain skip path.
+   */
+  onDecline?: () => void
 }
 
 /**
- * Pre-reveal disambiguation payload. The server only ships this when it heard
- * an occupation-ish word (domain or function) — a bare company name never
- * produces an ask. Presence means: render the bubble and do NOT reveal yet.
+ * Pre-reveal disambiguation payload (shape owned by `@shared/api`) — the server
+ * only ships it when it heard an occupation-ish word (domain or function); a
+ * bare company name never produces an ask. Presence means: render the bubble
+ * and do NOT reveal yet.
  * See `docs/design/profession-persona-visual-spec-20261201.md` §4.
  */
-interface ProfessionAskPayload {
-  question: string
-  candidates: Array<{ id: string; label: string }>
-  allowSkip: true
-}
 
 interface UnderstandProfessionResponse {
   reaction: string
@@ -174,7 +182,7 @@ interface UnderstandProfessionResponse {
    * Pre-reveal 三选一. Present → ask first, reveal after. The server suppresses
    * its LLM `reactionHint` whenever this is sent, so one turn never asks twice.
    */
-  ask?: ProfessionAskPayload
+  ask?: ProfessionAsk
   archetypeContext?: {
     primaryArchetype: string | null
     traits: string[]
@@ -190,6 +198,7 @@ export default function ProfessionChatOverlay({
   userCity,
   onSubmit,
   onSkip,
+  onDecline,
 }: ProfessionChatOverlayProps) {
   const [inputValue, setInputValue] = useState(initialValue)
   const [messages, setMessages] = useState<ChatMessage[]>([])
@@ -246,7 +255,7 @@ export default function ProfessionChatOverlay({
   const [correctionCandidates, setCorrectionCandidates] = useState<ProfessionCorrectionCandidates | null>(null)
   // Pre-reveal 三选一. Non-null means the card is deliberately NOT rendered yet
   // (visual spec §4.1: never assert first, ask later).
-  const [askData, setAskData] = useState<ProfessionAskPayload | null>(null)
+  const [askData, setAskData] = useState<ProfessionAsk | null>(null)
   // §7-① — which verbatim text is expanded for full reading. Keyed by the text
   // itself so a new classification starts collapsed with no extra reset path.
   const [verbatimExpandedFor, setVerbatimExpandedFor] = useState<string | null>(null)
@@ -267,7 +276,10 @@ export default function ProfessionChatOverlay({
   const correctionAckTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const ladderViewedRef = useRef(false)
   const traitTagsShownRef = useRef(false)
+  const groupTraitsShownRef = useRef(false)
   const correctedTiersRef = useRef<Set<LadderTier>>(new Set())
+  /** One-shot gate for `profession_verbatim_shown`; resets while the card is hidden. */
+  const verbatimTrackedRef = useRef(false)
   // Write-in sweep gate (choreography): true only for the initial reveal of a
   // fresh classification. Cleared on the first correction so the one-shot
   // light band can never re-fire on tray open/close or correction re-renders.
@@ -914,21 +926,44 @@ export default function ProfessionChatOverlay({
   }, [handleSkip])
 
   /**
-   * 追问三选一 — answers land through the SAME reducer path as the post-hoc
-   * tray (`applyTierCorrection('occupation', …)`), so what the user picks is
-   * exactly what persists (AC-13). Then, and only then, the card reveals.
+   * The single writer for a tier correction.
+   *
+   * Both the pre-reveal ask bubble and the post-hoc tray land here, so the six
+   * state transitions (guard → correctedTiers ref → ladder → persisted
+   * classification → re-scoped candidates) exist once. Callers own only their
+   * own side effects (sweep, ack, haptics, analytics).
+   *
+   * Returns the committed state, or `null` when the reducer's mixed-parent
+   * guard rejected the choice (nothing was written).
+   */
+  const commitTierCorrection = useCallback(
+    (tier: LadderTier, choice: LadderValue): ProfessionLadderState | null => {
+      if (!ladderState) return null
+      const next = applyTierCorrection(ladderState, tier, choice)
+      if (next === ladderState) return null // mixed-parent guard rejected the choice
+
+      correctedTiersRef.current.add(tier)
+      setLadderState(next)
+      setClassificationData((current) => {
+        if (!current) return current
+        return { ...current, ...toPersistedClassificationFields(next) }
+      })
+      // REL-01 — child-tier candidates were scoped to the pre-correction parent;
+      // re-scope them so a stale segment/occupation can never be picked.
+      setCorrectionCandidates((current) => rescopeCorrectionCandidates(current, tier, choice))
+      return next
+    },
+    [ladderState],
+  )
+
+  /**
+   * 追问三选一 — answers land through the SAME writer as the post-hoc tray, so
+   * what the user picks is exactly what persists (AC-13). Then, and only then,
+   * the card reveals.
    */
   const handleAskSelect = useCallback((choice: LadderValue, rank: number) => {
-    if (!ladderState) return
-    const next = applyTierCorrection(ladderState, 'occupation', choice)
-    if (next === ladderState) return
-    correctedTiersRef.current.add('occupation')
-    setLadderState(next)
-    setClassificationData((current) => {
-      if (!current) return current
-      return { ...current, ...toPersistedClassificationFields(next) }
-    })
-    setCorrectionCandidates((current) => rescopeCorrectionCandidates(current, 'occupation', choice))
+    const next = commitTierCorrection('occupation', choice)
+    if (!next) return
     setAskData(null)
     setPillSweepActive(true)
     setShowRevealCard(true)
@@ -937,9 +972,15 @@ export default function ProfessionChatOverlay({
       occupationId: choice.id,
       rank,
     })
-  }, [ladderState, analytics])
+  }, [commitTierCorrection, analytics])
 
-  /** 「都不是」— keep the user's own words as the role row, stop guessing. */
+  /**
+   * 「都不是」— keep the user's own words as the role row, stop guessing.
+   * `profession_verbatim_shown` is NOT emitted here: it belongs to the render
+   * point, otherwise every path that reveals verbatim without an ask (no
+   * evidence word, no candidates, single already-resolved candidate) is
+   * under-reported.
+   */
   const handleAskSkip = useCallback(() => {
     const hadVerbatim = ladderState?.occupationSource === 'verbatim'
     setAskData(null)
@@ -947,20 +988,19 @@ export default function ProfessionChatOverlay({
     setShowRevealCard(true)
     haptics('light')
     analytics.interaction('profession_ask_skipped', { hadVerbatim })
-    if (hadVerbatim) analytics.interaction('profession_verbatim_shown', { tier: 'occupation' })
   }, [ladderState, analytics])
 
   /**
-   * 「不想说」— a preference, not missing data. Nothing is persisted as a
-   * profession; the overlay closes through the existing skip path. (The
-   * `user_declined` marker is reserved for the edit-profile surface, where an
-   * empty profession block can be re-opened on demand.)
+   * 「不想说」— a preference, not missing data. The overlay closes and the
+   * parent persists `industrySource: 'user_declined'` so the state is durable
+   * and the block stays hidden on every downstream surface (visual spec §6).
    */
   const handleAskDecline = useCallback(() => {
     setAskData(null)
     analytics.interaction('profession_declined', {})
-    handleSkip()
-  }, [analytics, handleSkip])
+    if (onDecline) onDecline()
+    else handleSkip()
+  }, [analytics, handleSkip, onDecline])
 
   /** Open / collapse the inline correction tray for one row (§6.3 — one row at a time). */
   const handleOpenCorrection = useCallback((tier: LadderTier) => {
@@ -990,22 +1030,12 @@ export default function ProfessionChatOverlay({
 
   /** Single-select: update the row, cascade, collapse the tray (AC-03 / AC-05). */
   const handleSelectCorrection = useCallback((tier: LadderTier, choice: LadderValue) => {
-    if (!ladderState) return
-    const previous = ladderState[tier]
-    const next = applyTierCorrection(ladderState, tier, choice)
-    if (next === ladderState) return // mixed-parent guard rejected the choice
+    const previous = ladderState?.[tier]
+    const next = commitTierCorrection(tier, choice)
+    if (!next) return
 
-    correctedTiersRef.current.add(tier)
-    setLadderState(next)
     // One-shot sweep gate — any correction ends the initial-reveal choreography
     setPillSweepActive(false)
-    setClassificationData((current) => {
-      if (!current) return current
-      return { ...current, ...toPersistedClassificationFields(next) }
-    })
-    // REL-01 — child-tier candidates were scoped to the pre-correction parent;
-    // re-scope them so a stale segment/occupation can never be picked.
-    setCorrectionCandidates((current) => rescopeCorrectionCandidates(current, tier, choice))
     setOpenTier(null)
     haptics('light')
     // §6.5 选中确认 + cascade explainer — subtle inline feedback, never a toast
@@ -1017,9 +1047,25 @@ export default function ProfessionChatOverlay({
       from: previous?.id ?? 'none',
       to: choice.id,
     })
-  }, [ladderState, analytics])
+  }, [commitTierCorrection, ladderState, analytics])
 
   const ladderRows = useMemo(() => resolveVisibleLadderRows(ladderState), [ladderState])
+
+  /**
+   * `profession_verbatim_shown` fires where the verbatim row actually becomes
+   * visible — every reveal path, including the ones that never produced an ask
+   * (no evidence word, no candidates, single already-resolved candidate).
+   * Tracking it inside `handleAskSkip` under-reported the metric by design.
+   */
+  useEffect(() => {
+    if (!showRevealCard) {
+      verbatimTrackedRef.current = false
+      return
+    }
+    if (ladderState?.occupationSource !== 'verbatim' || verbatimTrackedRef.current) return
+    verbatimTrackedRef.current = true
+    analytics.interaction('profession_verbatim_shown', { tier: 'occupation' })
+  }, [showRevealCard, ladderState?.occupationSource, analytics])
 
   const handleConfirm = useCallback(() => {
     if (inputValue.trim() && rejectLowQualityProfessionInput(inputValue)) {
@@ -1088,6 +1134,36 @@ export default function ProfessionChatOverlay({
     if (!visible) traitTagsShownRef.current = false
   }, [showRevealCard, traitTagGroups, visible, analytics])
   const isFallbackSource = !!classificationData?.industrySource?.includes('fallback')
+
+  // ── 群体特质 — the pill row ─────────────────────────────────────────────
+  // 职业 → work structure (6 dims) → trait prior → frozen labels. This states
+  // what the work tends to train, never what this person measured — which is
+  // why it needs no personality test to be honest. Derivation is deterministic
+  // (`deriveGroupTraitPills`); the copy is a reviewed table
+  // (`groupTraitLabels.ts`), so no sentence is written at runtime.
+  // A fallback classification has no structural basis → no pills, never a guess.
+  const groupTraitPills = useMemo(() => {
+    if (isFallbackSource) return []
+    const standardizedOccupationId = ladderState?.standardizedOccupationId ?? null
+    const industryCategory = ladderState?.category?.id ?? null
+    const match = lookupWorkStructure({
+      standardizedOccupationId,
+      occupationId: classificationData?.occupationId ?? null,
+      industryCategory,
+    })
+    return deriveGroupTraitPills(match.structure, standardizedOccupationId, industryCategory)
+  }, [isFallbackSource, ladderState, classificationData?.occupationId])
+  // One impression per reveal, same guard shape as the tag section.
+  useEffect(() => {
+    if (showRevealCard && !groupTraitsShownRef.current && groupTraitPills.length > 0) {
+      groupTraitsShownRef.current = true
+      analytics.interaction('profession_group_traits_shown', {
+        pillCount: groupTraitPills.length,
+      })
+    }
+    if (!visible) groupTraitsShownRef.current = false
+  }, [showRevealCard, groupTraitPills, visible, analytics])
+
   const hasUnresolvedTier = ladderRows.some((row) => !row.value)
   // Truthful 同城排桌线 (fail-closed): render ONLY when the pools feed is
   // already cached AND the city is known AND N ≥ 1 — never a fabricated 0
@@ -1223,7 +1299,6 @@ export default function ProfessionChatOverlay({
                 </View>
                 {/* Unified across all 3 states (Q1) — honesty lives in the ladder rows */}
                 <Text className='profession-overlay__reveal-title'>{LADDER_TITLE}</Text>
-                <AIGCLabel meta={aigcMeta} className='profession-overlay__reveal-aigc' />
               </View>
 
               {/* 职业坐标阶梯 — 类别 › 细分 › 角色 (§6.1) */}
@@ -1353,6 +1428,29 @@ export default function ProfessionChatOverlay({
                 })}
               </View>
 
+              {/* 群体特质 — what the work tends to train, in pills. Three at
+                  most, one per trait domain (the selector already guarantees
+                  no two pills say the same thing), and only as many as the
+                  structure actually supports: a short row is honest, padding
+                  it to three is not. Read-only — this is a description of a
+                  group, not a claim about the reader, so there is nothing to
+                  correct. */}
+              {groupTraitPills.length > 0 && (
+                <View className='profession-overlay__group-traits' role='group' aria-label='同行的普遍特质'>
+                  <Text className='profession-overlay__group-traits-label'>{TRAIT_GROUP_LABEL}</Text>
+                  <View className='profession-overlay__group-traits-row'>
+                    {groupTraitPills.map((pill) => (
+                      <View
+                        key={pill.trait}
+                        className='profession-overlay__group-trait-pill'
+                      >
+                        <Text className='profession-overlay__group-trait-text'>{pill.text}</Text>
+                      </View>
+                    ))}
+                  </View>
+                </View>
+              )}
+
               {/* Benefit-led hint sits directly under the ladder it refers to —
                   before the (visually subordinate) tag section. */}
               {showBenefitHint && (
@@ -1411,12 +1509,16 @@ export default function ProfessionChatOverlay({
                 <Text className='profession-overlay__reveal-confirm-text'>确认并继续</Text>
               </View>
               {aigcLabelsEnabled && (
-                <AIContentReportButton
-                  className='profession-overlay__reveal-report'
-                  options={{
-                    reason: '举报“职业解读”AI 辅助生成内容',
-                  }}
-                />
+                <View className='profession-overlay__reveal-footer'>
+                  <AIGCLabel meta={aigcMeta} className='profession-overlay__reveal-aigc' />
+                  <AIContentReportButton
+                    variant='text'
+                    className='profession-overlay__reveal-report'
+                    options={{
+                      reason: '举报“职业解读”AI 辅助生成内容',
+                    }}
+                  />
+                </View>
               )}
             </View>
           )}

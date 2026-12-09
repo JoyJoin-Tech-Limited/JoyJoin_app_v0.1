@@ -27,7 +27,7 @@ describe('registration Step-0 decision guidance', () => {
       area: '南山区',
     })
 
-    expect(note.benefit).toBe('先看时间、地点和费用是否合适，再决定是否留座。')
+    expect(note.benefit).toBe('先看时间、地点和费用是否合适，再决定是否留座')
     expect(note.facts).toEqual(['时间：10月31日 周六 19:30', '地点：南山区'])
   })
 
@@ -74,14 +74,14 @@ describe('step decision facts (Wave 2 footer strip)', () => {
 describe('first-selection echoes', () => {
   it('echoes the explicit budget label', () => {
     const budgetLabel = `${DINING_MID_TIER.label}/人`
-    expect(buildBudgetSelectionEcho(budgetLabel)).toBe(`已记下你的预算：${budgetLabel}。`)
+    expect(buildBudgetSelectionEcho(budgetLabel)).toBe(`已记下你的预算：${budgetLabel}`)
     expect(buildBudgetSelectionEcho('  ')).toBe('')
   })
 
   it('echoes explicit intent labels with bounded copy', () => {
-    expect(buildIntentSelectionEcho(['认识新朋友'])).toBe('已记下你的期待：认识新朋友。')
+    expect(buildIntentSelectionEcho(['认识新朋友'])).toBe('已记下你的期待：认识新朋友')
     expect(buildIntentSelectionEcho(['认识新朋友', '轻松玩乐', '深度交流'])).toBe(
-      '已记下 3 个期待：认识新朋友、轻松玩乐等。',
+      '已记下 3 个期待：认识新朋友、轻松玩乐等',
     )
     expect(buildIntentSelectionEcho(['', '  '])).toBe('')
   })

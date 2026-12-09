@@ -95,7 +95,7 @@ export default function LoginHandoffOverlay({
 
   const phaseCopy =
     phase === 'saving' && isSlow
-      ? '网络慢一点也没关系，档案不会丢。'
+      ? '网络慢一点也没关系，档案不会丢'
       : phase === 'routing'
         ? '答案收好了，正在找到你的下一步…'
         : '悦仔正在收好你的答案…'

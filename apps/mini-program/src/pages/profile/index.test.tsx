@@ -298,14 +298,48 @@ describe('Profile — 4-block reduction (sprint profile-page-reduction)', () => 
       ],
     })
 
-    const { getByText, queryByText } = render(<ProfilePage />)
+    const { container, getByText, queryByText } = render(<ProfilePage />)
 
     expect(expected.identityLine).toBe('产品经理 · 职场新人 · 深圳')
-    expect(getByText(expected.identityLine)).toBeTruthy()
+    // 2026-12-08: the run is typeset as three weighted parts joined by 1rpx
+    // rules, so the joined string is no longer one text node. The builder still
+    // owns the copy (identityLine above); the page only owns the ink.
+    const metaParts = Array.from(
+      container.querySelectorAll('.profile-page__identity-meta-part'),
+    ).map((node) => node.textContent)
+    expect(metaParts).toEqual(['产品经理', '职场新人', '深圳'])
+    expect(container.querySelectorAll('.profile-page__identity-meta-sep').length).toBe(2)
+    expect(getByText('产品经理')).toBeTruthy()
+    // Three inks (2026-12-08): the role leads, the stage recedes, the city is
+    // the quietest thing on the row. Purely positional — the page never learns
+    // which slot a fact came from, the builder owns order and dedupe.
+    expect(
+      Array.from(container.querySelectorAll('.profile-page__identity-meta-part')).map((node) => {
+        const cls = node.getAttribute('class') ?? ''
+        if (cls.includes('--lead')) return 'lead'
+        return cls.includes('--mid') ? 'mid' : 'tail'
+      }),
+    ).toEqual(['lead', 'mid', 'tail'])
     // The thesis fact line + usage sentence left this surface: the archetype
     // used to appear three times on one card (pill, fact line, avatar).
     expect(queryByText('两件事，够开个头了')).toBeNull()
     expect(queryByText('三件事都能直接拿来开场')).toBeNull()
+  })
+
+  it('AC-7: a lone identity fact is not inked as the role', () => {
+    // Regression (2026-12-08, caught by the rendered screenshot): with a single
+    // fact the row still rendered `--lead`, so a lone 人生阶段 arrived as a
+    // second bold line under the name and competed with it.
+    state.user = { ...makeUser(true), lifeStage: '职场新人' }
+
+    const { container } = render(<ProfilePage />)
+    const parts = Array.from(container.querySelectorAll('.profile-page__identity-meta-part'))
+
+    expect(parts.map((node) => node.textContent)).toEqual(['职场新人'])
+    expect(parts[0].getAttribute('class')).toContain('--mid')
+    expect(parts[0].getAttribute('class')).not.toContain('--lead')
+    // No dangling rule beside a single fact.
+    expect(container.querySelectorAll('.profile-page__identity-meta-sep').length).toBe(0)
   })
 
   it('AC-7: the summary degrades to no claim lines for a user with no facts', () => {
@@ -340,8 +374,10 @@ describe('Profile — 4-block reduction (sprint profile-page-reduction)', () => 
 
     // Left leads with the count (the two ends never repeat a number), right is
     // the distance to the next label — both from `buildGrowthLine({compact})`.
+    // No space is asserted before「Lv.」: `splitLevelLabel` trims it (flex items
+    // drop trailing whitespace) and the 6rpx gap is owned by CSS instead.
     expect(stub.querySelector('.profile-page__identity-stub-left')?.textContent)
-      .toMatch(/^4 局 · 悦历 Lv\.\d$/)
+      .toMatch(/^4 局 · 悦历Lv\.\d$/)
     expect(stub.querySelector('.profile-page__identity-stub-right')?.textContent)
       .toBe('再 2 场 · 熟面孔')
   })
@@ -421,10 +457,19 @@ describe('Profile — 4-block reduction (sprint profile-page-reduction)', () => 
     const { getByTestId } = render(<ProfilePage />)
     const settings = getByTestId('profile-settings-entry')
     const story = getByTestId('profile-story-entry')
+    const report = getByTestId('profile-report-entry')
+    const edit = getByTestId('profile-edit-entry')
+    const card = getByTestId('profile-entry-card')
     const entries = getByTestId('profile-entries')
 
     expect(getByTestId('profile-top-navigation').contains(settings)).toBe(false)
     expect(entries.contains(settings)).toBe(true)
+    // 2026-12-08: the card leads (it is the object the tab is about), then the
+    // self-service rows (explain me → correct me), then browsing, then utility.
+    // Settings must stay last.
+    expect(follows(card, report)).toBe(true)
+    expect(follows(report, edit)).toBe(true)
+    expect(follows(edit, story)).toBe(true)
     expect(follows(story, settings)).toBe(true)
 
     fireEvent.click(settings)
@@ -447,28 +492,209 @@ describe('Profile — 4-block reduction (sprint profile-page-reduction)', () => 
     })
   })
 
-  it('AC-9: coupons are a list row only while the user holds one', () => {
+  // 2026-12-08: the card itself was unreachable, and a naive link would have
+  // bounced the user to 发现 (the page is an onboarding step). Review mode makes
+  // it a stable destination; the row is the handle.
+  it('AC-11: 我的入场卡 opens the card in review mode in one tap', () => {
+    const { getByTestId } = render(<ProfilePage />)
+
+    expect(getByTestId('profile-entry-card').textContent).toContain('我的入场卡')
+
+    fireEvent.click(getByTestId('profile-entry-card'))
+
+    expect(state.navigateTo).toHaveBeenCalledWith({
+      url: `${MINI_PROGRAM_ROUTES.profileReview}?mode=review`,
+    })
+    expect(profileAnalytics.track).toHaveBeenCalledWith(
+      'profile_menu_tap',
+      { menu: 'entry_card' },
+    )
+  })
+
+  it('AC-11: a failed card push keeps the page usable and says so', async () => {
+    state.navigateTo.mockRejectedValueOnce(new Error('subpackage unavailable'))
+    state.showToast.mockResolvedValueOnce(undefined)
+    const { getByTestId } = render(<ProfilePage />)
+
+    fireEvent.click(getByTestId('profile-entry-card'))
+
+    await waitFor(() => expect(state.showToast).toHaveBeenCalledWith({
+      title: '入场卡没有打开，请稍后再试',
+      icon: 'none',
+    }))
+    expect(logError).toHaveBeenCalledWith('profile:open_entry_card_fail', {
+      error: 'Error: subpackage unavailable',
+    })
+  })
+
+  // A mid-onboarding user still owes a step, so the card is not theirs to
+  // revisit yet — and tapping it would be replaced straight back to that step.
+  // The row waits for the same disposition the card itself honours.
+  it('AC-11: the card row waits until the profile has no owed step', () => {
+    state.user = { ...makeUser(true), nextStep: 'personality-test' }
     const { queryByTestId } = render(<ProfilePage />)
+    expect(queryByTestId('profile-entry-card')).toBeNull()
+  })
+
+  // 2026-12-08: the tab could explain and correct itself nowhere. The report had
+  // no path at all for a completed user (the results page is only reachable
+  // through the onboarding step machine), and edit sat two taps inside a
+  // utility page. Both rows are one tap and both are gated on the redesign flag.
+  it('AC-10: the report row opens the stored result in one tap', () => {
+    const { getByTestId } = render(<ProfilePage />)
+
+    expect(getByTestId('profile-report-entry').textContent).toContain('回看氛围报告')
+
+    fireEvent.click(getByTestId('profile-report-entry'))
+
+    expect(state.navigateTo).toHaveBeenCalledWith({
+      url: `${MINI_PROGRAM_ROUTES.personalityTestResults}?source=profile`,
+    })
+    expect(profileAnalytics.track).toHaveBeenCalledWith(
+      'profile_personality_action_tap',
+      { source: 'entry_row' },
+    )
+  })
+
+  it('AC-10: a user without an archetype gets 完成氛围测试, never a dead 回看', () => {
+    state.user = { ...makeUser(true), archetype: null, primaryArchetype: null }
+
+    const { getByTestId, queryByText } = render(<ProfilePage />)
+
+    expect(getByTestId('profile-report-entry').textContent).toContain('完成氛围测试')
+    expect(queryByText('回看氛围报告')).toBeNull()
+
+    fireEvent.click(getByTestId('profile-report-entry'))
+    expect(state.navigateTo).toHaveBeenCalledWith({
+      url: `${MINI_PROGRAM_ROUTES.personalityTest}?source=profile`,
+    })
+  })
+
+  it('AC-10: the edit row opens 编辑资料 in one tap and records the menu', () => {
+    const { getByTestId } = render(<ProfilePage />)
+
+    fireEvent.click(getByTestId('profile-edit-entry'))
+
+    expect(state.navigateTo).toHaveBeenCalledWith({
+      url: MINI_PROGRAM_ROUTES.editProfile,
+    })
+    expect(profileAnalytics.track).toHaveBeenCalledWith(
+      'profile_menu_tap',
+      { menu: 'edit-profile', source: 'profile_entries' },
+    )
+  })
+
+  it('AC-10: a failed edit push keeps the page usable and says so', async () => {
+    state.navigateTo.mockRejectedValueOnce(new Error('subpackage unavailable'))
+    state.showToast.mockResolvedValueOnce(undefined)
+    const { getByTestId } = render(<ProfilePage />)
+
+    fireEvent.click(getByTestId('profile-edit-entry'))
+
+    await waitFor(() => expect(state.showToast).toHaveBeenCalledWith({
+      title: '资料页没有打开，请稍后再试',
+      icon: 'none',
+    }))
+    expect(logError).toHaveBeenCalledWith('profile:open_edit_fail', {
+      error: 'Error: subpackage unavailable',
+    })
+  })
+
+  it('AC-10: the new rows leave with the redesign flag', () => {
+    state.user = makeUser(false)
+
+    const { queryByTestId } = render(<ProfilePage />)
+
+    expect(queryByTestId('profile-entry-card')).toBeNull()
+    expect(queryByTestId('profile-report-entry')).toBeNull()
+    expect(queryByTestId('profile-edit-entry')).toBeNull()
+  })
+
+  it('AC-9: the 票夹 card is fail-closed while the user holds nothing', () => {
+    const { queryByTestId } = render(<ProfilePage />)
+
+    expect(queryByTestId('profile-wallet')).toBeNull()
+    expect(queryByTestId('profile-wallet-cta')).toBeNull()
+    // 优惠券 is no longer a list row: the wallet absorbed it (one fact, one home).
     expect(queryByTestId('profile-coupon-entry')).toBeNull()
     // The fixed pill row is gone for good (pass pill included).
     expect(queryByTestId('profile-entitlement-strip')).toBeNull()
     expect(queryByTestId('profile-entitlement-pill-pass')).toBeNull()
   })
 
-  it('AC-9: the coupon row opens 权益 and keeps its existing analytics event', () => {
+  it('AC-9: the 票夹 prints credits, card days and the coupon, and its CTA opens 发现', () => {
+    const expiresAt = new Date(Date.now() + 8 * 24 * 60 * 60 * 1000).toISOString()
     state.queryStates.set('mini-program/shell/profile', {
-      data: { stats: { eventsJoined: 0, connectionsCount: 0 }, coupons: { availableCount: 2 } },
+      data: {
+        stats: { eventsJoined: 0, connectionsCount: 0 },
+        coupons: {
+          availableCount: 1,
+          coupons: [
+            {
+              status: 'available',
+              discountType: 'fixed_amount',
+              discountValue: 2000,
+              validUntil: expiresAt,
+            },
+          ],
+        },
+        entitlement: {
+          mode: 'subscription',
+          eventCredits: 3,
+          subscription: { planType: 'monthly', daysRemaining: 12 },
+        },
+      },
     })
 
     const { getByTestId, getByText } = render(<ProfilePage />)
-    expect(getByText('2 张可用')).toBeTruthy()
 
-    fireEvent.click(getByTestId('profile-coupon-entry'))
-    expect(state.navigateTo).toHaveBeenCalledWith({ url: MINI_PROGRAM_ROUTES.rewards })
+    expect(getByTestId('profile-wallet')).toBeTruthy()
+    expect(getByText('3')).toBeTruthy()
+    expect(getByText('局可用')).toBeTruthy()
+    expect(getByText('悦聚月卡剩 12 天')).toBeTruthy()
+    expect(getByText('¥20 立减')).toBeTruthy()
+    expect(getByText('8 天后过期')).toBeTruthy()
+
+    fireEvent.click(getByTestId('profile-wallet-cta'))
+    expect(state.switchTab).toHaveBeenCalledWith({ url: MINI_PROGRAM_ROUTES.discover })
     expect(profileAnalytics.track).toHaveBeenCalledWith(
       'profile_entitlement_pill_tap',
-      { pill: 'coupon' },
+      { pill: 'wallet_cta' },
     )
+    expect(state.navigateTo).not.toHaveBeenCalled()
+  })
+
+  it('AC-9: the Duo card owns the single CTA — the 票夹 stays read-only while it is up', () => {
+    const user = makeUser(true)
+    state.user = { ...user, features: { ...user.features, duoRegistrationEnabled: true } }
+    state.queryStates.set('mini-program/shell/profile', {
+      data: {
+        stats: { eventsJoined: 0, connectionsCount: 0 },
+        coupons: {
+          availableCount: 1,
+          coupons: [
+            { status: 'available', discountType: 'fixed_amount', discountValue: 2000, validUntil: null },
+          ],
+        },
+      },
+    })
+    state.queryStates.set('mini-program/my-pool-registrations', {
+      data: [
+        {
+          id: 'reg-p1',
+          poolId: 'pool-1',
+          matchStatus: 'pending',
+          poolDateTime: '2099-01-01T11:30:00.000Z',
+        },
+      ],
+    })
+
+    const { getByTestId, queryByTestId } = render(<ProfilePage />)
+
+    expect(getByTestId('profile-wallet')).toBeTruthy()
+    expect(queryByTestId('profile-wallet-cta')).toBeNull()
+    expect(getByTestId('profile-duo-card')).toBeTruthy()
+    expect(getByTestId('profile-duo-card-cta')).toBeTruthy()
   })
 
   it('AC-5: quest, foil sweep and the signature nudge are gone', () => {

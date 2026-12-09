@@ -64,7 +64,7 @@ export function PoolRegistrationEmpty({ errorMessage, onRetry, onBack }: EmptySt
         />
         <Text className='pool-reg__empty-title'>这场活动暂时打不开</Text>
         <Text className='pool-reg__empty-text'>
-          {errorMessage || '悦仔正在努力同步这场活动的最新信息，稍后再试就好。'}
+          {errorMessage || '悦仔正在努力同步这场活动的最新信息，稍后再试就好'}
         </Text>
         <Button variant='primary' className='pool-reg__single-action' onClick={onRetry}>
           重试

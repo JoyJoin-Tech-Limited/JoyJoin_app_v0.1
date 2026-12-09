@@ -18,20 +18,13 @@
  */
 
 import { OCCUPATIONS } from '@shared/occupations';
+import type { ProfessionAsk, ProfessionAskCandidate } from '@shared/api';
+
+/** Wire shape lives in `@shared/api` (occupation) so server and client cannot drift. */
+export type { ProfessionAsk, ProfessionAskCandidate } from '@shared/api';
 
 export const PROFESSION_ASK_QUESTION = '你说的是哪一种？';
 export const PROFESSION_ASK_MAX_CANDIDATES = 3;
-
-export interface ProfessionAskCandidate {
-  id: string;
-  label: string;
-}
-
-export interface ProfessionAsk {
-  question: string;
-  candidates: ProfessionAskCandidate[];
-  allowSkip: true;
-}
 
 /** Company / brand names that name an employer, not a role. */
 const COMPANY_TERMS: readonly string[] = [

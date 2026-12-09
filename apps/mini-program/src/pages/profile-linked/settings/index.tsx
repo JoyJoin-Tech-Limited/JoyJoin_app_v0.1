@@ -5,6 +5,7 @@ import { useRef, useState } from 'react'
 import Button from '../../../components/ui/Button'
 import { useMiniPageGate } from '../../../hooks/navigation/useMiniPageGate'
 import { apiRequest } from '../../../lib/api/api'
+import { profileAnalytics } from '../../../lib/analytics/profileAnalytics'
 import {
   clearMiniProgramAuthSession,
   getApiErrorStatusCode,
@@ -70,6 +71,13 @@ export default function ProfileSettingsPage() {
     try {
       switch (action) {
         case 'edit-profile':
+          // 2026-12-08: 我的 also carries a one-tap 编辑资料 row. Recording the
+          // source here makes the two entrances comparable instead of only one
+          // of them being measurable (plan R6 in the review-mode decision doc).
+          profileAnalytics.track('profile_menu_tap', {
+            menu: 'edit-profile',
+            source: 'settings',
+          })
           await Taro.navigateTo({ url: MINI_PROGRAM_ROUTES.editProfile })
           break
         case 'invite':
@@ -117,7 +125,7 @@ export default function ProfileSettingsPage() {
     try {
       const confirmation = await Taro.showModal({
         title: '退出登录',
-        content: '确认退出当前账号吗？下次进入时需要重新登录。',
+        content: '确认退出当前账号吗？下次进入时需要重新登录',
         confirmText: '确认退出',
         cancelText: '再等等',
         confirmColor: '#EF4444',

@@ -29,7 +29,7 @@ interface IcebreakerInclusionSheetProps {
 const PHASES = [
   { name: '话题卡', desc: '轻松开场，快速破冰', tint: 'amber' },
   { name: '人格骰子', desc: '用骰子打开话匣子', tint: 'pink' },
-  { name: '机智对决', desc: '气氛升温，接梗互动', tint: 'gold' },
+  { name: '机智对决', desc: '你接一句，我接一句', tint: 'gold' },
   { name: '谁是卧底', desc: '小游戏里拉近距离', tint: 'blue' },
   { name: '迷你剧本杀', desc: '沉浸式共创小故事', tint: 'primary' },
 ] as const

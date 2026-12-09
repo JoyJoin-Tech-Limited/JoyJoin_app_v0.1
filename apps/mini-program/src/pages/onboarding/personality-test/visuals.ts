@@ -30,18 +30,18 @@ export {
 } from '../../../lib/utils/archetypeAssets'
 
 const ARCHETYPE_SUMMARIES: Record<string, string> = {
-  corgi: '你更容易在陌生局里先把气氛带热，让大家更快放松下来。',
-  rooster: '你不抢话，桌上冷下来的时候，你会把话接住。',
-  hamster_praise: '你很会看见别人身上的亮点，关系会在你的真诚里自然升温。',
-  fox: '你擅长把普通聊天拐到更有意思的方向，聊着聊着就有火花。',
-  dolphin_calm: '你习惯先看气场再发力，一旦找到对的人，连接会很顺。',
-  spider: '你更像局里的连接器，擅长把看起来不相干的人慢慢搭上线。',
-  koala: '你会让人感觉被接住，适合把陌生感聊成熟悉感。',
-  octopus: '你的脑洞和新鲜视角，会让一场局突然多出意料之外的惊喜。',
-  owl: '你不一定先开口，但你说出来的话通常最有记忆点。',
-  elephant: '你带来的稳定感很强，很多人会因为你在而更安心。',
-  turtle: '你会先判断再靠近，一旦投入就很靠谱。',
-  cat: '你话不多，但看人很准。谁值得深聊，你心里有数。',
+  corgi: '冷场的时候，你会先开口。',
+  rooster: '有人没说完，你会接一句。',
+  hamster_praise: '别人一笔带过、其实在意的地方，你会专门提一句。',
+  fox: '没走过的巷子、没试过的店，你会想去看看。',
+  dolphin_calm: '别人急起来的时候，你说话还是原来的速度。',
+  spider: '谁和谁熟、谁和谁别扭，你坐一会儿就看出来。',
+  koala: '你不急着给办法，会先让别人把话说完。',
+  octopus: '你接话会跳到别处，过两分钟又绕回原点。',
+  owl: '听到结论，你会先问它怎么来的。',
+  elephant: '场面一乱，大家会先看向你。',
+  turtle: '新场合里，你习惯先看一圈再坐下。',
+  cat: '你到了，先不出声，找到舒服的位置再开口。',
 }
 
 function withAlpha(archetype: string | null | undefined, alpha: number): string {

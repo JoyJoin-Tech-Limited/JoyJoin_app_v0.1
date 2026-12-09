@@ -105,7 +105,7 @@ export default function InvitePage() {
     const code = stats?.referralCode || (user as any)?.referralCode || ''
     const path = code ? buildReferralMiniProgramPath(code, activeSharePoolId) : '/pages/index/index'
     return {
-      title: '和我一起加入 JoyJoin，遇见合拍的人',
+      title: '和我一起加入 JoyJoin 遇见合拍的人',
       path,
     }
   })
@@ -151,10 +151,10 @@ export default function InvitePage() {
 
   const inviteCopy = useMemo(() => {
     if (shareMode === 'duo' && duoCode) {
-      return `我报名了一场局，要不要和我坐一桌？\n同行邀请码：${duoCode}\n打开小程序即可使用同行码`
+      return `我报名了一场局 要不要和我坐一桌？\n同行邀请码：${duoCode}\n打开小程序即可使用同行码`
     }
     const codeLine = `邀请码：${referralCode}`
-    return `和我一起加入 JoyJoin，看看这场有趣的盲盒活动吧。\n${codeLine}\n打开小程序即可使用邀请码`
+    return `和我一起加入 JoyJoin 看看这场有趣的盲盒活动\n${codeLine}\n打开小程序即可使用邀请码`
   }, [shareMode, duoCode, referralCode])
 
   if (authLoading || isLoading) {
@@ -274,7 +274,7 @@ export default function InvitePage() {
             lazyLoad
           />
           <Text className='invite-page__link-label'>专属邀请链接</Text>
-          <Text className='invite-page__link-value'>{miniProgramPath || '当前先使用邀请码邀请好友加入'}</Text>
+          <Text className='invite-page__link-value'>{miniProgramPath || '先用邀请码邀请好友'}</Text>
           <View className='invite-page__link-actions'>
             {/* Real share button (spec §G.3): openType='share' actually opens
                 the forward panel; the old Taro.showShareMenu call could not. */}
@@ -294,8 +294,8 @@ export default function InvitePage() {
           </View>
           <Text className='invite-page__link-helper'>
             {shareMode === 'duo'
-              ? '同行码只对这场局有效，排桌锁定前截止；同一好友只计入一次。'
-              : '邀请链接长期有效，分享给朋友即可。'}
+              ? '同行码只对这场局有效 排桌锁定前截止 同一好友只计入一次'
+              : '邀请链接长期有效，分享给朋友即可'}
           </Text>
         </Card>
       </View>

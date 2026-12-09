@@ -75,6 +75,13 @@
     text-align: left;
   }
 
+  &__overlay-aigc-row {
+    display: flex;
+    align-items: center;
+    gap: $spacing-sm;
+    margin-top: $spacing-sm;
+  }
+
   &__puzzle-bubble {
     margin-bottom: $spacing-md;
   }

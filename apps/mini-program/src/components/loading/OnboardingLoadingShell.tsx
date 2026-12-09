@@ -67,13 +67,13 @@ interface OnboardingLoadingShellProps {
 }
 
 const CELEBRATE_TITLE = '全部收到啦 — 让我开始看你的聚会气场'
-const CELEBRATE_SUBTITLE = '看到的只是最近的自己，不是标签。'
+const CELEBRATE_SUBTITLE = '看到的只是最近的自己，不是标签'
 
 export default function OnboardingLoadingShell({
   stepLabel,
   title,
   subtitle,
-  hint = `${DEFAULT_MASCOT_DISPLAY_NAME}正在把这一页铺好，马上就能继续。`,
+  hint = `${DEFAULT_MASCOT_DISPLAY_NAME}正在把这一页铺好，马上就能继续`,
   xiaoyueExpression = 'loadingSystem',
   celebrate = false,
   sparkleCount = 6,

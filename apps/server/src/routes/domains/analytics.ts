@@ -583,6 +583,18 @@ const PROFILE_EVENT_TYPES = [
   // Whitelist parity only — no aggregation, no tables, no routes.
   "persona_line_view",
   "persona_line_veto",
+  // Profile edit + hero art-window telemetry (2026-12-08): both shipped surfaces
+  // have emitted these since they landed, but the allowlist never listed them,
+  // so the route answered success:false and wrote nothing. `profile_edit_save`
+  // made edit completion unmeasurable; the identity-stage trio left the
+  // 2026-12-07 art window unobservable on device (impression, static fallback,
+  // asset error). Kept in lockstep with the client enum by
+  // profileAnalyticsRoutes.test.ts — do not add a client event without it.
+  "profile_edit_tap",
+  "profile_edit_save",
+  "identity_stage_shown",
+  "identity_stage_asset_error",
+  "identity_stage_fallback_static",
 ] as const;
 
 type ProfileEventType = (typeof PROFILE_EVENT_TYPES)[number];

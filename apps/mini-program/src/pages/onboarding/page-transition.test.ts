@@ -34,7 +34,8 @@ const PAGE_FILES = [
   {
     filePath: path.resolve(currentDir, 'profile-review/index.tsx'),
     exitClassToken: 'profile-review--exiting',
-    guardPauseSnippet: 'suspendOnboardingRedirect: isSubmitting || isPageExiting',
+    guardPauseSnippet:
+      'suspendOnboardingRedirect:\n      isSubmitting || isPageExiting || isCelebrating || isReviewMode,',
     transitionSnippet: 'useProfileReviewCompletion',
   },
 ] as const

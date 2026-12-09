@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { shouldShowAIGCLabel } from '@joyjoin/shared/api'
 import ProfessionChatOverlay from './ProfessionChatOverlay'
 import { sanitizeIndustrySource } from '../lib/onboarding/professionSubmissionGuard'
+import { deriveGroupTraitPills } from '@shared/occupations/groupTraits'
 import { POOLS_QUERY_KEY } from '../lib/prefetchEngine'
 
 // ── Behavioural harness (QA follow-up: SCALE-01 / AC-07 / AC-09) ─────────────
@@ -292,6 +293,8 @@ const TIER_FIXTURES = {
 
 interface RenderOverlayOptions {
   onSkip?: () => void
+  /** 「不想说」 escape hatch — the parent persists `industrySource: 'user_declined'`. */
+  onDecline?: () => void
   userCity?: string
   userArchetype?: string
   /** Seeds the shared pools feed cache (read-only mirror, never fetched). */
@@ -318,6 +321,7 @@ function renderOverlay(
         userArchetype={options.userArchetype}
         onSubmit={onSubmit}
         onSkip={options.onSkip ?? vi.fn()}
+        onDecline={options.onDecline}
       />
     </QueryClientProvider>,
   )
@@ -346,6 +350,19 @@ function selectTrayChip(container: HTMLElement, label: string) {
   fireEvent.click(chip as HTMLButtonElement)
 }
 
+/**
+ * The reveal card also hydrates the entry-card assessment and the persona veto
+ * list (ProfessionChatOverlay P2), so "this action performs no network request"
+ * must count classify round-trips by path — a total call count now legitimately
+ * exceeds one.
+ */
+function classifyCalls(): number {
+  return apiRequestMock.mock.calls.filter(
+    ([options]) =>
+      (options as { path?: string } | undefined)?.path === '/api/inference/understand-profession',
+  ).length
+}
+
 describe('ProfessionChatOverlay · correction is network-free (SCALE-01)', () => {
   beforeEach(() => {
     apiRequestMock.mockReset()
@@ -355,31 +372,112 @@ describe('ProfessionChatOverlay · correction is network-free (SCALE-01)', () =>
   it('opening the 换一个 correction tray performs no network request', async () => {
     const { view } = await reachRevealCard()
 
-    // exactly one round-trip so far — the classify call itself
-    expect(apiRequestMock).toHaveBeenCalledWith(
-      expect.objectContaining({ path: '/api/inference/understand-profession' }),
-    )
-    expect(apiRequestMock.mock.calls.length).toBe(1)
+    // exactly one classify round-trip so far
+    expect(classifyCalls()).toBe(1)
 
     fireEvent.click(screen.getByLabelText('更换角色'))
-    expect(apiRequestMock.mock.calls.length).toBe(1)
+    expect(classifyCalls()).toBe(1)
     // candidates come from the already-received response, not a refetch
     expect(trayChips(view.container).length).toBeGreaterThan(0)
 
     fireEvent.click(screen.getByLabelText('更换类别'))
-    expect(apiRequestMock.mock.calls.length).toBe(1)
+    expect(classifyCalls()).toBe(1)
     expect(trayChips(view.container).length).toBeGreaterThan(0)
   })
 
   it('selecting a correction chip performs no network request', async () => {
     const { view } = await reachRevealCard()
-    const callsAfterClassify = apiRequestMock.mock.calls.length
+    const callsAfterClassify = classifyCalls()
     expect(callsAfterClassify).toBe(1)
 
     fireEvent.click(screen.getByLabelText('更换角色'))
     selectTrayChip(view.container, TIER_FIXTURES.occupation.choice.label)
 
-    expect(apiRequestMock.mock.calls.length).toBe(callsAfterClassify)
+    expect(classifyCalls()).toBe(callsAfterClassify)
+  })
+})
+
+describe('ProfessionChatOverlay · group traits (群体特质)', () => {
+  // `ai_engineer` is the one occupation row that is both covered by a
+  // work-structure entry and sharp enough to clear the grey band on three
+  // traits, so its three pills are a stable fixture (see
+  // packages/shared/src/occupations/groupTraitLabels.ts).
+  const AI_ENGINEER_CLASSIFY = {
+    ...CLASSIFY_RESPONSE,
+    classification: {
+      ...CLASSIFY_RESPONSE.classification,
+      standardizedOccupationId: 'ai_engineer',
+    },
+  }
+  const AI_ENGINEER_PILLS = ['先跑起来', '不信直觉', '慢热']
+
+  function mockClassify(classify: unknown) {
+    apiRequestMock.mockImplementation((request: { path: string }) => {
+      if (request.path === '/api/inference/understand-profession') {
+        return Promise.resolve(classify)
+      }
+      return Promise.resolve(null)
+    })
+  }
+
+  beforeEach(() => {
+    apiRequestMock.mockReset()
+    analyticsMock.interaction.mockClear()
+  })
+
+  it('states what the job does to people, as labels rather than sentences', async () => {
+    mockClassify(AI_ENGINEER_CLASSIFY)
+    await reachRevealCard()
+
+    expect(screen.getByText('同行普遍')).toBeTruthy()
+    for (const text of AI_ENGINEER_PILLS) {
+      expect(screen.getByText(text)).toBeTruthy()
+    }
+  })
+
+  it('falls back to the industry row when the occupation is not covered', async () => {
+    // The default fixture resolves `backend_engineer`, which has no work
+    // structure of its own — the tech category row must answer instead.
+    mockClassify(CLASSIFY_RESPONSE)
+    await reachRevealCard()
+
+    expect(screen.getByText('同行普遍')).toBeTruthy()
+    // `话少` belongs to the tech category row; `不信直觉` to the ai_engineer
+    // occupation row — so this proves the coarser row answered.
+    expect(screen.getByText('话少')).toBeTruthy()
+    expect(screen.queryByText('不信直觉')).toBeNull()
+  })
+
+  it('says nothing when there is no work structure to reason from', async () => {
+    // Pure-function guard: an uncovered job with no category is silent, not a
+    // guess. This is the only place that can produce zero pills for a
+    // non-fallback classification.
+    expect(deriveGroupTraitPills(null, 'ai_engineer', null)).toEqual([])
+    expect(deriveGroupTraitPills(undefined, null, null)).toEqual([])
+  })
+
+  it('records one exposure per reveal', async () => {
+    mockClassify(AI_ENGINEER_CLASSIFY)
+    await reachRevealCard()
+
+    expect(analyticsMock.interaction).toHaveBeenCalledWith(
+      'profession_group_traits_shown',
+      expect.objectContaining({ pillCount: AI_ENGINEER_PILLS.length }),
+    )
+  })
+
+  it('delegates derivation and copy to the shared tables, not local heuristics', () => {
+    expect(OVERLAY_SOURCE).toContain('deriveGroupTraitPills(')
+    expect(OVERLAY_SOURCE).toContain('lookupWorkStructure(')
+    // a fallback classification is never dressed up as a group verdict
+    expect(OVERLAY_SOURCE).toContain('if (isFallbackSource) return []')
+    // the card must never carry its own trait copy
+    expect(OVERLAY_SOURCE).not.toMatch(/keyTraits/)
+    expect(OVERLAY_SOURCE).not.toContain('resolvePersonaPrior(')
+    // and never a comparison against the reader's own scores
+    expect(OVERLAY_SOURCE).not.toContain('这不是我')
+    expect(OVERLAY_STYLES).toContain('&__group-trait-pill')
+    expect(OVERLAY_STYLES).toContain('&__group-traits-label')
   })
 })
 
@@ -389,10 +487,15 @@ describe('ProfessionChatOverlay · corrected payload semantics (AC-07)', () => {
     apiRequestMock.mockResolvedValue(CLASSIFY_RESPONSE)
   })
 
-  it('sanitizeIndustrySource maps user→manual, fuzzy→fallback, ai→ai', () => {
-    expect(sanitizeIndustrySource('user')).toBe('manual')
+  it('sanitizeIndustrySource preserves user-owned sources and normalises legacy words', () => {
+    // 'user' must reach the server unchanged: it is what arms the
+    // user-owned write guard. Mapping it to 'manual' silently disabled it.
+    expect(sanitizeIndustrySource('user')).toBe('user')
+    expect(sanitizeIndustrySource('user_declined')).toBe('user_declined')
     expect(sanitizeIndustrySource('fuzzy')).toBe('fallback')
     expect(sanitizeIndustrySource('ai')).toBe('ai')
+    expect(sanitizeIndustrySource('manual')).toBe('manual') // legacy rows still readable
+    expect(sanitizeIndustrySource('nonsense')).toBe('fallback')
   })
 
   it.each(['category', 'segment', 'occupation'] as const)(
@@ -410,8 +513,8 @@ describe('ProfessionChatOverlay · corrected payload semantics (AC-07)', () => {
 
       expect(payload.industrySource).toBe('user')
       expect(payload.industryConfidence).toBe(1.0)
-      // the emitted source round-trips to the persisted whitelist value
-      expect(sanitizeIndustrySource(payload.industrySource)).toBe('manual')
+      // the emitted source round-trips unchanged — same value the guard reads
+      expect(sanitizeIndustrySource(payload.industrySource)).toBe('user')
 
       // codes and labels move together — a code never ships without its label
       expect(Boolean(payload.industryCategory)).toBe(Boolean(payload.industryCategoryLabel))
@@ -812,7 +915,7 @@ describe('ProfessionChatOverlay · design quick wins (WS1)', () => {
     expect(OVERLAY_STYLES).toMatch(/&__reveal-mascot-img\s*\{[\s\S]*?border-radius: 50%;/)
     // the badge is nested inside the mascot wrapper in the TSX
     const mascotStart = OVERLAY_SOURCE.indexOf("profession-overlay__reveal-mascot'")
-    const titleRowEnd = OVERLAY_SOURCE.indexOf('profession-overlay__reveal-aigc', mascotStart)
+    const titleRowEnd = OVERLAY_SOURCE.indexOf("profession-overlay__reveal-title'", mascotStart)
     expect(OVERLAY_SOURCE.slice(mascotStart, titleRowEnd)).toContain('profession-overlay__reveal-check')
   })
 
@@ -1075,7 +1178,15 @@ describe('ProfessionChatOverlay · R6 quota + dead end', () => {
         await vi.advanceTimersByTimeAsync(2100)
       }
 
-      expect(apiRequestMock).toHaveBeenCalledTimes(5)
+      // The overlay also warms two persona caches on mount
+      // (`/api/assessment/result`, `/api/profile/persona-vetoes`), so the total
+      // request count is no longer the send count. Count classification sends
+      // by path — the quota claim is about sends, not about network volume.
+      const classifyCalls = apiRequestMock.mock.calls.filter(([arg]) => {
+        const path = (arg as { path?: string } | undefined)?.path ?? ''
+        return path.includes('/understand-profession')
+      })
+      expect(classifyCalls).toHaveLength(5)
       expect(
         analyticsMock.interaction.mock.calls.filter(
           ([event]) => event === 'profession_chat_low_confidence_blocked',
@@ -1359,5 +1470,25 @@ describe('ProfessionChatOverlay · pre-reveal ask bubble (visual spec §4)', () 
 
     fireEvent.click(pill)
     expect(view.container.querySelector('.profession-overlay__ladder-verbatim-full')).toBeNull()
+  })
+
+  it('routes 「不想说」 to onDecline so the parent can persist user_declined (spec §6)', async () => {
+    apiRequestMock.mockReset()
+    apiRequestMock.mockResolvedValue(ASK_RESPONSE)
+    const onDecline = vi.fn()
+    const onSkip = vi.fn()
+    renderOverlay(vi.fn(), { onDecline, onSkip })
+
+    fireEvent.click(screen.getByLabelText('发送'))
+    await waitFor(() => expect(screen.getByText('你说的是哪一种？')).toBeTruthy())
+    analyticsMock.interaction.mockClear()
+
+    fireEvent.click(screen.getByText('不想说'))
+
+    // A declined answer is a preference, not a skip: it must reach the durable
+    // writer, and it must not also run the skip path (which clears the card).
+    expect(onDecline).toHaveBeenCalledTimes(1)
+    expect(onSkip).not.toHaveBeenCalled()
+    expect(analyticsMock.interaction).toHaveBeenCalledWith('profession_declined', {})
   })
 })

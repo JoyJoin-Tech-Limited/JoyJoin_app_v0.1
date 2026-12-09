@@ -28,7 +28,7 @@ export const TIER_PRESETS: TierPreset[] = [
     subtitle: '聊天为主 · 游戏只负责开场',
     duration: '40min',
     gameCount: '2 个游戏',
-    description: '从轻快小游戏开始，让大家慢慢熟络',
+    description: '两个小游戏开场，先熟起来',
     iconToken: 'sparkle',
   },
   {
@@ -39,7 +39,7 @@ export const TIER_PRESETS: TierPreset[] = [
     subtitle: '聊天游戏各半 · 初见局常选',
     duration: '60min',
     gameCount: '3 个游戏',
-    description: '更多走心话题，聊到不想散场',
+    description: '想聊点真的，选这个',
     recommended: true,
     iconToken: 'heart',
   },
@@ -51,7 +51,7 @@ export const TIER_PRESETS: TierPreset[] = [
     subtitle: '游戏接力 · 怕冷场选它',
     duration: '90min',
     gameCount: '5-6 个游戏',
-    description: '游戏管够，不爱说话也能玩得开',
+    description: '五六个游戏接力，不用想话题',
     iconToken: 'controller',
   },
 ]

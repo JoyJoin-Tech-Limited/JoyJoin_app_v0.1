@@ -19,7 +19,6 @@ import {
   PERSONALITY_TEST_XIAOYUE_EXPRESSION,
   XIAOYUE_ASSET_BY_EXPRESSION,
 } from '../../../../lib/mascot/xiaoyueExpressions'
-import AIGCLabel from '../../../../components/ai-content/AIGCLabel'
 import AIContentReportButton from '../../../../components/ai-content/AIContentReportButton'
 import { useAIGCLabelsEnabled } from '../../../../hooks/useAIGCLabelsEnabled'
 import type { ArchetypeCardVariant } from '../archetypeVariants'
@@ -681,9 +680,9 @@ export default function FinalStage({
 
           {isDecisive === false && secondaryDisplayName ? (
             <Text className='personality-results__hero-blend'>
-              <Text>隐约有</Text>
+              <Text>你偶尔也像</Text>
               <Text style={{ color: secondaryAccent || visual.accentText }}>{secondaryDisplayName}</Text>
-              <Text>的影子</Text>
+              <Text>。</Text>
             </Text>
           ) : null}
 
@@ -706,10 +705,6 @@ export default function FinalStage({
                       className='personality-results__hero-quote-avatar'
                       mode='aspectFit'
                       src={cdnAsset('/assets/personality/xiaoyue/xiaoyue-coach-guide.webp')}
-                    />
-                    <AIGCLabel
-                      meta={xiaoyueAnalysis.meta?.aigc}
-                      className='personality-results__hero-quote-aigc'
                     />
                   </View>
                   <Text
@@ -747,11 +742,11 @@ export default function FinalStage({
                     />
                   </View>
                   <Text className='personality-results__hero-quote-text personality-results__hero-quote-text--fallback'>
-                    这个气场为什么像你
+                    这张卡说的是你
                   </Text>
                   <Text className='personality-results__hero-quote-body'>{summary}</Text>
                   <Text className='personality-results__hero-quote-body'>
-                    {visual.hiddenStrength || '先坐下，聊几句，你的气场会自己出来。'}
+                    {visual.hiddenStrength || '先坐下，聊几句。'}
                   </Text>
                   {showXiaoyueUnavailableNotice ? (
                     <Text className='personality-results__hero-quote-note'>
@@ -865,7 +860,7 @@ export default function FinalStage({
             <View className='personality-results__pokemon-actions'>
               {posterError && (
                 <View className='personality-results__poster-error'>
-                  <Text className='personality-results__poster-error-text'>卡片生成失败了，再试一次？</Text>
+                  <Text className='personality-results__poster-error-text'>卡片没生成，再试一次。</Text>
                   <Button
                     variant='secondary'
                     size='sm'
@@ -895,7 +890,7 @@ export default function FinalStage({
                   loading={isGeneratingClip}
                   hoverClass='joy-button--active'
                 >
-                  {isGeneratingClip ? '正在合成动态短片…' : '生成动态分享短片'}
+                  {isGeneratingClip ? '正在生成短片…' : '生成分享短片'}
                 </Button>
               )}
             </View>
@@ -974,7 +969,7 @@ export default function FinalStage({
           {loginError ? (
             <View className='personality-results__login-error'>
               <XiaoyueInlineError message={loginError} />
-              <Text className='personality-results__login-error-hint'>结果还在这里，点下方按钮再试一次</Text>
+              <Text className='personality-results__login-error-hint'>结果还在，点下面再试一次。</Text>
             </View>
           ) : null}
           <Button variant='wechat' onClick={() => void onContinue()} disabled={authIsLoading || isLoggingIn} loading={isLoggingIn}>
@@ -1136,10 +1131,6 @@ export default function FinalStage({
                         <Text className='personality-results__detail-reading-byline'>悦仔 · 为你读</Text>
                         <Text className='personality-results__detail-reading-time'>全文 {readingChars} 字</Text>
                         <View className='personality-results__detail-reading-rule' />
-                        <AIGCLabel
-                          meta={xiaoyueAnalysis?.meta?.aigc}
-                          className='personality-results__detail-reading-aigc'
-                        />
                       </View>
 
                       {structuredBeats ? (
@@ -1209,8 +1200,8 @@ export default function FinalStage({
                   {!hasReading && (
                     <Text className='personality-results__detail-reading-empty'>
                       {isLoadingAnalysis
-                        ? '悦仔正在整理你的这份解读…'
-                        : '这次的解读还没生成，先看六维和默契搭档。'}
+                        ? '悦仔正在写你的解读…'
+                        : '解读还没生成。先看六维和默契搭档。'}
                     </Text>
                   )}
 
@@ -1231,7 +1222,7 @@ export default function FinalStage({
                     style={{ background: visual.accent }}
                     aria-hidden='true'
                   />
-                  <Text className='personality-results__detail-insight-label'>判断依据</Text>
+                  <Text className='personality-results__detail-insight-label'>为什么这么说</Text>
                   {insightTags.length > 0 && (
                     <View className='personality-results__detail-insight-tags'>
                       {insightTags.map((tag, index) => (

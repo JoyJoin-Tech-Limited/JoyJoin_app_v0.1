@@ -361,7 +361,7 @@ export function useResultsLoginHandoff({
     // Show explicit confirmation before silent WeChat login so users know auth is happening.
     const { confirm } = await Taro.showModal({
       title: '微信登录',
-      content: '使用微信账号登录，保存你的氛围原型测试结果。',
+      content: '使用微信账号登录，保存你的氛围原型测试结果',
       confirmText: '确认登录',
       cancelText: '取消',
     })

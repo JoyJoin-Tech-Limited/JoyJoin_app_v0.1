@@ -864,7 +864,7 @@ export default function SquadUnboxingPage() {
         {getPageTitle(pool.eventType)}
       </Text>
       <Text className='squad-unboxing__header-tagline'>
-        {`${DEFAULT_MASCOT_DISPLAY_NAME}把今晚的同桌装进盒子了，就等你亲手拆开。`}
+        {`${DEFAULT_MASCOT_DISPLAY_NAME}把今晚的同桌装进盒子了，就等你亲手拆开`}
       </Text>
     </View>
   )
@@ -876,7 +876,7 @@ export default function SquadUnboxingPage() {
       ) : null}
       <Text className='squad-unboxing__hero-title'>盒子里的，是今晚的同桌</Text>
       <Text className='squad-unboxing__hero-supporting'>
-        {`${DEFAULT_MASCOT_DISPLAY_NAME}把对的人悄悄装好了，等你亲手打开。`}
+        {`${DEFAULT_MASCOT_DISPLAY_NAME}把对的人悄悄装好了，等你亲手打开`}
       </Text>
       <View
         className='squad-unboxing__hero-gesture'

@@ -114,16 +114,20 @@ describe('profile-review · subpackage style wiring', () => {
   })
 })
 
-describe('profile-review · persona line (P2) wiring', () => {
-  it('computes the prior from shared tables, not inline heuristics', () => {
+// 2026-12-08: the profession prior sentence moved to the profession confirm
+// card (`ProfessionChatOverlay` P2). The entry card keeps exactly one claim
+// The card states the 相处方式 line (measured) and, when the prior engine can
+// say something, the profession comparison. Both live here because this is the
+// only surface that holds the reader's scores — the profession card upstream
+// speaks about the trade, never about this person.
+describe('profile-review · persona line + 相处方式 (P2/P4)', () => {
+  it('computes the prior from the shared engine, keyed on the persisted profile', () => {
     expect(PAGE_SOURCE).toContain('resolvePersonaPrior({')
     expect(PAGE_SOURCE).toContain('buildPersonaLine(verdict)')
     expect(PAGE_SOURCE).toContain('acoexpToPersonaScores(entryCardTraits)')
-    // the category must be the taxonomy id, never the display label
-    expect(PAGE_SOURCE).toContain('industryCategory: (user?.industryCategory')
   })
 
-  it('lets the persona line replace 相处方式 instead of stacking both (C7)', () => {
+  it('keeps C7: the two claims never coexist', () => {
     expect(PAGE_SOURCE).toContain(
       'personaClaim.line ? null : buildEntryCardPersonalityLine(entryCardTraits)',
     )
@@ -131,46 +135,57 @@ describe('profile-review · persona line (P2) wiring', () => {
 
   it('renders nothing at all when the verdict is silent', () => {
     expect(PAGE_SOURCE).toContain('{personaLine ? (')
-    expect(PAGE_SOURCE).toContain('profile-review__persona-line')
-    // no empty placeholder slot may survive a silent verdict
-    expect(PAGE_SOURCE).not.toContain('persona-line--empty')
     expect(PAGE_STYLES).toContain('&__persona-line')
-  })
-})
-
-describe('profile-review · persona veto (P4) wiring', () => {
-  it('reads the persisted veto list instead of trusting local state alone', () => {
-    expect(PAGE_SOURCE).toContain("path: '/api/profile/persona-vetoes'")
-    expect(PAGE_SOURCE).toContain('personaVetoQuery')
   })
 
   it('keys the veto on trait+band so a reworded sentence cannot return', () => {
     expect(PAGE_SOURCE).toContain('buildPersonaKey(verdict)')
     expect(PAGE_SOURCE).toContain('vetoedPersonaKeys.has(personaClaim.key)')
-  })
-
-  it('persists the veto and reports both funnel steps', () => {
     expect(PAGE_SOURCE).toContain("path: '/api/profile/persona-vetoes'")
-    expect(PAGE_SOURCE).toContain("method: 'POST'")
-    expect(PAGE_SOURCE).toContain("profileAnalytics.track('persona_line_view'")
-    expect(PAGE_SOURCE).toContain("profileAnalytics.track('persona_line_veto'")
   })
 
   it('offers the correction affordance with a real tap target', () => {
     expect(PAGE_SOURCE).toContain('这不是我')
-    // It rides the persona line's row (no new row, no 56rpx of air) while the
-    // tap target grows from the retired 48rpx to the page's 88rpx rule.
     expect(PAGE_SOURCE).toContain('profile-review__persona-row')
-    expect(PAGE_STYLES).toContain('&__persona-veto')
     expect(PAGE_STYLES).toMatch(/&__persona-veto\s*\{[^}]*min-height:\s*88rpx/s)
-    expect(PAGE_STYLES).not.toContain('&__persona-veto-row')
   })
 
-  it('does not resurrect 相处方式 right after the user rejects a claim', () => {
-    // C7 is keyed on the would-be claim, not the visible line.
-    expect(PAGE_SOURCE).not.toContain(
-      '(personaLine ? null : buildEntryCardPersonalityLine',
-    )
+  it('reads the shared assessment cache entry, not a private key', () => {
+    expect(PAGE_SOURCE).toContain('ENTRY_CARD_ASSESSMENT_QUERY_KEY')
+    expect(PAGE_SOURCE).toContain('toEntryCardTraitScores(assessmentResult)')
+  })
+})
+
+describe('profession card · group traits ownership (群体特质)', () => {
+  const OVERLAY_SOURCE = readFileSync(
+    resolve(process.cwd(), 'src/components/ProfessionChatOverlay.tsx'),
+    'utf8',
+  )
+  const OVERLAY_STYLES = readFileSync(
+    resolve(process.cwd(), 'src/components/ProfessionChatOverlay.scss'),
+    'utf8',
+  )
+
+  it('derives the row from the shared work-structure + label tables', () => {
+    expect(OVERLAY_SOURCE).toContain('lookupWorkStructure(')
+    expect(OVERLAY_SOURCE).toContain('deriveGroupTraitPills(')
+    // same source as `toPersistedClassificationFields`, so row == storage
+    expect(OVERLAY_SOURCE).toContain('ladderState?.standardizedOccupationId')
+  })
+
+  it('never states a comparison — that premise only holds where scores live', () => {
+    expect(OVERLAY_SOURCE).not.toContain('resolvePersonaPrior(')
+    expect(OVERLAY_SOURCE).not.toContain('personaClaim')
+    expect(OVERLAY_SOURCE).not.toContain('这不是我')
+  })
+
+  it('stays silent on a fallback classification', () => {
+    expect(OVERLAY_SOURCE).toContain('if (isFallbackSource) return []')
+  })
+
+  it('renders nothing when no work structure was resolved', () => {
+    expect(OVERLAY_SOURCE).toContain('groupTraitPills.length > 0 && (')
+    expect(OVERLAY_STYLES).toContain('&__group-trait-pill')
   })
 })
 

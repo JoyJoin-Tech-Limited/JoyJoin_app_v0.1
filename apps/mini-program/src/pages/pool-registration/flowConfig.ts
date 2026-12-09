@@ -125,8 +125,8 @@ export function buildFallbackBrief(input: {
 
   if (input.eventType === '酒局') {
     return {
-      insight: '你更适合在节奏舒服的酒局里，先放松一点，再慢慢熟起来。',
-      matchingPromise: '我们会把你的预算、语言和酒局氛围偏好一起放进排桌里，为你找更合拍的酒搭子。',
+      insight: '你更适合在节奏舒服的酒局里，先放松一点，再慢慢熟起来',
+      matchingPromise: '我们会把你的预算、语言和酒局氛围偏好一起放进排桌里，为你找更合拍的酒搭子',
       reasons: [
         `${areaReasonPrefix}更容易遇到顺路也顺节奏的人`,
         '预算和主题偏好会一起参与排桌',
@@ -136,8 +136,8 @@ export function buildFallbackBrief(input: {
   }
 
   return {
-    insight: '你更适合在轻松的饭局里，先吃得舒服，再慢慢把话题聊开。',
-    matchingPromise: '我们会把你的预算、语言和活动期待一起放进排桌里，为你找更合拍的饭搭子。',
+    insight: '你更适合在轻松的饭局里，先吃得舒服，再慢慢把话题聊开',
+    matchingPromise: '我们会把你的预算、语言和活动期待一起放进排桌里，为你找更合拍的饭搭子',
     reasons: [
       `${areaReasonPrefix}更容易遇到顺路也顺频的人`,
       '预算和活动期待会一起参与排桌',
@@ -173,7 +173,7 @@ export function getStepReactionLine(
   }
   const intents = input.intents ?? []
   if (intents.includes(INTENT_FLEXIBLE_OPTION.value)) {
-    return '没问题，把期待交给悦仔，我来帮你挑一个舒服的组合。'
+    return '没问题，把期待交给悦仔，我来帮你挑一个舒服的组合'
   }
   return intents.length > 0
     ? `收到！${intents.length} 个期待，悦仔按这个方向帮你排桌`

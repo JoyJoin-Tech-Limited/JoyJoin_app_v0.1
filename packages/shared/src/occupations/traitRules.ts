@@ -56,7 +56,7 @@ export const TRAIT_RULES: TraitRule[] = [
     dim: 'coordination',
     trait: 'affinity',
     weight: 0.55,
-    basis: '每天要和多方差错对齐的人，通常更习惯先接住对方的说法',
+    basis: '每天要和多方差错对齐的人，通常更习惯先听完再回应',
   },
   {
     dim: 'coordination',

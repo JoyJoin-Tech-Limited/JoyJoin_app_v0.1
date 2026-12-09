@@ -244,7 +244,7 @@ function getRegistrationContextNote(
   context: MiniProgramPoolRegistrationReturnContext,
 ): string {
   if (context.paymentStatus === 'paid') {
-    return '权益已经确认，回到报名页后可以直接完成这场报名。'
+    return '权益已经确认，回到报名页后可以直接完成这场报名'
   }
 
   if (context.handoffCode === 'NO_AVAILABLE_EVENT_PACK_CREDITS') {
@@ -978,7 +978,7 @@ export default function BlindBoxPaymentPage() {
           <Text className='payment-page__subtitle'>
             {registrationReturnContext
               ? '支付功能升级中。若你刚完成支付，继续确认订单后会直接回到报名页。'
-              : '支付功能升级中，当前暂不支持发起新的订单。'}
+              : '支付功能升级中，当前暂不支持发起新的订单'}
           </Text>
         </View>
 
@@ -1009,8 +1009,8 @@ export default function BlindBoxPaymentPage() {
           <Text className='payment-page__summary-note'>支付服务正在升级，稍后回来试试～</Text>
           <Text className='payment-page__summary-note'>
             {registrationReturnContext
-              ? '若你刚完成支付，继续确认订单后会直接回到报名页。'
-              : '若你刚完成支付，可继续查看已有订单结果。'}
+              ? '若你刚完成支付，继续确认订单后会直接回到报名页'
+              : '若你刚完成支付，可继续查看已有订单结果'}
           </Text>
           {pendingOrderToResume ? (
             <JoyButton
@@ -1046,8 +1046,8 @@ export default function BlindBoxPaymentPage() {
         </Text>
         <Text className='payment-page__subtitle'>
           {registrationReturnContext
-            ? `你刚才在${registrationReturnContext.poolTitle ? `《${registrationReturnContext.poolTitle}》里` : '活动报名里'}填写的预算和偏好已经替你留好，支付确认后会自动回去继续。`
-            : '支付成功后将进入结果确认页，避免误判成功。'}
+            ? `你刚才在${registrationReturnContext.poolTitle ? `《${registrationReturnContext.poolTitle}》里` : '活动报名里'}填写的预算和偏好已经替你留好，支付确认后会自动回去继续`
+            : '支付成功后将进入结果确认页，避免误判成功'}
         </Text>
 
       </View>
@@ -1081,8 +1081,8 @@ export default function BlindBoxPaymentPage() {
           <Text className='payment-page__summary-value'>继续查看支付结果</Text>
           <Text className='payment-page__summary-note'>
             {registrationReturnContext
-              ? '你有一笔订单仍在等待确认，先完成确认后悦仔会把你带回报名页。'
-              : '你有一笔订单仍在等待确认，先完成结果确认再发起新的支付。'}
+              ? '你有一笔订单仍在等待确认，先完成确认后悦仔会把你带回报名页'
+              : '你有一笔订单仍在等待确认，先完成结果确认再发起新的支付'}
           </Text>
           <JoyButton
             variant='primary'

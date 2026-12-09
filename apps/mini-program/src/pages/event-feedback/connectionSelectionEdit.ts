@@ -189,7 +189,7 @@ export function shouldShowSelectionAnticipation(
  */
 export function buildSelectionWindowClosedNotice(serverMessage?: string): string {
   const reason = typeof serverMessage === 'string' ? serverMessage.trim().replace(/[。.!！]+$/, '') : ''
-  return `${reason || '本轮互选已经结束'}，这次修改没有保存。`
+  return `${reason || '本轮互选已经结束'}，这次修改没有保存`
 }
 
 export interface SelectionEditError {

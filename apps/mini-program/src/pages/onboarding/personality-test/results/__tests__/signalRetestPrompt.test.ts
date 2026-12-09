@@ -36,6 +36,10 @@ const finalStageSource = readFileSync(resolve(__dirname, '../FinalStage.tsx'), '
 const revealHookSource = readFileSync(resolve(__dirname, '../hooks/useResultsRevealSequence.ts'), 'utf8')
 const signalRetestHookSource = readFileSync(resolve(__dirname, '../hooks/useSignalRetestPrompt.ts'), 'utf8')
 const promptSource = readFileSync(resolve(__dirname, '../SignalRetestPrompt.tsx'), 'utf8')
+const retestGateSource = readFileSync(
+  resolve(__dirname, '../../../../../lib/personality/confirmPersonalityRetest.ts'),
+  'utf8',
+)
 const anonymousOnboardingSource = readFileSync(
   resolve(__dirname, '../../../../../lib/auth/anonymousOnboarding.ts'),
   'utf8',
@@ -108,15 +112,38 @@ describe('P5a signal-quality retest prompt — wiring contracts', () => {
     expect(pageSource).toContain('useSignalRetestPrompt({')
     expect(pageSource).toContain("onRestart: () => confirmRestart('aside')")
     expect(pageSource).toContain("onRestart={() => void confirmRestart('footer')}")
-    expect(pageSource).toContain('Taro.showModal')
-    expect(pageSource).toContain('当前结果和氛围卡会一起清空')
+    // The gate itself moved to lib/personality/confirmPersonalityRetest; the
+    // page must delegate rather than re-inline the modal.
+    expect(pageSource).toContain('confirmPersonalityRetest({')
+    expect(pageSource).not.toContain('Taro.showModal')
+    expect(pageSource).not.toContain('当前结果和氛围卡会一起清空')
+    expect(retestGateSource).toContain('Taro.showModal')
+    expect(retestGateSource).toContain('当前结果和氛围卡会一起清空')
   })
 
   it('routes the result-less stages through the same gate with honest copy', () => {
     expect(pageSource).toContain("onRestart={() => void confirmRestart('empty')}")
     expect(pageSource).toContain("onRestart={() => void confirmRestart('error')}")
-    expect(pageSource).toContain("source: 'aside' | 'footer' | 'empty' | 'error'")
-    expect(pageSource).toContain('将重新开始一轮新的测试，确定吗？')
+    expect(retestGateSource).toContain(
+      "export type PersonalityRetestSource = 'aside' | 'footer' | 'empty' | 'error' | 'card'",
+    )
+    expect(retestGateSource).toContain('将重新开始一轮新的测试，确定吗？')
+  })
+
+  it('keeps the destructive copy scoped to sources that have a result to lose', () => {
+    // 入场卡 review mode joins aside/footer: the card viewer owns a result too.
+    expect(retestGateSource).toContain('RESULT_LOSING_RETEST_SOURCES')
+    expect(retestGateSource).toContain("'card',")
+    // The result-less branches must never receive the destructive sentence.
+    expect(retestGateSource).toContain('RESULT_LOSING_RETEST_SOURCES.has(source)')
+  })
+
+  it('fails closed and self-heals the single-gate lock', () => {
+    expect(retestGateSource).toContain('暂时无法重新开始，请稍后再试')
+    expect(retestGateSource).toContain("interaction('signal_retest_confirm_cancelled', { source, failed: true })")
+    // A modal that never settles must not wedge retest for the session.
+    expect(retestGateSource).toContain('PERSONALITY_RETEST_CONFIRM_STALE_MS')
+    expect(retestGateSource).toContain('if (isPersonalityRetestConfirmOpen()) return false')
   })
 
   it('does not consume the prompt when the confirmation is cancelled', () => {

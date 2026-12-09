@@ -157,10 +157,13 @@ describe('气场精读 voice contract', () => {
   it.each(ARCHETYPES)('%s opens with the name shown on its card', (archetype) => {
     // Nine of the twelve definitions still carried a V1 name (织网蛛, 开心柯基)
     // after the display names changed, so the first line contradicted the card
-    // title the reader had just seen.
+    // title the reader had just seen. The current voice addresses the reader
+    // first ("你是「X」：…"), so that prefix is allowed — the contract is the
+    // canonical name, not the exact bracket position.
     const { nameCn } = ARCHETYPE_BY_ID[archetype];
     expect(nameCn).toBeTruthy();
-    expect(analysisFor(inputFor(archetype)).split('\n')[0].startsWith(`「${nameCn}」`)).toBe(true);
+    const opening = analysisFor(inputFor(archetype)).split('\n')[0];
+    expect(opening.startsWith(`「${nameCn}」`) || opening.startsWith(`你是「${nameCn}」`)).toBe(true);
   });
 
   it.each([

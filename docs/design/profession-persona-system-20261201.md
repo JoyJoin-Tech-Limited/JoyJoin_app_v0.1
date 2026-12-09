@@ -206,6 +206,54 @@ export type ConversationHook = {
 
 `精确职业 → segment → category → 沉默`。每一级都写 `conf` 与 `matchedBy`，客户端不参与判断。
 
+### 5.6 群体特质 pill 表（2026-12-08 修订，取代 §5.3 的句子形态）
+
+职业卡展示的是**群体**特质，不依赖人格测试，因此不参与先验/实测比较。三层分工：
+
+| 层 | 内容 | 依赖测试 | 实现 |
+|---|---|---|---|
+| 工作要求 | 「容错极低，交付前要经三方核对」 | 否 | `workStructure.basis`（未上卡） |
+| 群体特质 | 「细节控 · 稳场」 | 否 | `groupTraitLabels.ts` → pill |
+| 个人比较 | 「同行 69，你 95」 | **是** | 入场卡 `resolvePersonaPrior` + `buildPersonaLine` |
+
+选择仍由 §5.3 的 `traitRules` 驱动（MECE：按 trait 去重、按行为域去重、允许少于三条），但**输出单位从句子改为 2–5 字标签**：
+
+```ts
+type GroupTraitLabel = { text: string; kind: 'cause'|'cost'|'irony'|'metaphor'|'act'; object: string }
+// 表：OCCUPATION_TRAIT_LABELS（20 行）+ CATEGORY_TRAIT_LABELS（12 行）
+```
+
+- **每个标签必须声明 `kind` 与 `object`**：`kind` 决定它是否有深度（`act` 只描述行为，独占一行即判浅；`cause`/`cost`/`irony`/`metaphor` 计入深度），`object` 是语义场（同一行两个标签不得同场，否则又说了一遍风险）。
+- **为什么放弃句子**：模板会让 32 行共享 8 句（「同行多半会先检查一遍再开口」同时属于律师、医生、制造业），区分度归零；逐行手写句子成本过高且不可校验。标签可以逐行手写还保持可审计。
+- **冻结表，运行时零 LLM**：智能只在离线产线（生成候选 → 打分 → critic 复审 → 人审 → 冻结），与 miniscript / flash story 同一模式。
+- **CI 不变量**（`scripts/check/check-group-trait-labels.mjs`，已进 guardrails 链）：覆盖 / 锚定 / 深浅 / 同域不冲 / 行内不重复。形式规则：2–5 字、无标点、无 emoji、禁虚词、禁反向、禁评价、禁微信审词。
+- **注意**：`check-brand-font-coverage` 会扫注释与字符串，待发布字体 subset 缺字时必须改文案而不是重生成字体。
+
+#### 5.6.1 标签命名标准（2026-12-08 定稿）
+
+通用规则见 [`docs/copy/brand-copy-strategy.md`](../../copy/brand-copy-strategy.md) §7「The label test」。此处只记本表的落地约定：
+
+1. **表头承担主语**：卡上表头为 `同行大多`，pill 只做纯谓语，不在每条里重复「同行」。
+2. **结构必须是「领域 + 倾向」**：`细节控`＝细节＋控、`守规矩`＝规矩＋守、`话密`＝话＋密。**没有领域就是废词** —— 这是"具体"的可执行定义。
+3. **中立客观**：禁评价词（不怕／爱／好／较真／输不起／最坏）。`冷场不怕` 说的是"不怕某情况"，`稳场` 说的是"是什么人"，只有后者是特质。
+4. **可否认性是最深层判据**：当事人能说"这不是我"才算标签；`赋能`／`专业高效`没人能否认，也就没人能认出。
+5. **数据决定条数**：工作结构只推得出一条信号就只出一条（教师＝`自带讲台`、HR＝`识人`），不凑三条。
+
+已核准样例（用户逐行确认过的基线，其余职业按同一结构铺开）：
+
+| 行 | pills |
+|---|---|
+| 投行 | 细节控 · 稳场 |
+| 律师 | 话密 · 讲证据 |
+| 医生 | 谨慎 · 慢性子 |
+| AI 研发 | 慢热 · 较真 |
+| 教师 | 自带讲台 |
+| HR | 识人 |
+| 销售 | 自来熟 · 圆场王 |
+| 公务员 | 守规矩 · 不抢话 |
+
+**流程教训（防止再走一遍）**：前四轮修订全是否向清单（不要 AI 味／不要评价词／不要成语／不要抽象），只能排除不能收敛，越改越散；第五轮引入正向标准（领域＋倾向 → 场景画面 → 可否认性）后方向才出现。根本诊断：这件事是**命名**，不是提炼 —— 提炼是删，命名是准。
+
 ---
 
 ## 6. 门槛与沉默
@@ -309,7 +357,10 @@ export type ConversationHook = {
   buildPersonaLine(verdict) => string | null
   buildPersonaKey(verdict)  => `${trait}:${band}` | null   // 与文案同源，防漂移
   ```
-- 客户端：入场卡渲染该行（沉默态不留空）。
+- 客户端：~~入场卡渲染该行（沉默态不留空）~~ → **2026-12-08 归属变更**：该行渲在**职业确认卡**
+  （`ProfessionChatOverlay` reveal card，职业阶梯之后、确认 CTA 之前），因为前提"你刚告诉我你的职业"
+  在那里才成立；入场卡改为恒定渲染「相处方式」（纯实测 ACOEXP，无职业前提）。
+  两处不再并存 → AGENTS.md §12 one-fact-one-home。
 - 内容审核门：20 个职业 × 6 维标注 + 20 条规则措辞，需产品/品牌签字。
 
 **验收**
@@ -335,13 +386,16 @@ export type ConversationHook = {
 ### P4 — 否定反馈与校准（已实现，与草稿差异见下）
 
 - 入口：画像行行尾内联「这不是我」（88rpx 命中区，负 margin 换零高度；24rpx 小字）。2026-12-01：原为画像行下方独占一行的 48rpx 命中区。
+  2026-12-08：入口随画像行一起迁到职业确认卡（`profession-overlay__persona-veto`），入场卡不再有否决按钮。
 - 存储：`user_persona_vetoes(user_id, persona_key, occupation_key, created_at)`，
   唯一键 `(user_id, persona_key)`；**没有 verdict 列** —— 这张表只记否决，
   不存在"点赞"语义，也就不会被误读成满意度。否决后该 key 对该用户永久沉默。
 - 接口：`GET/POST /api/profile/persona-vetoes`（requireAuth，写幂等
   `onConflictDoNothing`，key 形状 `trait:band` 且 trait 必须在 `PERSONA_TRAITS` 白名单）。
-- 埋点：`persona_line_view`（每个 key 每次挂载一次）/ `persona_line_veto`，走既有
-  `/api/analytics/profile` 白名单，不新建表。
+- 埋点：~~`persona_line_view` / `persona_line_veto`~~ → 2026-12-08 随归属变更改为
+  `profession_persona_line_view` / `profession_persona_line_veto`，走 onboarding 的
+  `analytics.interaction`（step `essential-data`），不再走 `/api/analytics/profile`。
+  事件名不同是刻意的：两个 transport 不能共用一个漏斗名。
 - 校准：`occupation_key` 只作为否决率分母。>15%（按职业分桶 ≥30 样本）时**由运营复查该职业的
   工作结构/规则**，不是自动降级 —— 自动降级会把"某职业用户更爱点否决"变成
   "这个职业不配被观察"，而前者也可能只是文案问题。
@@ -358,8 +412,9 @@ Vincent Lai · 30岁 · 香港
 ```
 
 - 事实行：32rpx / 600 字重，`·` 用 `$color-text-tertiary`，间距 12rpx。
-- 画像行：24rpx（`$font-size-sm`；2026-12-01 由 26rpx 下调，理由见 `entry-card-optimization-pm-spec-20261122.md` §4 字号阶梯）/ 常规，`$color-text-secondary-on-light`，与事实行间距 8rpx。
+- 画像行（**2026-12-08 起在职业确认卡**，不在本卡片）：24rpx（`$font-size-sm`；2026-12-01 由 26rpx 下调，理由见 `entry-card-optimization-pm-spec-20261122.md` §4 字号阶梯）/ 常规，`$color-text-secondary-on-light`，与阶梯末行间距 24rpx；否决按钮 24rpx `$color-text-tertiary-on-light` + 88rpx 命中区。
 - 用法句仅在首次出现（P1），P2 上线后由画像行取代，两者不同时出现。
+- **2026-12-08 分区**：职业确认卡只说职业推导的那句（有前提、可否决、可沉默）；本卡片只说「相处方式」（恒定、纯实测、无否决）。两条不同来源的洞察，不是同一句说两遍。
 - 全部间距落在 8rpx 栅格；移除 24rpx 等距的"平铺"节奏。
 
 ---

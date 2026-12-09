@@ -527,7 +527,7 @@ export const READING_SIGNATURES: Record<string, string> = {
   rooster: '有人不太说话，你会给他留一个能接的话头。',
   hamster_praise: '你夸人不说“厉害”，你会说出对方具体哪里好。',
   fox: '一条街走下来，你会记住那家没挂招牌的店。',
-  dolphin_calm: '别人急起来的时候，你的语速还是那样。',
+  dolphin_calm: '别人急起来的时候，你说话还是原来的速度。',
   spider: '谁和谁熟、谁和谁别扭，你坐一会儿就看出来。',
   koala: '聊着聊着，对方会把没跟别人讲的事讲给你听。',
   octopus: '你接话会跳到别处，过两分钟又绕回原点。',

@@ -188,10 +188,10 @@ describe("personal story grounded narrative generation", () => {
 
     const rendered = renderPersonalStoryNarrativePlan(narrative, allowed);
 
-    expect(rendered).toContain("一件小事会在后来留下这么清楚的回声");
+    expect(rendered).toContain("当时没觉得特别，后来才想起。");
     expect(rendered).toContain("替阿浪把一句话带给栗子");
     expect(rendered).toContain("原来你真的带到了。谢谢你。");
-    expect(rendered).toContain("有些回声却还会继续");
+    expect(rendered).toContain("有些相遇停在当天。");
   });
 
   it("rejects unknown, duplicate, missing and reordered fact references", () => {

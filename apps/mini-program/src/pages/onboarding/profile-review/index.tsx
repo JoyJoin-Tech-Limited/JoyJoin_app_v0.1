@@ -27,12 +27,14 @@ import { useMiniRevealMotion } from '../../../hooks/useMiniRevealMotion'
 import { haptics } from '../../../lib/utils/haptics'
 import { getGenderLabel } from '../../../lib/utils/genderLabel'
 import { useAuthGuard } from '../../../hooks/useAuthGuard'
-import { useInvalidateAuth } from '../../../hooks/useAuth'
+import { useAuth, useInvalidateAuth } from '../../../hooks/useAuth'
 import { apiRequest, fetchDiscoverShell, getUserState } from '../../../lib/api/api'
 import { getPrefetchEngine, injectDiscoverShellIntoCache } from '../../../lib/prefetchEngine'
 import { useOnboardingAnalytics } from '../../../hooks/onboarding/useOnboardingAnalytics'
 import { profileAnalytics } from '../../../lib/analytics/profileAnalytics'
 import { useStepAbandonGuard } from '../../../hooks/onboarding/useStepAbandonGuard'
+import { confirmPersonalityRetest } from '../../../lib/personality/confirmPersonalityRetest'
+import { clearAnonymousAssessmentStorage } from '../../../lib/auth/anonymousOnboarding'
 import { navigateToMiniProgramNextStep } from '../../../lib/onboarding/onboardingNavigation'
 import { MINI_PROGRAM_ROUTES, ONBOARDING_MASCOT_SIZE } from '../../../lib/onboarding/onboardingRoutes'
 import { useResetOnShow } from '../../../hooks/useResetOnShow'
@@ -63,8 +65,12 @@ import { useWelcomeGiftClaim } from './useWelcomeGiftClaim'
 import { buildInterestHeatConclusion } from '../../../lib/onboarding/profileFieldAnnotations'
 import { buildEntryCardInterestFacts } from '../../../lib/onboarding/entryCardFacts'
 import {
+  ENTRY_CARD_ASSESSMENT_QUERY_KEY,
+  PERSONA_VETO_QUERY_KEY,
   buildEntryCardPersonalityLine,
   splitPersonalityLine,
+  toEntryCardTraitScores,
+  type EntryCardAssessmentScores,
   type EntryCardTraitScores,
 } from '../../../lib/onboarding/entryCardPersonality'
 import ProfileArchiveSheet from '../../../components/onboarding/ProfileArchiveSheet'
@@ -78,16 +84,6 @@ import { getDeepContrastArchetypeColor } from '@shared/archetypeColors'
 import './index.scss'
 
 const QUERY_TIMEOUT_MS = 12_000
-
-interface EntryCardAssessmentResult {
-  affinityScore?: number
-  opennessScore?: number
-  conscientiousnessScore?: number
-  emotionalStabilityScore?: number
-  extraversionScore?: number
-  positivityScore?: number
-  completedAt?: string | null
-}
 
 function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
   return new Promise<T>((resolve, reject) => {
@@ -151,8 +147,19 @@ function getAgeLabel(user: Record<string, unknown> | undefined): string {
 export default function ProfileReviewPage() {
   const router = useRouter()
   const { shouldReduceMotion } = useMiniRevealMotion(router?.params)
+  // 入场卡 review mode (2026-12-08). The param *requests* a presentation; the
+  // server's nextStep *disposes*. A user who still owes an onboarding step must
+  // keep the 确认 CTA, so only a completed (or absent) step gets the read-only
+  // card — no client flag can fake completion. `useAuth` is read directly
+  // because `useAuthGuard`'s own suspension decision depends on this value.
+  const requestedReviewMode = router?.params?.mode === 'review'
+  const { nextStep: authNextStep } = useAuth()
+  const isReviewMode =
+    requestedReviewMode && (!authNextStep || authNextStep === 'discover')
   const [isScrolled, setIsScrolled] = useState(false)
-  const [isRevealReady, setIsRevealReady] = useState(false)
+  // Review mode settles instead of replaying: the 600ms AnalyzingAnimation is
+  // first-reveal ceremony, and on a deliberate revisit it reads as latency.
+  const [isRevealReady, setIsRevealReady] = useState(isReviewMode)
   const [isArchiveOpen, setIsArchiveOpen] = useState(false)
   const [isCouponCardVisible, setIsCouponCardVisible] = useState(false)
   // entry-card-insight-v2 (AC-10/D7): the gift card waits for the 悦仔的观察
@@ -233,14 +240,32 @@ export default function ProfileReviewPage() {
     handleCompletionHide()
   })
 
+  // Review mode opts out of the show-time reveal reset: `useResetOnShow` would
+  // otherwise re-arm the unboxing gate on every swipe-back. The other flags are
+  // page-stack hygiene and still reset in both modes.
+  const resetRevealOnShow = useCallback(
+    (value: boolean) => {
+      if (isReviewMode) return
+      setIsRevealReady(value)
+    },
+    [isReviewMode],
+  )
+
   useResetOnShow(
-    setIsRevealReady,
+    resetRevealOnShow,
     setIsCouponCardVisible,
     setShellFading,
     setInsightRowsLanded,
     setGiftCapReached,
     setIsArchiveOpen,
   )
+
+  // Auth resolves after the first render, so review mode can flip on late.
+  // Settle the card without a second analysing pass.
+  useEffect(() => {
+    if (!isReviewMode || isRevealReady) return
+    setIsRevealReady(true)
+  }, [isReviewMode, isRevealReady])
 
   // Reset per-visit impression tracking on swipe-back.
   useDidShow(() => {
@@ -252,8 +277,11 @@ export default function ProfileReviewPage() {
   const queryClient = useQueryClient()
   const { user, isLoading } = useAuthGuard({
     // Keep the onboarding redirect suspended through inline confirmation and
-    // routing so the auth cache cannot trigger a second navigation.
-    suspendOnboardingRedirect: isSubmitting || isPageExiting || isCelebrating,
+    // routing so the auth cache cannot trigger a second navigation. Review
+    // mode joins it: `profile-review` is an ONBOARDING_STEP, so without this a
+    // completed user opening their own card is bounced to the 发现 tab (B1).
+    suspendOnboardingRedirect:
+      isSubmitting || isPageExiting || isCelebrating || isReviewMode,
   })
 
   // Loading-shell continuity bridge: hold the shell for a short exit fade
@@ -290,23 +318,88 @@ export default function ProfileReviewPage() {
     [isCelebrating],
   )
 
+  // Review mode routes edits to the profile editor, never to the
+  // essential-data step: that page is also an ONBOARDING_STEP, so a completed
+  // user sent there is bounced to 发现 (B3).
+  const handleOpenEditProfile = useCallback(() => {
+    if (isCelebrating) return
+    haptics('light')
+    profileAnalytics.track('profile_menu_tap', { menu: 'entry_card_edit' })
+    void Taro.navigateTo({ url: MINI_PROGRAM_ROUTES.editProfile }).catch((error) => {
+      logError('[ProfileReview] Failed to open the profile editor', {
+        message: error instanceof Error ? error.message : String(error),
+      })
+      void Taro.showToast({ title: '编辑资料没有打开，请稍后再试', icon: 'none' })
+    })
+  }, [isCelebrating])
+
+  // Retest from the card. The stored result lives server-side, so "clear" means
+  // the local anonymous snapshot; reLaunch takes the card out of the stack
+  // instead of stacking a second one on top of it. Copy and copy order are the
+  // shared gate's — this surface only supplies the source and the outcome
+  // telemetry (§8, AC-8).
+  const handleCardRetest = useCallback(async () => {
+    haptics('light')
+    await confirmPersonalityRetest({
+      source: 'card',
+      analytics: {
+        interaction: (event, metadata) => {
+          if (event === 'signal_retest_confirm_accepted') {
+            profileAnalytics.track('profile_menu_tap', {
+              menu: 'entry_card_retest',
+              outcome: 'accepted',
+            })
+          } else if (event === 'signal_retest_confirm_cancelled') {
+            profileAnalytics.track('profile_menu_tap', {
+              menu: 'entry_card_retest',
+              outcome: metadata?.failed ? 'failed' : 'cancelled',
+            })
+          }
+        },
+      },
+      onConfirmed: () => {
+        clearAnonymousAssessmentStorage()
+        void Taro.reLaunch({ url: `${MINI_PROGRAM_ROUTES.personalityTest}?mode=restart` })
+      },
+    })
+  }, [])
+
   // Returning from an edit re-enters this page; refresh the strip so the saved
   // field is visible without a manual reload.
   useDidShow(() => {
     void invalidateAuth()
     void queryClient.invalidateQueries({ queryKey: ['mini-program', 'profile-review-interests'] })
   })
-  const analytics = useOnboardingAnalytics('profile-review', { enabled: !isLoading })
+  // B2 — funnel integrity. A review visit must emit ZERO onboarding-analytics
+  // rows for this step: `onboardingTerminalRepo` reads a `step_enter` with no
+  // matching `step_completed` as churn, so replaying the onboarding instrument
+  // would file every card revisit under 注册漏斗 / 卡壳用户. Suppression is per
+  // call site because the hooks themselves stay mounted in both modes.
+  const analytics = useOnboardingAnalytics('profile-review', {
+    enabled: !isLoading && !isReviewMode,
+  })
+
+  // `enabled` only gates the auto step_start — every callback still emits, so a
+  // review visit has to gate its own calls. One wrapper keeps that in one place
+  // (AC-5: zero onboarding-analytics rows originating from a card revisit).
+  const trackInteraction = useCallback(
+    (action: string, metadata?: Record<string, unknown>) => {
+      if (isReviewMode) return
+      analytics.interaction(action, metadata)
+    },
+    [analytics, isReviewMode],
+  )
 
   // R1-3 funnel: single-screen enter/abandon discipline (uniform with the
   // essential-data sub-step and extended-data enter events).
   useEffect(() => {
-    if (isLoading) return
+    if (isLoading || isReviewMode) return
     analytics.stepEnter({ stepId: 'review', stepIndex: 0 })
-  }, [analytics, isLoading])
+  }, [analytics, isLoading, isReviewMode])
 
+  // The hook still fires on hide/unload, so the gate lives inside the callback.
   const { markCompleted: markReviewCompleted } = useStepAbandonGuard(() => {
-    if (isLoading) return
+    if (isLoading || isReviewMode) return
     analytics.stepAbandoned('exit', { stepId: 'review', stepIndex: 0 })
   })
 
@@ -318,7 +411,9 @@ export default function ProfileReviewPage() {
     error: couponError,
     retry: retryWelcomeGift,
   } = useWelcomeGiftClaim({
-    enabled: isRevealReady && Boolean(user),
+    // AC-9: a review visit is not an onboarding completion, so it must not
+    // reach for the 见面礼 (no request, no skeleton, no error region).
+    enabled: isRevealReady && Boolean(user) && !isReviewMode,
     claim: () => withTimeout(claimWelcomeCoupon(apiRequest), QUERY_TIMEOUT_MS),
     onError: (giftError) => {
       analytics.errorOccurred(
@@ -364,16 +459,17 @@ export default function ProfileReviewPage() {
     void getPrefetchEngine(queryClient).run('profile-review-discover', async () => {
       const shell = await fetchDiscoverShell()
       injectDiscoverShellIntoCache(queryClient, shell)
-      analytics.interaction('profile_review_discover_prefetch_hit', {
+      trackInteraction('profile_review_discover_prefetch_hit', {
         poolCount: shell.pools.items.length,
       })
     })
   }, [queryClient, analytics])
 
   useEffect(() => {
-    if (!isRevealReady) return
+    // Review mode is not on the way to Discover, so it warms nothing.
+    if (!isRevealReady || isReviewMode) return
     stageDiscoverPrefetch()
-  }, [isRevealReady, stageDiscoverPrefetch])
+  }, [isRevealReady, isReviewMode, stageDiscoverPrefetch])
 
   // Fast confirmers also warm Discover during the short inline success beat.
   useEffect(() => {
@@ -416,7 +512,7 @@ export default function ProfileReviewPage() {
     (meta: InsightRevealCompleteMeta) => {
       if (insightRevealTrackedRef.current) return
       insightRevealTrackedRef.current = true
-      analytics.interaction('insight_reveal_complete', { ...meta })
+      trackInteraction('insight_reveal_complete', { ...meta })
     },
     [analytics],
   )
@@ -426,7 +522,7 @@ export default function ProfileReviewPage() {
   // page only forwards the anonymous payload to the onboarding analytics channel.
   const handleInsightLineFeedback = useCallback(
     (meta: InsightLineFeedbackMeta) => {
-      analytics.interaction('insight_line_feedback', { ...meta })
+      trackInteraction('insight_line_feedback', { ...meta })
     },
     [analytics],
   )
@@ -465,7 +561,7 @@ export default function ProfileReviewPage() {
   useEffect(() => {
     if (!isCouponCardVisible || !welcomeCoupon || hasTrackedGiftImpressionRef.current) return
     hasTrackedGiftImpressionRef.current = true
-    analytics.interaction('welcome_gift_impression', {
+    trackInteraction('welcome_gift_impression', {
       code: welcomeCoupon.code,
       discountValue: welcomeCoupon.discountValue,
       isNewlyAwarded: welcomeCoupon.isNewlyAwarded,
@@ -500,15 +596,15 @@ export default function ProfileReviewPage() {
     },
   })
 
-  const { data: assessmentResult } = useQuery<EntryCardAssessmentResult | null>({
-    queryKey: ['mini-program', 'entry-card-assessment'],
+  const { data: assessmentResult } = useQuery<EntryCardAssessmentScores | null>({
+    queryKey: ENTRY_CARD_ASSESSMENT_QUERY_KEY,
     enabled: !isLoading && Boolean(user),
     retry: 0,
     staleTime: 5 * 60_000,
     queryFn: async () => {
       try {
         return await withTimeout(
-          apiRequest<EntryCardAssessmentResult>({ path: '/api/assessment/result' }),
+          apiRequest<EntryCardAssessmentScores>({ path: '/api/assessment/result' }),
           QUERY_TIMEOUT_MS,
         )
       } catch (queryError) {
@@ -611,26 +707,19 @@ export default function ProfileReviewPage() {
       : '职业待补充'
   const archiveRoleSecondary =
     !isStudentProfile && !occupationLabel ? profileIndustryLabel : ''
-  const entryCardTraits = useMemo<EntryCardTraitScores | null>(() => {
-    if (!assessmentResult) {
-      return null
-    }
-    return {
-      A: assessmentResult.affinityScore,
-      O: assessmentResult.opennessScore,
-      C: assessmentResult.conscientiousnessScore,
-      E: assessmentResult.emotionalStabilityScore,
-      X: assessmentResult.extraversionScore,
-      P: assessmentResult.positivityScore,
-    }
-  }, [assessmentResult])
+  const entryCardTraits = useMemo<EntryCardTraitScores | null>(
+    () => toEntryCardTraitScores(assessmentResult),
+    [assessmentResult],
+  )
 
   // P2/P4: the work-structure prior may speak only when the measured assessment
-  // either agrees (typical) or clearly disagrees (difference). A vetoed claim
-  // stays silent across pools — the key is trait+band, so rewording the copy
-  // cannot resurrect a claim the user rejected.
+  // either agrees (typical) or clearly disagrees (difference). It lives here,
+  // not on the profession card: this is the one surface that holds the measured
+  // scores, so the comparison it makes is grounded. A vetoed claim stays silent
+  // across pools — the key is trait+band, so rewording the copy cannot
+  // resurrect a claim the user rejected.
   const personaVetoQuery = useQuery<{ personaKeys: string[] }>({
-    queryKey: ['mini-program', 'profile-review', 'persona-vetoes'],
+    queryKey: PERSONA_VETO_QUERY_KEY,
     queryFn: () =>
       withTimeout(
         apiRequest<{ personaKeys: string[] }>({ path: '/api/profile/persona-vetoes' }),
@@ -661,18 +750,13 @@ export default function ProfileReviewPage() {
     return personaClaim.line
   }, [personaClaim, vetoedPersonaKeys])
 
-  // C7: both lines describe the same measured traits. The decision keys off the
-  // claim that *would* render, not the visible one — vetoing a claim must not
-  // silently swap in a second description of the same person.
+  // C7: both lines describe the same measured traits, so they never coexist.
+  // The decision keys off the claim that *would* render, not the visible one —
+  // vetoing a claim must not silently swap in a second description of the same
+  // person.
   const personalityLine = useMemo(
     () => (personaClaim.line ? null : buildEntryCardPersonalityLine(entryCardTraits)),
     [entryCardTraits, personaClaim.line],
-  )
-  // The label track needs key and value apart; the sentence keeps owning its
-  // own copy (entryCardPersonality.ts), so the split can never drift from it.
-  const personalityParts = useMemo(
-    () => splitPersonalityLine(personalityLine),
-    [personalityLine],
   )
 
   const personaViewTrackedRef = useRef<string | null>(null)
@@ -702,6 +786,12 @@ export default function ProfileReviewPage() {
       // re-reads the server list, so a lost write only costs one re-ask.
     })
   }, [personaClaim.key, canonicalOccupationId])
+  // The label track needs key and value apart; the sentence keeps owning its
+  // own copy (entryCardPersonality.ts), so the split can never drift from it.
+  const personalityParts = useMemo(
+    () => splitPersonalityLine(personalityLine),
+    [personalityLine],
+  )
 
   // P3: an opener a tablemate could actually say. Display-only, deterministic
   // per (user, pool) — never feeds matching (spec §5.3).
@@ -879,7 +969,7 @@ export default function ProfileReviewPage() {
   const handleArchiveOpen = useCallback(() => {
     if (isCelebrating) return
     haptics('light')
-    analytics.interaction('profile_archive_opened', { source: 'entry_card_back' })
+    trackInteraction('profile_archive_opened', { source: 'entry_card_back' })
     setIsArchiveOpen(true)
   }, [analytics, isCelebrating])
 
@@ -945,20 +1035,29 @@ export default function ProfileReviewPage() {
 
           <View className={`profile-review__hero ${getStageClassName(1)}`}>
             {/* 装盒进度 spine, sealed state (Bet 3): the box is packed and
-                ready to open — sets up the Phase 3 ceremony payload. */}
-            <BoxJourneySpine
-              step={3}
-              accentColor={visual?.accentText}
-              className='profile-review__spine'
-            />
+                ready to open — sets up the Phase 3 ceremony payload. A revisit
+                has no journey left to walk, so the spine leaves with it. */}
+            {!isReviewMode ? (
+              <BoxJourneySpine
+                step={3}
+                accentColor={visual?.accentText}
+                className='profile-review__spine'
+              />
+            ) : null}
             <Text className='profile-review__title'>
-              你的 <Text className='profile-review__title-en'>JoyJoin</Text> 入场卡已就绪
+              你的 <Text className='profile-review__title-en'>JoyJoin</Text>{' '}
+              {isReviewMode ? '入场卡' : '入场卡已就绪'}
             </Text>
           </View>
 
-          <View className={`profile-review__mascot ${getStageClassName(2)}`}>
-            <XiaoyueChatBubble content={coachCopy} pose='pointing' horizontal showGlow tail avatarSize={ONBOARDING_MASCOT_SIZE} />
-          </View>
+          {/* The coach bubble is first-time guidance: it explains a card the
+              visitor has already read. Review mode settles straight to the
+              object (gated at render — the layer contract locks the source). */}
+          {!isReviewMode ? (
+            <View className={`profile-review__mascot ${getStageClassName(2)}`}>
+              <XiaoyueChatBubble content={coachCopy} pose='pointing' horizontal showGlow tail avatarSize={ONBOARDING_MASCOT_SIZE} />
+            </View>
+          ) : null}
 
           <Card
             className={`profile-review__poster ${visual ? 'profile-review__poster--themed' : ''} ${getStageClassName(3)}`}
@@ -1025,15 +1124,19 @@ export default function ProfileReviewPage() {
                   />
                   <Text className='profile-review__chapter-title'>小档案</Text>
                   {!isCelebrating ? (
-                    <View
-                      className='profile-review__chapter-action'
-                      role='button'
-                      aria-label='去修改入场卡上的资料'
-                      hoverClass='profile-review__chapter-action--pressed'
-                      onClick={() => openEssentialEdit('professionalProfile')}
-                    >
-                      <Text className='profile-review__chapter-action-text'>修改资料</Text>
-                    </View>
+                    // Review mode owns 编辑资料 in the bottom bar; a second
+                    // copy here would be the duplicate verb.
+                    isReviewMode ? null : (
+                      <View
+                        className='profile-review__chapter-action'
+                        role='button'
+                        aria-label='去修改入场卡上的资料'
+                        hoverClass='profile-review__chapter-action--pressed'
+                        onClick={() => openEssentialEdit('professionalProfile')}
+                      >
+                        <Text className='profile-review__chapter-action-text'>修改资料</Text>
+                      </View>
+                    )
                   ) : null}
                 </View>
                 {hasIndustryOnly ? (
@@ -1178,6 +1281,13 @@ export default function ProfileReviewPage() {
                 // archetype colour used by the rest of this card's small print.
                 queryStartedAt={taglineQueryStartedAtRef.current}
                 replayNonce={insightReplayNonce}
+                // The card is an object, so its reading is a printed paragraph in
+                // review mode: no skeleton, no staggered landing, no success haptic.
+                // Its feedback ask is a first-reading signal; the page gates
+                // trackInteraction there, so showing the ask would confirm a write
+                // that never happens (2026-12-08 UIUX sign-off B1).
+                settled={isReviewMode}
+                allowFeedback={!isReviewMode}
                 accentColor={archiveAccentText}
                 onRetry={() => {
                   queryClient.invalidateQueries({
@@ -1255,8 +1365,11 @@ export default function ProfileReviewPage() {
             </View>
           </View>
 
-          <View className='profile-review__gift-region'>
-            {welcomeCoupon ? (
+          {/* AC-9: 见面礼 belongs to the onboarding completion, not to a
+              revisit — no claim request, no skeleton, no error region. */}
+          {!isReviewMode ? (
+            <View className='profile-review__gift-region'>
+              {welcomeCoupon ? (
               <WelcomeGiftCard
                 compact
                 discountValue={welcomeCoupon.discountValue}
@@ -1273,7 +1386,7 @@ export default function ProfileReviewPage() {
                 className='profile-review__coupon-error'
                 onClick={couponError.retryable ? () => {
                   haptics('light')
-                  analytics.interaction('welcome_gift_card_retry_tap', { ...couponError.diagnostics })
+                  trackInteraction('welcome_gift_card_retry_tap', { ...couponError.diagnostics })
                   retryWelcomeGift()
                 } : undefined}
                 hoverClass={couponError.retryable ? 'profile-review__coupon-error--pressed' : 'none'}
@@ -1288,7 +1401,8 @@ export default function ProfileReviewPage() {
                 </View>
               </View>
             ) : null}
-          </View>
+            </View>
+          ) : null}
 
         </View>
       </ScrollView>
@@ -1340,6 +1454,41 @@ export default function ProfileReviewPage() {
             </View>
           </View>
         </View>
+      ) : isReviewMode ? (
+        /* Review bar (§9): one solid verb + one quiet verb, same shell and
+           96rpx height as the onboarding CTA so nothing jumps. No red — the
+           modal carries the destructive signal. 重新测一次 has nothing to redo
+           without an archetype, so it is absent rather than inert (AC-11). */
+        <View
+          className={[
+            'profile-review__cta',
+            isScrolled ? 'profile-review__cta--scrolled' : '',
+            getStageClassName(9),
+          ]
+            .filter(Boolean)
+            .join(' ')}
+        >
+          <View className='profile-review__cta-row'>
+            <Button
+              variant='primary'
+              className='profile-review__cta-primary'
+              onClick={handleOpenEditProfile}
+            >
+              编辑资料
+            </Button>
+            {archetype ? (
+              <Button
+                variant='secondary'
+                className='profile-review__cta-quiet'
+                onClick={() => {
+                  void handleCardRetest()
+                }}
+              >
+                重新测一次
+              </Button>
+            ) : null}
+          </View>
+        </View>
       ) : (
         <View
           className={[
@@ -1355,7 +1504,7 @@ export default function ProfileReviewPage() {
             className='profile-review__submit'
             onClick={() => {
               haptics('medium')
-              analytics.interaction('profile_review_cta_tap', {
+              trackInteraction('profile_review_cta_tap', {
                 labelVariant: 'confirm_pick_compatible',
                 summaryMode: 'strip',
                 scrollTopBucket: isScrolled ? 'scrolled' : 'top',

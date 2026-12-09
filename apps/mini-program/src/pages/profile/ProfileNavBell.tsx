@@ -14,11 +14,15 @@ interface ProfileNavBellProps {
  * Mirrors Discover's anatomy (72rpx circle, primary badge pill) but keeps the
  * deliberate 「9+」 cap (>9) instead of Discover's 99+ (UIUX memo §7 — do not
  * "fix" back). Position and capsule clearance are owned by TabPageNav.
+ *
+ * 2026-12-08 (profile-pass): with nothing unread the bell sleeps — the icon
+ * drops to 0.78 opacity so it stops competing with the pass. It stays tappable
+ * and keeps its label; this is a resting tone, not a disabled state.
  */
 export default function ProfileNavBell({ unread }: ProfileNavBellProps) {
   return (
     <View
-      className='profile-page__nav-bell'
+      className={`profile-page__nav-bell${unread > 0 ? '' : ' profile-page__nav-bell--muted'}`}
       hoverClass='profile-page__nav-bell--active'
       onClick={() => {
         haptics('light')

@@ -28,7 +28,7 @@ export function buildRegistrationDecisionNote(input: {
   ].filter(Boolean)
 
   return {
-    benefit: '先看时间、地点和费用是否合适，再决定是否留座。',
+    benefit: '先看时间、地点和费用是否合适，再决定是否留座',
     facts: facts.slice(0, 2),
   }
 }
@@ -61,7 +61,7 @@ export const REGISTRATION_REFUND_SHORT_COPY = '排桌完成前可免费取消 ·
 
 export function buildBudgetSelectionEcho(label: string): string {
   const cleanLabel = cleanFact(label)
-  return cleanLabel ? `已记下你的预算：${cleanLabel}。` : ''
+  return cleanLabel ? `已记下你的预算：${cleanLabel}` : ''
 }
 
 /** Keep the echo concise even when every intent is selected. */
@@ -69,9 +69,9 @@ export function buildIntentSelectionEcho(labels: string[]): string {
   const cleanLabels = labels.map(cleanFact).filter(Boolean)
   if (cleanLabels.length === 0) return ''
   if (cleanLabels.length > 2) {
-    return `已记下 ${cleanLabels.length} 个期待：${cleanLabels.slice(0, 2).join('、')}等。`
+    return `已记下 ${cleanLabels.length} 个期待：${cleanLabels.slice(0, 2).join('、')}等`
   }
-  return `已记下你的期待：${cleanLabels.join('、')}。`
+  return `已记下你的期待：${cleanLabels.join('、')}`
 }
 
 /**

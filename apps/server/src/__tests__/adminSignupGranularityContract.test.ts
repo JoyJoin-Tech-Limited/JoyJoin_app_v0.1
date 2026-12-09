@@ -80,10 +80,16 @@ describe("admin signup granularity contract", () => {
   });
 
   describe("users list drill-down", () => {
-    it("accepts filter=new and converts the window into a SQL createdAfter", () => {
-      expect(adminUsersRouteSource).toMatch(/filter === "new"/);
-      expect(adminUsersRouteSource).toMatch(/createdAfter/);
-      expect(adminUsersRouteSource).toMatch(/excludeTestBots: true/);
+    it("accepts the new segment and derives its window from `within`", () => {
+      // 2026-12-08 segmentation replaced the one-off `filter === "new"` branch:
+      // `status`/`filter` normalize into a single segment key, and the window
+      // is turned into `newWindowStart` before the segment predicate runs.
+      expect(adminUsersRouteSource).toMatch(/normalizeAdminUserSegment/);
+      expect(adminUsersRouteSource).toMatch(/newWindowStart/);
+      // Test bots / staff are excluded in memory so the response can disclose
+      // how many rows were hidden instead of silently shrinking the denominator.
+      expect(adminUsersRouteSource).toMatch(/hiddenTestBots/);
+      expect(adminUsersRouteSource).toMatch(/hiddenAdmins/);
     });
 
     it("applies the exclusions in SQL so pagination.total matches the KPI", () => {
@@ -93,9 +99,11 @@ describe("admin signup granularity contract", () => {
     });
 
     it("exposes a 新注册 tab that sends the window and states the exclusions", () => {
-      expect(usersPageSource).toContain('data-testid="filter-new"');
-      expect(usersPageSource).toMatch(/filterStatus === "new"\) params\.append\("within"/);
-      expect(usersPageSource).toContain("不含测试账号与管理员账号");
+      expect(usersPageSource).toContain('testId: "filter-new"');
+      // The window is sent on every request (not only when the tab is active)
+      // so the tab count and the rows share one denominator.
+      expect(usersPageSource).toMatch(/params\.append\("within", String\(withinDays\)\)/);
+      expect(usersPageSource).toContain("不含测试号与管理员账号");
     });
   });
 

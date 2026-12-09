@@ -10,7 +10,7 @@
  *   rankings. Tier words + medals only. The contract's static copy test
  *   asserts no glow-derived digits reach any rendered string.
  * - The floor tier 微光 must read as positive presence, never as a
- *   consolation prize ("静静发光也是光" direction).
+ *   consolation prize ("安静待着，也是在参与" direction).
  * - The all-zero-table empty state must be honest ("今晚这桌更像静静相处的
  *   一桌" direction) — never fabricate highlights.
  * - No comparison vocabulary between players (最/第一/赢/输/排名/领先 are
@@ -31,11 +31,11 @@ import type { GlowTier } from '../socialIcebreaker';
 export const GLOW_TIER_WORDS: Record<GlowTier, string> = {
   ember: '微光',
   warm: '暖心',
-  blazing: '闪闪发光',
+  blazing: '高光',
 } as const;
 
-/** Floor-tier reassurance line (spec D2: "静静发光也是光" direction). */
-export const GLOW_FLOOR_TIER_LINE = '静静发光也是光';
+/** Floor-tier reassurance line (spec D2: "安静待着，也是在参与" direction). */
+export const GLOW_FLOOR_TIER_LINE = '安静待着，也是在参与';
 
 // ─── 桌级行 (spec D3 — exactly 3 deterministic variants, verifier M3) ───
 
@@ -57,7 +57,7 @@ export const GLOW_BLOCK_TITLE = '这桌今晚的高光时刻';
 
 /** Honest empty-state line when the whole table has zero glow signals.
  *  Never fabricates highlights; pairs with the all-ember tier floor. */
-export const GLOW_EMPTY_STATE_LINE = '今晚这桌更像静静相处的一桌，微光也是光';
+export const GLOW_EMPTY_STATE_LINE = '今晚这桌聊得安静，每个人都在场';
 
 // ─── 本人明细 (spec D4 — own breakdown only, collapsed by default) ───
 
@@ -91,12 +91,12 @@ export const GLOW_MEDAL_COPY = {
   quipKing: {
     title: '接梗王',
     emoji: '🎤',
-    description: '接住的每个梗都让这桌更热了一点',
+    description: '你一接梗，桌上就有人笑',
   },
   warmRadar: {
     title: '暖心雷达',
     emoji: '💗',
-    description: '总能看见同桌身上的闪光点',
+    description: '你会记得同桌随口提过的小事',
   },
   bigSpender: {
     title: '豪气担当',
@@ -106,6 +106,6 @@ export const GLOW_MEDAL_COPY = {
   fullAttendance: {
     title: '全勤小可爱',
     emoji: '🌟',
-    description: '每个环节都在场，全程在线',
+    description: '每个环节都在场',
   },
 } as const;

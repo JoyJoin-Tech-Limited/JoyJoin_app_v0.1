@@ -11,7 +11,7 @@ export const questionsV4Attractor: AdaptiveQuestion[] = [
     level: 3,
     category: "原型区分-脑洞章鱼vs社牛柯基-创意深度",
     scenarioText: "朋友分享了一个有趣的新想法，邀请你一起参与。",
-    questionText: "你更看重的是？",
+    questionText: "你最在意哪一点？",
     primaryTraits: ["O", "X", "P"],
     isForcedChoice: true,
     targetPairs: ["脑洞章鱼", "社牛柯基"],
@@ -45,7 +45,7 @@ export const questionsV4Attractor: AdaptiveQuestion[] = [
     level: 3,
     category: "原型区分-寻宝狐vs社牛柯基-思考vs氛围",
     scenarioText: "参加一个话题讨论活动，气氛开始变得热闹。",
-    questionText: "你内心更期待的是？",
+    questionText: "你希望发生什么？",
     primaryTraits: ["O", "X", "P"],
     isForcedChoice: true,
     targetPairs: ["寻宝狐", "社牛柯基"],
@@ -79,7 +79,7 @@ export const questionsV4Attractor: AdaptiveQuestion[] = [
     level: 3,
     category: "原型区分-脑洞章鱼vs社牛柯基-独处创造",
     scenarioText: "一个安静的周末晚上，你有一整晚自由时间。",
-    questionText: "你最想做的是？",
+    questionText: "这一晚你想干什么？",
     primaryTraits: ["O", "X", "C"],
     isForcedChoice: true,
     targetPairs: ["脑洞章鱼", "社牛柯基"],
@@ -113,7 +113,7 @@ export const questionsV4Attractor: AdaptiveQuestion[] = [
     level: 3,
     category: "原型区分-寻宝狐vs社牛柯基-问题解决",
     scenarioText: "遇到一个棘手的问题需要解决。",
-    questionText: "你的第一反应是？",
+    questionText: "你先做什么？",
     primaryTraits: ["O", "C", "X"],
     isForcedChoice: true,
     targetPairs: ["寻宝狐", "社牛柯基"],
@@ -181,7 +181,7 @@ export const questionsV4Attractor: AdaptiveQuestion[] = [
     level: 3,
     category: "原型区分-小太阳鸡vs社牛柯基-社交目标",
     scenarioText: "参加一个人比较多的聚会活动。",
-    questionText: "你最期待的是什么？",
+    questionText: "你到场后会怎么做？",
     primaryTraits: ["X", "E", "A"],
     isForcedChoice: true,
     targetPairs: ["小太阳鸡", "社牛柯基"],
@@ -215,7 +215,7 @@ export const questionsV4Attractor: AdaptiveQuestion[] = [
     level: 3,
     category: "原型区分-夸夸仓鼠vs社牛柯基-表达方式",
     scenarioText: "朋友完成了一件很棒的事情。",
-    questionText: "你会怎么表达你的欣赏？",
+    questionText: "你会怎么表达欣赏？",
     primaryTraits: ["P", "A", "X"],
     isForcedChoice: true,
     targetPairs: ["夸夸仓鼠", "社牛柯基"],
@@ -224,7 +224,7 @@ export const questionsV4Attractor: AdaptiveQuestion[] = [
     options: [
       {
         value: "A",
-        text: "具体说说ta哪里好",
+        text: "具体说说对方好在哪",
         traitScores: { A: 2, C: 0, E: 0, O: 0, X: -2, P: 3 }
       },
       {
@@ -234,12 +234,12 @@ export const questionsV4Attractor: AdaptiveQuestion[] = [
       },
       {
         value: "C",
-        text: "发朋友圈帮ta宣传",
+        text: "发朋友圈替对方宣传",
         traitScores: { A: 0, C: -1, E: 0, O: 0, X: 0, P: 1 }
       },
       {
         value: "D",
-        text: "记着，以后帮ta一把",
+        text: "记着，以后帮对方一把",
         traitScores: { A: 0, C: 2, E: 0, O: 0, X: -2, P: -2 }
       }
     ]
@@ -249,7 +249,7 @@ export const questionsV4Attractor: AdaptiveQuestion[] = [
     level: 3,
     category: "原型区分-夸夸仓鼠vs社牛柯基-关注焦点",
     scenarioText: "刚进一个新群。",
-    questionText: "你自然而然会注意什么？",
+    questionText: "你最先注意到什么？",
     primaryTraits: ["A", "P", "X"],
     isForcedChoice: true,
     targetPairs: ["夸夸仓鼠", "社牛柯基"],
@@ -258,12 +258,12 @@ export const questionsV4Attractor: AdaptiveQuestion[] = [
     options: [
       {
         value: "A",
-        text: "谁看起来需要被搭句话",
+        text: "谁看起来需要搭句话",
         traitScores: { A: 3, C: 0, E: 0, O: -2, X: -3, P: 2 }
       },
       {
         value: "B",
-        text: "怎么让场子更热",
+        text: "怎么把场子弄热",
         traitScores: { A: -2, C: -2, E: 0, O: 0, X: 4, P: 1 }
       },
       {
@@ -273,7 +273,7 @@ export const questionsV4Attractor: AdaptiveQuestion[] = [
       },
       {
         value: "D",
-        text: "这群人之间谁和谁熟",
+        text: "谁和谁本来就熟",
         traitScores: { A: 0, C: 2, E: 0, O: 1, X: -1, P: -2 }
       }
     ]
@@ -284,7 +284,7 @@ export const questionsV4Attractor: AdaptiveQuestion[] = [
     level: 3,
     category: "价值取舍-夸夸仓鼠vs社牛柯基-社交满足感",
     scenarioText: "回顾一次让你特别满足的聚会经历。",
-    questionText: "是什么让你觉得这次经历特别好？",
+    questionText: "那次聚会好在哪？",
     primaryTraits: ["P", "X", "A"],
     isForcedChoice: true,
     targetPairs: ["夸夸仓鼠", "社牛柯基"],
@@ -293,7 +293,7 @@ export const questionsV4Attractor: AdaptiveQuestion[] = [
     options: [
       {
         value: "A",
-        text: "我让在场的人都觉得被看见",
+        text: "我夸到了别人没注意的细节",
         traitScores: { A: 2, C: 0, E: 0, O: -1, X: -3, P: 3 }
       },
       {
@@ -318,7 +318,7 @@ export const questionsV4Attractor: AdaptiveQuestion[] = [
     level: 3,
     category: "价值取舍-夸夸仓鼠vs社牛柯基-给予方式",
     scenarioText: "朋友正在经历低谷期，需要你的支持。",
-    questionText: "你最可能怎么帮助ta？",
+    questionText: "你会怎么帮对方？",
     primaryTraits: ["P", "A", "X"],
     isForcedChoice: true,
     targetPairs: ["夸夸仓鼠", "社牛柯基"],
@@ -327,17 +327,17 @@ export const questionsV4Attractor: AdaptiveQuestion[] = [
     options: [
       {
         value: "A",
-        text: "认真听，给ta几句实在的肯定",
+        text: "认真听，再给对方几句肯定",
         traitScores: { A: 3, C: -1, E: -1, O: -2, X: -2, P: 3 }
       },
       {
         value: "B",
-        text: "带ta出去玩玩",
+        text: "带对方出去玩玩",
         traitScores: { A: -1, C: -1, E: -1, O: 0, X: 4, P: -2 }
       },
       {
         value: "C",
-        text: "帮ta分析，一起想办法",
+        text: "帮对方分析，一起想办法",
         traitScores: { A: -3, C: 3, E: -1, O: 2, X: 0, P: -1 }
       },
       {
@@ -353,7 +353,7 @@ export const questionsV4Attractor: AdaptiveQuestion[] = [
     level: 3,
     category: "原型区分-小太阳鸡vs树洞考拉-社交能量",
     scenarioText: "聚会上气氛开始变得热烈起来。",
-    questionText: "你更倾向于怎么做？",
+    questionText: "你在场子上会做什么？",
     primaryTraits: ["E", "X", "A", "P"],
     isForcedChoice: true,
     targetPairs: ["小太阳鸡", "树洞考拉"],
@@ -387,7 +387,7 @@ export const questionsV4Attractor: AdaptiveQuestion[] = [
     level: 3,
     category: "原型区分-小太阳鸡vs树洞考拉-给予方式",
     scenarioText: "朋友向你倾诉最近的烦恼。",
-    questionText: "你一般会怎么回应？",
+    questionText: "你会怎么回应对方的烦恼？",
     primaryTraits: ["A", "P", "E", "X"],
     isForcedChoice: true,
     targetPairs: ["小太阳鸡", "树洞考拉"],
@@ -396,12 +396,12 @@ export const questionsV4Attractor: AdaptiveQuestion[] = [
     options: [
       {
         value: "A",
-        text: "逗ta笑，把情绪提起来",
+        text: "想办法逗对方笑",
         traitScores: { A: -3, C: -2, E: 3, O: -1, X: 4, P: 2 }
       },
       {
         value: "B",
-        text: "听着，让ta觉得有人懂",
+        text: "听着，让对方觉得有人懂",
         traitScores: { A: 4, C: -1, E: 0, O: -1, X: -4, P: 0 }
       },
       {
@@ -411,7 +411,7 @@ export const questionsV4Attractor: AdaptiveQuestion[] = [
       },
       {
         value: "D",
-        text: "陪ta做点别的",
+        text: "陪对方做点别的",
         traitScores: { A: 0, C: -1, E: -2, O: 0, X: 1, P: 0 }
       }
     ]
@@ -457,7 +457,7 @@ export const questionsV4Attractor: AdaptiveQuestion[] = [
     level: 3,
     category: "原型区分-好奇猫头鹰vs慢热龟-处事风格",
     scenarioText: "团队在讨论一个重要决定。",
-    questionText: "你更倾向于怎么参与？",
+    questionText: "讨论时你会做什么？",
     primaryTraits: ["O", "E"],
     isForcedChoice: true,
     targetPairs: ["好奇猫头鹰", "慢热龟"],
@@ -493,7 +493,7 @@ export const questionsV4Attractor: AdaptiveQuestion[] = [
     level: 3,
     category: "原型区分-寻宝狐vs脑洞章鱼-创意分享",
     scenarioText: "你想到了一个很棒的新点子。",
-    questionText: "你更倾向于怎么处理这个点子？",
+    questionText: "你会怎么处理这个点子？",
     primaryTraits: ["O", "X"],
     isForcedChoice: true,
     targetPairs: ["寻宝狐", "脑洞章鱼"],
@@ -526,7 +526,7 @@ export const questionsV4Attractor: AdaptiveQuestion[] = [
     level: 3,
     category: "原型区分-寻宝狐vs脑洞章鱼-社交能量",
     scenarioText: "一个创意活动正在进行。",
-    questionText: "你更可能怎么参与？",
+    questionText: "你在活动里会做什么？",
     primaryTraits: ["O", "X"],
     isForcedChoice: true,
     targetPairs: ["寻宝狐", "脑洞章鱼"],
@@ -562,7 +562,7 @@ export const questionsV4Attractor: AdaptiveQuestion[] = [
     level: 3,
     category: "原型区分-小太阳鸡vs机灵海豚-社交节奏",
     scenarioText: "朋友邀请你参加一个派对。",
-    questionText: "你对这次聚会的期待是？",
+    questionText: "你有多想去？",
     primaryTraits: ["P", "X"],
     isForcedChoice: true,
     targetPairs: ["小太阳鸡", "机灵海豚"],
@@ -596,7 +596,7 @@ export const questionsV4Attractor: AdaptiveQuestion[] = [
     level: 3,
     category: "原型区分-小太阳鸡vs机灵海豚-耐心程度",
     scenarioText: "等待的事情比预期延迟了很久。",
-    questionText: "你一般会怎么应对？",
+    questionText: "等的时候你会做什么？",
     primaryTraits: ["P", "E"],
     isForcedChoice: true,
     targetPairs: ["小太阳鸡", "机灵海豚"],
@@ -632,7 +632,7 @@ export const questionsV4Attractor: AdaptiveQuestion[] = [
     level: 3,
     category: "原型区分-树洞考拉vs机灵海豚-关怀方式",
     scenarioText: "一个不太熟的同事看起来心情很低落。",
-    questionText: "你会怎么做？",
+    questionText: "你会为这位同事做什么？",
     primaryTraits: ["A", "X"],
     isForcedChoice: true,
     targetPairs: ["树洞考拉", "机灵海豚"],
@@ -646,17 +646,17 @@ export const questionsV4Attractor: AdaptiveQuestion[] = [
       },
       {
         value: "B",
-        text: "买杯咖啡放ta桌上",
+        text: "买杯咖啡放对方桌上",
         traitScores: { A: 1, C: 0, E: 0, O: 0, X: -1, P: 1 }
       },
       {
         value: "C",
-        text: "ta找我就听",
+        text: "对方找我就听",
         traitScores: { A: -1, C: 0, E: 1, O: 0, X: -2, P: 0 }
       },
       {
         value: "D",
-        text: "不打扰，ta可能需要空间",
+        text: "不打扰，对方可能需要空间",
         traitScores: { A: -4, C: 0, E: 1, O: 0, X: -1, P: -2 }
       }
     ]
@@ -666,7 +666,7 @@ export const questionsV4Attractor: AdaptiveQuestion[] = [
     level: 3,
     category: "原型区分-树洞考拉vs机灵海豚-情感投入",
     scenarioText: "朋友分享了一个好消息。",
-    questionText: "你的反应更接近哪个？",
+    questionText: "你第一下会做什么？",
     primaryTraits: ["A", "X"],
     isForcedChoice: true,
     targetPairs: ["树洞考拉", "机灵海豚"],
@@ -675,7 +675,7 @@ export const questionsV4Attractor: AdaptiveQuestion[] = [
     options: [
       {
         value: "A",
-        text: "立刻抱住ta，大声恭喜",
+        text: "立刻抱住对方，大声恭喜",
         traitScores: { A: 3, C: 0, E: 0, O: 0, X: 3, P: 2 }
       },
       {
@@ -685,12 +685,12 @@ export const questionsV4Attractor: AdaptiveQuestion[] = [
       },
       {
         value: "C",
-        text: "替ta高兴，问问后面怎么安排",
+        text: "替对方高兴，问问后面怎么安排",
         traitScores: { A: -1, C: 0, E: 0, O: 0, X: 0, P: -1 }
       },
       {
         value: "D",
-        text: "说声恭喜",
+        text: "说声恭喜，没再多问",
         traitScores: { A: -3, C: 0, E: 0, O: 0, X: -3, P: -1 }
       }
     ]
@@ -701,7 +701,7 @@ export const questionsV4Attractor: AdaptiveQuestion[] = [
     level: 3,
     category: "原型区分-树洞考拉vs机灵海豚-安慰方式",
     scenarioText: "好朋友刚经历了一次挫折，向你倾诉。",
-    questionText: "你会怎么回应？",
+    questionText: "你会怎么回应这次倾诉？",
     primaryTraits: ["A", "P"],
     isForcedChoice: true,
     targetPairs: ["树洞考拉", "机灵海豚"],
@@ -710,7 +710,7 @@ export const questionsV4Attractor: AdaptiveQuestion[] = [
     options: [
       {
         value: "A",
-        text: "手头的事放下，陪ta聊到好为止",
+        text: "手头的事放下，陪对方聊到好为止",
         traitScores: { A: 5, C: -2, E: -2, O: 0, X: 3, P: 3 }
       },
       {
@@ -720,12 +720,12 @@ export const questionsV4Attractor: AdaptiveQuestion[] = [
       },
       {
         value: "C",
-        text: "帮ta理一下问题",
+        text: "帮对方理一下问题",
         traitScores: { A: -2, C: 3, E: -1, O: 0, X: 0, P: -1 }
       },
       {
         value: "D",
-        text: "跟ta说需要就找我",
+        text: "跟对方说，需要就找我",
         traitScores: { A: -3, C: -1, E: 0, O: 0, X: -2, P: -1 }
       }
     ]
@@ -735,7 +735,7 @@ export const questionsV4Attractor: AdaptiveQuestion[] = [
     level: 3,
     category: "原型区分-树洞考拉vs机灵海豚-聚会角色",
     scenarioText: "你在组织一个朋友的生日聚会。",
-    questionText: "你最关心的是什么？",
+    questionText: "你最操心哪件事？",
     primaryTraits: ["A", "X"],
     isForcedChoice: true,
     targetPairs: ["树洞考拉", "机灵海豚"],
@@ -770,7 +770,7 @@ export const questionsV4Attractor: AdaptiveQuestion[] = [
     level: 3,
     category: "原型区分-小太阳鸡vs机灵海豚-能量输出",
     scenarioText: "团队项目遇到困难，大家有点泄气。",
-    questionText: "你会怎么做？",
+    questionText: "你先从哪儿下手？",
     primaryTraits: ["P", "X"],
     isForcedChoice: true,
     targetPairs: ["小太阳鸡", "机灵海豚"],
@@ -804,7 +804,7 @@ export const questionsV4Attractor: AdaptiveQuestion[] = [
     level: 3,
     category: "原型区分-小太阳鸡vs机灵海豚-日常状态",
     scenarioText: "普通的一天，没什么特别的事。",
-    questionText: "你的状态更接近哪个？",
+    questionText: "你这一天的状态是？",
     primaryTraits: ["P", "E"],
     isForcedChoice: true,
     targetPairs: ["小太阳鸡", "机灵海豚"],
@@ -842,7 +842,7 @@ export const questionsV4Attractor: AdaptiveQuestion[] = [
     level: 3,
     category: "社交风格区分",
     scenarioText: "朋友圈里有人发了一条很有争议的观点，评论区热闹得很。",
-    questionText: "你更可能怎么做？",
+    questionText: "这条朋友圈你会怎么处理？",
     primaryTraits: ["X", "O", "A"],
     isForcedChoice: true,
     targetPairs: ["寻宝狐", "社牛柯基"],
@@ -876,7 +876,7 @@ export const questionsV4Attractor: AdaptiveQuestion[] = [
     level: 3,
     category: "社交动机区分",
     scenarioText: "你被邀请去一个大部分人都不认识的派对。",
-    questionText: "你最可能因为什么原因而去？",
+    questionText: "什么会让你决定去？",
     primaryTraits: ["X", "P", "O"],
     isForcedChoice: true,
     targetPairs: ["社牛柯基", "寻宝狐"],
@@ -910,7 +910,7 @@ export const questionsV4Attractor: AdaptiveQuestion[] = [
     level: 3,
     category: "独处风格区分",
     scenarioText: "周末晚上独自在家，有一整个晚上的时间。",
-    questionText: "你的状态更接近哪个？",
+    questionText: "这一晚你会怎么过？",
     primaryTraits: ["X", "E", "A"],
     isForcedChoice: true,
     targetPairs: ["小透明猫", "机灵海豚"],
@@ -944,7 +944,7 @@ export const questionsV4Attractor: AdaptiveQuestion[] = [
     level: 3,
     category: "关怀方式区分",
     scenarioText: "朋友跟你吐槽工作上的烦恼。",
-    questionText: "你更自然的反应是？",
+    questionText: "你会怎么安慰对方？",
     primaryTraits: ["A", "P", "E"],
     isForcedChoice: true,
     targetPairs: ["小太阳鸡", "树洞考拉"],
@@ -963,7 +963,7 @@ export const questionsV4Attractor: AdaptiveQuestion[] = [
       },
       {
         value: "C",
-        text: "帮ta把问题拆开",
+        text: "帮对方把问题拆开",
         traitScores: { A: -2, C: 4, E: 0, O: 2, X: -2, P: -2 }
       },
       {
@@ -982,7 +982,7 @@ export const questionsV4Attractor: AdaptiveQuestion[] = [
     level: 3,
     category: "能量表达方式",
     scenarioText: "项目卡住了，组里的人都不太说话。",
-    questionText: "你会怎么做？",
+    questionText: "你会先动哪一步？",
     primaryTraits: ["P", "X", "A"],
     isForcedChoice: true,
     targetPairs: ["小太阳鸡", "机灵海豚"],
@@ -1016,7 +1016,7 @@ export const questionsV4Attractor: AdaptiveQuestion[] = [
     level: 3,
     category: "思维方式偏好",
     scenarioText: "策划一个周末小型聚会，还没有具体方案。",
-    questionText: "你更倾向于？",
+    questionText: "你从哪儿开始想？",
     primaryTraits: ["O", "C", "X"],
     isForcedChoice: true,
     targetPairs: ["好奇猫头鹰", "慢热龟"],
@@ -1050,7 +1050,7 @@ export const questionsV4Attractor: AdaptiveQuestion[] = [
     level: 3,
     category: "创意产生方式",
     scenarioText: "需要想一个创意方案，没有时间限制。",
-    questionText: "你更喜欢？",
+    questionText: "你会怎么开始？",
     primaryTraits: ["X", "O", "A"],
     isForcedChoice: true,
     targetPairs: ["寻宝狐", "脑洞章鱼"],
@@ -1084,7 +1084,7 @@ export const questionsV4Attractor: AdaptiveQuestion[] = [
     level: 3,
     category: "计划细节程度",
     scenarioText: "几个人出去玩三天，行程你来定。",
-    questionText: "你会怎么规划？",
+    questionText: "行程你会怎么排？",
     primaryTraits: ["C", "E", "A"],
     isForcedChoice: true,
     targetPairs: ["人脉蛛", "靠谱大象"],
@@ -1118,7 +1118,7 @@ export const questionsV4Attractor: AdaptiveQuestion[] = [
     level: 3,
     category: "情感表达深度",
     scenarioText: "好朋友分享了一个好消息。",
-    questionText: "你的反应？",
+    questionText: "你会怎么接这个好消息？",
     primaryTraits: ["P", "A", "X"],
     isForcedChoice: true,
     targetPairs: ["夸夸仓鼠", "树洞考拉"],
@@ -1158,7 +1158,7 @@ export const questionsV4Attractor: AdaptiveQuestion[] = [
     level: 3,
     category: "能量感知",
     scenarioText: "周五下班，终于自由了",
-    questionText: "拖动滑条，找到你现在最接近的感觉",
+    questionText: "拖动滑条，选更接近现在的一边",
     primaryTraits: ["X", "P"],
     questionType: "slider",
     isAnchor: false,
@@ -1211,7 +1211,7 @@ export const questionsV4Attractor: AdaptiveQuestion[] = [
     level: 3,
     category: "社交直觉",
     scenarioText: "你看到两个朋友在微信群里因为一件小事杠起来了……",
-    questionText: "第一反应？（直接点）",
+    questionText: "这时候你先干什么？",
     primaryTraits: ["A", "X", "E"],
     questionType: "emoji_tap",
     isAnchor: false,
@@ -1268,7 +1268,7 @@ export const questionsV4Attractor: AdaptiveQuestion[] = [
     level: 3,
     category: "自我视角",
     scenarioText: "散场时，一个朋友说「我没事」，脸色却不对。",
-    questionText: "你通常？",
+    questionText: "你能看出对方不对劲吗？",
     primaryTraits: ["A"],
     questionType: "slider",
     isAnchor: false,

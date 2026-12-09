@@ -37,7 +37,7 @@ export default function OnboardingEntryPage() {
       stepLabel='入门引导'
       title='正在接上你的进度'
       subtitle={`${DEFAULT_MASCOT_DISPLAY_NAME}正在读取服务器上的下一步，马上跳转。`}
-      hint='若首次进入，可能会加载一小会儿新手任务包。'
+      hint='若首次进入，可能会加载一小会儿新手任务包'
       xiaoyueExpression='loadingSystem'
     />
   )

@@ -375,7 +375,6 @@ describe('xiaoyueAnalysisService', () => {
       for (const layer of [
         snapshot.definitionLine,
         snapshot.verdictLine,
-        snapshot.archetypeNoteLine,
         snapshot.sceneLens,
         snapshot.mechanismLine,
         snapshot.misreadLine,
@@ -548,12 +547,10 @@ describe('per-archetype readings', () => {
     expect(snapshot.stateLabel).toBe(DECLARED_STATE[archetype]);
     // name, scene, reason, misread, condition, shape, order, practice.
     expect(beats).toHaveLength(8);
-    expect(snapshot.archetypeNoteLine.length).toBeGreaterThan(0);
-    // The card is titled with the archetype name, so beat 1 has to define it
-    // before saying anything else about the person.
+    // The card is titled with the archetype name, so beat 1 defines it in one
+    // job. The name-origin note was removed with ARCHETYPE_NOTES.
     expect(beats[0]).toBe(snapshot.definitionLine);
-    expect(beats[0]).toMatch(/^「[^」]+」/);
-    expect(beats[0]).toContain(snapshot.archetypeNoteLine);
+    expect(beats[0]).toMatch(/^你是「[^」]+」/);
     // The trait evidence keeps its own beat: the six-cell grid above the body
     // prints every score, and this is the only sentence that says what the
     // shape looks like in behaviour.
@@ -593,9 +590,9 @@ describe('per-archetype readings', () => {
       if (Math.min(...scores) >= 68) {
         expect(snapshot.traitLens).toContain('六项都在高位');
       } else if (Math.max(...scores) <= 45) {
-        expect(snapshot.traitLens).toContain('六项都不太外露');
+        expect(snapshot.traitLens).toContain('六项都没有特别高');
       } else {
-        expect(snapshot.traitLens).toContain('最顺手');
+        expect(snapshot.traitLens).toContain('最高');
       }
 
       // The regression the card was reported for: a limitation was the loudest
@@ -639,20 +636,10 @@ describe('per-archetype readings', () => {
     const snapshot = deriveSocialSnapshot(input);
     const beats = parseAnalysisResponse('not-json', input).analysis.split('\n');
 
-    expect(beats[0]).toMatch(/^「靠谱大象」/);
+    expect(beats[0]).toMatch(/^你是「靠谱大象」/);
     expect(beats[0]).toBe(snapshot.definitionLine);
     // The four layers still come from the derived state, not from one animal.
     expect(snapshot.sceneLens).toMatch(/^你在的时候，房间不会突然散掉/);
-  });
-
-  it('names the animal without letting the name explain the person', () => {
-    for (const { archetype, snapshot } of fixtures) {
-      // The note must hand the habit back, not assert "because you are X".
-      expect(snapshot.archetypeNoteLine, archetype).not.toMatch(/因为你是|所以你/);
-      expect(snapshot.archetypeNoteLine, archetype).not.toMatch(TACTIC_TOKENS);
-    }
-    const notes = new Set(fixtures.map(({ snapshot }) => snapshot.archetypeNoteLine));
-    expect(notes.size).toBe(fixtures.length);
   });
 
   it('gives every archetype distinct copy, including those sharing a state', () => {

@@ -240,7 +240,7 @@ describe("AdminUserDetailSheet", () => {
     expect(screen.getByText("2 笔")).toBeTruthy();
     expect(screen.getByText("2 次")).toBeTruthy();
     expect(screen.getByText("2/3（66.7%）")).toBeTruthy();
-    expect(screen.getByText("复购用户")).toBeTruthy();
+    expect(screen.getByText("高频参与")).toBeTruthy();
   });
 
   it("names the connection partner and the event in 连接关系", () => {

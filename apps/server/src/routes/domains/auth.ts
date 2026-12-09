@@ -9,6 +9,7 @@ import { captureLocationSnapshot } from "../../lib/captureLocationSnapshot";
 import { sanitizeAuthUser } from "../../auth/sanitizeAuthUser";
 import { isTestMode } from "../../auth/policy";
 import { paymentsRepo } from "../../repositories/paymentsRepo";
+import { usersRepo } from "../../repositories/usersRepo";
 import type { AuthUserResponse } from "@shared/api";
 import type { User } from "@shared/schema";
 import { buildAuthUserResponse } from "../../lib/buildAuthUserResponse";
@@ -186,6 +187,12 @@ export function registerAuthRoutes(app: Express): void {
           });
         });
 
+        // Login telemetry: fail-open, and deliberately does not touch
+        // users.updated_at (that column means "profile written").
+        usersRepo.recordUserLastLogin(user.id).catch((error) => {
+          logger.warn("[Auth] Failed to record last login", { userId: user.id, error: String(error) });
+        });
+
         logger.info("[Test Auth] Login success", { userId: user.id });
         const fullUser = await buildAuthUserResponse(user.id);
         res.json({
@@ -245,6 +252,11 @@ export function registerAuthRoutes(app: Express): void {
               resolve();
             });
           });
+        });
+
+        // Register auto-logs the user in, so this is their first login.
+        usersRepo.recordUserLastLogin(user.id).catch((error) => {
+          logger.warn("[Auth] Failed to record last login", { userId: user.id, error: String(error) });
         });
 
         const updatedUser = await storage.getUser(user.id) ?? user;

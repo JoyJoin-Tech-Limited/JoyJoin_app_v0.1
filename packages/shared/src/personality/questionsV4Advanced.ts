@@ -21,12 +21,12 @@ export const questionsV4Advanced: AdaptiveQuestion[] = [
       },
       {
         value: "B",
-        text: "有意思，但我想先查证一下。",
+        text: "有意思，但我想先查证一下",
         traitScores: { A: 0, C: 2, E: 0, O: 0, X: 0, P: 0 }
       },
       {
         value: "C",
-        text: "这个...我需要时间消化一下。",
+        text: "这个...我需要时间消化一下",
         traitScores: { A: 0, C: 0, E: 1, O: -1, X: 0, P: 0 }
       },
       {
@@ -111,22 +111,22 @@ export const questionsV4Advanced: AdaptiveQuestion[] = [
     options: [
       {
         value: "A",
-        text: "我选择这个选项。",
+        text: "我选择这个选项",
         traitScores: { A: 0, C: 0, E: 0, O: 0, X: 0, P: 0 }
       },
       {
         value: "B",
-        text: "我选择这个选项。",
+        text: "我选择这个选项",
         traitScores: { A: 0, C: 0, E: 0, O: 0, X: 0, P: 0 }
       },
       {
         value: "C",
-        text: "我选择这个选项。",
+        text: "我选择这个选项",
         traitScores: { A: 0, C: 0, E: 0, O: 0, X: 0, P: 0 }
       },
       {
         value: "D",
-        text: "我选择这个选项。",
+        text: "我选择这个选项",
         traitScores: { A: 0, C: 0, E: 0, O: 0, X: 0, P: 0 }
       }
     ]
@@ -594,7 +594,7 @@ export const questionsV4Advanced: AdaptiveQuestion[] = [
     level: 3,
     category: "原型区分-脑洞章鱼vs社牛柯基",
     scenarioText: "周末有两场邀请撞了：朋友的派对，和小众艺术展。",
-    questionText: "你更想去？",
+    questionText: "你更想去哪一场？",
     primaryTraits: ["O", "X", "P"],
     isForcedChoice: true,
     targetPairs: ["脑洞章鱼", "社牛柯基"],
@@ -628,7 +628,7 @@ export const questionsV4Advanced: AdaptiveQuestion[] = [
     level: 3,
     category: "原型区分-小透明猫vs靠谱大象",
     scenarioText: "刚搬进新小区，楼栋群里有人张罗周末在楼下聚一次。",
-    questionText: "你会？",
+    questionText: "你会怎么参与？",
     primaryTraits: ["X", "C", "A"],
     isForcedChoice: true,
     targetPairs: ["小透明猫", "靠谱大象"],
@@ -642,7 +642,7 @@ export const questionsV4Advanced: AdaptiveQuestion[] = [
       },
       {
         value: "B",
-        text: "去但保持低调，观察环境和人群",
+        text: "去，但保持低调，先看情况",
         traitScores: { A: -1, C: 0, E: 1, O: 0, X: 0, P: 0 }
       },
       {
@@ -662,7 +662,7 @@ export const questionsV4Advanced: AdaptiveQuestion[] = [
     level: 3,
     category: "原型区分-寻宝狐vs社牛柯基",
     scenarioText: "团队头脑风暴会议上，你有一个很棒的点子。",
-    questionText: "你更愿意？",
+    questionText: "你会怎么提这个点子？",
     primaryTraits: ["O", "X", "C"],
     isForcedChoice: true,
     targetPairs: ["寻宝狐", "社牛柯基"],
@@ -696,7 +696,7 @@ export const questionsV4Advanced: AdaptiveQuestion[] = [
     level: 3,
     category: "原型区分-脑洞章鱼vs好奇猫头鹰",
     scenarioText: "发现一个很有深度的话题，你想深入了解。",
-    questionText: "你的方式是？",
+    questionText: "你打算怎么了解？",
     primaryTraits: ["O", "C", "X"],
     isForcedChoice: true,
     targetPairs: ["脑洞章鱼", "好奇猫头鹰"],
@@ -730,7 +730,7 @@ export const questionsV4Advanced: AdaptiveQuestion[] = [
     level: 3,
     category: "原型区分-小透明猫vs慢热龟",
     scenarioText: "被邀请在小型聚会上分享自己的专业经验。",
-    questionText: "你的反应是？",
+    questionText: "你会怎么回应？",
     primaryTraits: ["X", "E", "C"],
     isForcedChoice: true,
     targetPairs: ["小透明猫", "慢热龟"],

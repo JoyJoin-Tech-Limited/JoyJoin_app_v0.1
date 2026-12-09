@@ -334,6 +334,10 @@ export function commercialDisplay(
     recentAttended: snapshot.recentAttendedAt
       ? fmtDate(snapshot.recentAttendedAt)
       : "暂无出席记录",
-    repeat: snapshot.isRepeat ? "复购用户" : "未复购",
+    // Deliberately NOT labelled 复购: this snapshot's isRepeat is
+    // 「签到 ≥2 或 付费订单 ≥2」, while the 用户管理 复购 tab is
+    // 「成局 ≥2 场」. Two different questions; one label for both made the
+    // same user look contradictory across the list and the detail sheet.
+    repeat: snapshot.isRepeat ? "高频参与" : "普通参与",
   };
 }

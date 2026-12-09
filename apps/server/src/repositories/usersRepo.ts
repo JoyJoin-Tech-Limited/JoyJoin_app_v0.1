@@ -100,6 +100,8 @@ export interface UsersRepository {
   registerUser(id: string, data: RegisterUser): Promise<User>;
   markRegistrationComplete(id: string): Promise<void>;
   markPersonalityTestComplete(id: string): Promise<void>;
+  /** Records a successful authentication. Deliberately does not touch updatedAt. */
+  recordUserLastLogin(id: string): Promise<void>;
   updateUserProfile(id: string, profileData: Partial<User>): Promise<User>;
   updateInterestsTopics(id: string, data: InterestsTopics): Promise<User>;
   restartOnboarding(id: string): Promise<{ user: User; action: 'restarted' | 'idempotent' | 'already_complete' }>;
@@ -357,6 +359,10 @@ export const usersRepo: UsersRepository = {
         updatedAt: new Date(),
       })
       .where(eq(users.id, id));
+  },
+
+  async recordUserLastLogin(id: string): Promise<void> {
+    await db.update(users).set({ lastLoginAt: new Date() }).where(eq(users.id, id));
   },
 
   async updateUserProfile(id: string, profileData: Partial<User>): Promise<User> {

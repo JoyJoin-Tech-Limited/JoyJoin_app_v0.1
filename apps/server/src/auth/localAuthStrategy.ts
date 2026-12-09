@@ -4,6 +4,7 @@ import bcrypt from "bcrypt";
 import { storage } from "../storage";
 import { sanitizeAuthUser } from "./sanitizeAuthUser";
 import { logger } from "../lib/logger";
+import { usersRepo } from "../repositories/usersRepo";
 
 export class LocalAuthStrategy implements AuthStrategy {
   async login(req: Request, credentials: Record<string, unknown>): Promise<LoginResult> {
@@ -42,6 +43,12 @@ export class LocalAuthStrategy implements AuthStrategy {
           });
         });
       });
+
+      try {
+        await usersRepo.recordUserLastLogin(user.id);
+      } catch (error) {
+        logger.warn("[LocalAuthStrategy] Failed to record last login", { userId: user.id, error: String(error) });
+      }
 
       return {
         success: true,
@@ -88,6 +95,12 @@ export class LocalAuthStrategy implements AuthStrategy {
           });
         });
       });
+
+      try {
+        await usersRepo.recordUserLastLogin(user.id);
+      } catch (error) {
+        logger.warn("[LocalAuthStrategy] Failed to record last login", { userId: user.id, error: String(error) });
+      }
 
       return {
         success: true,

@@ -32,7 +32,7 @@ describe('copy charter Batch 1 contract (2026-12-02)', () => {
   })
 
   it('keeps one fill fact per matching-status state', () => {
-    expect(matchingStatus).toContain('这场没成行，报名费已原路退回')
+    expect(matchingStatus).toContain('这场没成行 报名费已原路退回')
     expect(matchingStatus).toContain('桌友和活动信息已解锁，今晚的安排在下面')
     expect(matchingStatus).toContain('桌友已经定了，活动详情在下一页')
     expect(matchingStatus).toContain('悦仔做完最后确认就通知你')

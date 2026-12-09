@@ -73,9 +73,69 @@
 - **角色 row precedence changed** (`professionLadderReducer.ts`): canonical → **verbatim** → niche → null. `occupationSource` gained `'verbatim'`. `toVerbatimOccupation()` strips emoji (`utils/emojiGuard.stripEmojis`), collapses whitespace, truncates at **12 code points** counted via `Array.from` (never splits surrogate pairs), appends one `…`; returns `{id: '__verbatim__', label}` and `null` for blank. `formatVerbatimLabel()` adds 「」 **at render only** — the stored text stays bare so dedup/truncation/compare all see one string. `standardizedOccupationId` stays `null` for verbatim, and niche ids still never persist into it. Niche fallback now only applies to records with no raw text at all.
 - **Pre-reveal ask** (`apps/server/src/lib/professionAsk.ts`, new): deterministic, no LLM, no network. Triggered by **evidence, not confidence** — lexical hits over `displayName` + `synonyms` (×4 weight) + `keywords`; ≤3 candidates. `isCompanyDominatedInput()` removes brand terms (`COMPANY_TERMS`, ~55), then filler (`的了是在做我你他她它都也还就干搞们事`, whitespace, punctuation) and requires a brand hit plus an empty remainder, so 「大疆」/「在字节做事的」 never ask a role question — a company only lands on the industry layer, the role stays verbatim. `buildProfessionAsk()` returns `null` when one candidate is already the resolved occupation. Response carries `ask`, and the server clears `reactionHint` so one turn asks one thing.
 - **Ask bubble is pre-reveal by construction** (`ProfessionChatOverlay.tsx`): `setShowRevealCard(nextLadder !== null && !ask)` — the reveal card is **not in the DOM** while the bubble shows, so the system cannot state an answer and then quiz the user. Chips live **inside** the bubble; 「都不是 ›」and「不想说」are text actions, never a fourth chip; no horizontal scrolling (a hidden option is not an option). Selecting a chip routes through `applyTierCorrection('occupation', …)`, so **what is shown equals what is stored** (same source as the 换一个 tray, AC-13).
-- **纠错即终态, server-enforced** (`usersRepo.buildFullProfileUpdate`, new export): automatic writes wrap every industry column in a SQL CAS — `case when industry_source = 'user' then <existing> else <new> end` — so a re-description can never overwrite a user's correction, with no read-then-write race. An explicit `industrySource: 'user'` write passes through untouched. `'user_declined'` is deliberately **not** guarded (otherwise the edit page could never fill it back in).
+- **纠错即终态, server-enforced** (`usersRepo.buildFullProfileUpdate`, new export): automatic writes wrap every industry column in a SQL CAS — `case when industry_source = 'user' then <existing> else <new> end` — so a re-description can never overwrite a user's correction, with no read-then-write race. An explicit `industrySource: 'user'` write passes through untouched. `'user_declined'` is deliberately **not** guarded (otherwise the edit page could never fill it back in). The guard key is a **wire value**: `sanitizeIndustrySource` used to remap `user → manual` on submit, which silently disabled this CAS on every real request — it now preserves `user` / `user_declined` (legacy `manual` rows remain unguarded: pre-fix data, not new writes).
 - **Value drift fixed**: new `packages/shared/src/industrySource.ts` (`INDUSTRY_SOURCE`: seed / ontology / ai / manual / fallback / **user** / **userDeclined**); `_definitions.ts` comment now lists all seven; the reducer imports the constant instead of hardcoding `'user'`.
-- **Analytics**: `profession_ask_shown {candidateCount}`, `profession_ask_selected {occupationId, rank}`, `profession_ask_skipped {hadVerbatim}`, `profession_verbatim_shown {tier}`, `profession_declined`. `profession_chat_confirmed.pendingRowCount` legitimately drops by one because a verbatim 角色 row now counts as resolved.
+- **One writer, one wire contract**: the ask bubble and the 换一个 tray both call `commitTierCorrection(tier, choice)`, so the six state transitions (guard → correctedTiers → ladder → persisted classification → re-scoped candidates) exist once; callers own only their own side effects. `ProfessionAsk` / `ProfessionAskCandidate` live in `packages/shared/src/api/occupation.ts` and the server re-exports them rather than restating the payload.
+- **Analytics**: `profession_ask_shown {candidateCount}`, `profession_ask_selected {occupationId, rank}`, `profession_ask_skipped {hadVerbatim}`, `profession_verbatim_shown {tier}`, `profession_declined`. `profession_verbatim_shown` fires from the **render point**, not from the skip handler — only 「都不是」 used to report it, so every path that reveals verbatim without an ask (no domain word, no candidates, single candidate already resolved) was silently uncounted. `profession_chat_confirmed.pendingRowCount` legitimately drops by one because a verbatim 角色 row now counts as resolved.
 - **Verification**: mini-program 414 files / 4260 tests; server `vitest run profession` 3 files / 48 tests (a TDZ bug — `finalHint` cleared before `ask` was declared — 500'd every request until the order was fixed); new `professionAsk.test.ts` (10) and `usersRepoIndustryGuard.test.ts` (5); `npm run typecheck` green; `npm run guardrails` 0 errors / 14 warnings, no new BEM orphans. Full server suite has one unrelated failure (`xiaoyueAnalysisService` tensionLine copy) belonging to in-flight personality-reading work.
-- **Deferred**: real-device pass (bubble geometry, keyboard, reduced-motion); profile-review main row still renders industry (persona-system P0); onboarding decline only closes the overlay — the `user_declined` marker is reserved for the edit-profile path; no dashboard for the five new events.
+- **Deferred**: real-device pass (bubble geometry, keyboard, reduced-motion); profile-review main row still renders industry (persona-system P0); onboarding decline now persists `industrySource: 'user_declined'` on submit, but the edit page does not yet read that marker (it still shows the ordinary optional field, which is also how a declined user gets back in); no dashboard for the five new events.
 - **原话全文出口 (visual spec §7-①)**: the 原话 pill is tappable — tapping expands the untruncated words in `__ladder-verbatim-full` directly under its row (tap again to collapse), because a 12-code-point truncation with no exit would itself become the lie. The expanded text is read from `classificationData.occupationId` (the raw input survives every correction because `toPersistedClassificationFields` never carries it). Expansion state is **keyed by the text**, not a boolean, so a fresh classification starts collapsed with no reset path to forget. `aria-label` switches to 查看你说的完整内容 so the tap's meaning is not "replace this". 「重新描述」 remains edit-profile-only — onboarding does not gain a second recovery entry.
+
+## 2026-12-08 — 画像行归位（职业卡说"这个人"，入场卡说"怎么相处"）**← 当日晚间已作废，见下一节**
+
+> 起因：用户看截图问「这边貌似少了，合理的性格特质推导」。答案是 P1 按 D1 删掉了**假归因**那组 chip（取自 `archetypeChemistry.keyTraits` 常量，与职业无关），而**真推导**（`resolvePersonaPrior` + WorkStructure 六维 + ≤20 条 TraitRules）早已存在，只是渲在下一站的入场卡。
+
+- **归属变更**：画像句从 `profile-review` 迁到本 overlay 的 reveal card（职业阶梯之后、`showBenefitHint` 之前）。前提「你刚告诉我你的职业」只在这里成立；`ACTIVE_STEP_ORDER` 把 `essential-data` 排在 `personality-test` 之后，所以 ACOEXP 分数此刻已在（`/api/assessment/result`），推导可算。
+- **入场卡改为恒定**「相处方式」（`buildEntryCardPersonalityLine`，纯实测、无职业前提）。C7「两行不并存」从运行时分支塌缩成结构事实 —— 两条不同来源的洞察，不是同一句说两遍（AGENTS.md §12 one-fact-one-home）。
+- **否决入口随之迁移**：`profession-overlay__persona-veto`（「这不是我」88rpx 命中区，负 margin 换零高度，24rpx 小字）。否决发生在第一次看到的位置，而不是两分钟后。
+- **两个新 query（`enabled: visible && smartProfession`）**：`ENTRY_CARD_ASSESSMENT_QUERY_KEY` / `PERSONA_VETO_QUERY_KEY`（key 常量与 `toEntryCardTraitScores` 都在 `lib/onboarding/entryCardPersonality.ts`）。legacy 路径（`smartProfession` off）网络零变化。`apiRequest` 结果必须 `?? null` / `?? { personaKeys: [] }`，否则 React Query v5 在测试里收到 `undefined` 会抛。
+- **推导读 `ladderState`，不读 `classificationData`**：`toPersistedClassificationFields(state)` 是落库同源，纠正过的类别立刻反映给 prior；`occupationId`（原话，供 verbatim 匹配）仍取 `classificationData`。`isFallbackSource` 时直接 `{line:null,key:null}` —— 没解析出职业就不谈这个人。
+- **事件改名**：`profession_persona_line_view` / `profession_persona_line_veto`，走 onboarding 的 `analytics.interaction`（step 固定 `essential-data`，无白名单），与旧 `persona_line_view` / `persona_line_veto` 的 `/api/analytics/profile` transport 不同 —— 不同 transport 不能共用一个漏斗名。
+- **未动**：`archetypeContext.traits` 仍在响应里、`resolveArchetypeTraitTags` 仍被计算但没有渲染消费者（P1 遗留死计算）；`TRAIT_IMPRESSION_GROUP_LABEL='悦仔的印象'` 仍是唯一标签组。
+- **契约**：`entryCardFaceContract.test.ts` 的 P2/P4 断言已迁到 overlay（源文本锁 `resolvePersonaPrior(` / `buildPersonaLine(verdict)` / 88rpx 命中区），并新增反向断言「入场卡不含任何 persona 符号」。`ProfessionChatOverlay.test.tsx` 新增 5 个 P2 用例；网络断言从 `mock.calls.length === 1` 改成按 `path` 计数的 `classifyCalls()`（多两个 query 后总数合法地 >1）。
+
+## 2026-12-08（晚）— 上面那节作废：职业卡改说「同行大多」，比较句退回入场卡
+
+> 用户定夺：「工作要求可以写，群体特质也可以有智能的推断」。上面那节把「同行 69，你 95」搬到了职业卡，等于让一张没测过这个人的卡去断言这个人 —— 撤。
+
+**三层分工，各归各位：**
+
+| 层 | 内容 | 依赖人格测试 | 家 |
+|---|---|---|---|
+| 工作要求 | 「容错极低，交付前要经三方核对」 | 否 | `workStructure.basis`（20 条人写句子，未上卡） |
+| 群体特质 | 「细节控 · 稳场」 | **否** | 职业卡 pill（`groupTraitLabels.ts`） |
+| 个人比较 | 「同行 69，你 95」 | **是** | 入场卡 `profile-review`（原 P2/P4 位置，已还原） |
+
+- **回退的代码**：overlay 的 `personaQueriesEnabled` / 两个 query（`/api/assessment/result`、`/api/profile/persona-vetoes`）/ `personaClaim` / `personaLine` / `handlePersonaVeto` / `personaViewTrackedRef` / `__persona-*` JSX 与样式全部删除；`profile-review` 的整条链路（`resolvePersonaPrior` → `buildPersonaLine` → C7 → 否决 → `persona_line_*`）原样还原。
+- **为什么群体特质不需要测试**：它描述一群人，不是测量一个人。「数字敏感」作为群体描述成立，作为人格分数不成立 —— 这是这一轮最关键的概念区分。代价是文案必须写成群体口吻（卡上表头固定 `同行大多`，pill 只做纯谓语），且永远不能接「所以你」。
+
+**pill 架构（三层，智能只在离线）：**
+
+```
+① 选择层  deriveGroupTraits()        确定性 · MECE · 已有
+② 命名层  groupTraitLabels.ts        每行一签 · 冻结表 · 人写
+③ 校验层  check-group-trait-labels   CI · 五条不变量
+```
+
+- **为什么不写句子**：模板产出 32 行共享 8 句（「同行多半会先检查一遍再开口」同时属于律师、医生、制造业），这不是简洁，是对谁都不成立。2–5 字标签可以逐行手写还保持可审计。
+- **文件**：`packages/shared/src/occupations/groupTraits.ts`（选择）→ `groupTraitLabels.ts`（命名，`OCCUPATION_TRAIT_LABELS` 20 行 + `CATEGORY_TRAIT_LABELS` 12 行，共 76 标签 / 63 种文本）→ `scripts/check/check-group-trait-labels.mjs`（在 guardrails 链里，`node --import tsx` 前缀，因为要 import TS 拿真实推导结果）。
+- **MECE 三条结构性规则**：按 trait 去重（不按维度 —— `novelty`+`ambiguity` 都映射 openness，按维度取 top-N 必然重复）；按行为域去重（affinity 与 extraversion 同属「对人」，只出一个）；允许少于三条（落在 40–60 死区就不说话，凑数是重叠的唯一来源）。排序用**未归一化证据** `|Σ w × centered|`，不用 `|score−50|` —— 单规则特质会被归一化拉满全区间（emotionalStability 只有一条 −0.35 规则，高 stakes 直接落到 10 分），按距离排会让证据最薄的那条排第一。
+- **五条不变量（CI 强制）**：① 每个推导出的 trait 恰好一条签，多出的签名也 fail；② 签不能凭空指向工作结构不支持的维度；③ 每行至少一条非 `act`（`metaphor` 计入深度，2026-12-08 修订）；④ 同一 text 最多出现在 2 行；⑤ 同一行两条签的 `object` 不能相同。形式规则：2–5 字、无标点、无 emoji、禁虚词（多半/普遍/通常/大多）、禁反向（不太/很少/不靠/不会/不是）、禁评价（适合你/吃香/必然/一定有/能力强）、禁微信审词（匹配/社交/灵魂/AI/智能）。
+
+**文案标准定稿（2026-12-08，五轮否决后收敛）** — 通用规则已写入 `docs/copy/brand-copy-strategy.md` §7「The label test」与 `AGENTS.md` §12，本节只记本表的落地约束：
+
+1. **表头承担主语**：`同行大多` + 纯谓语 pill，不在每条里重复「同行」。
+2. **结构必须是「领域 + 倾向」**：`细节控`＝细节＋控、`守规矩`＝规矩＋守、`话密`＝话＋密。**没有领域就是废词** —— 这是"具体"的可执行定义，也是 `读空气` / `记得住` / `先接住人` 被废掉的原因。
+3. **中立客观**：禁评价词（不怕／爱／好／较真／输不起／最坏）。`冷场不怕` 说的是"不怕某情况"，`稳场` 说的是"是什么人"，只有后者是特质。
+4. **可否认性是最深层判据**：当事人能说"这不是我"才是标签。
+5. **数据决定条数**：只推得出一条就出一条（教师＝`自带讲台`、HR＝`识人`），不凑三条。
+6. **跨行复用预算作废**：用户只看一行，跨行重复不可见；该约束改为**行内不重复**（门禁待同步）。
+
+已核准基线（用户逐行确认，其余职业按同一结构铺开）：投行 `细节控 · 稳场` / 律师 `话密 · 讲证据` / 医生 `谨慎 · 慢性子` / AI 研发 `慢热 · 较真` / 教师 `自带讲台` / HR `识人` / 销售 `自来熟 · 圆场王` / 公务员 `守规矩 · 不抢话`。
+
+**流程教训**：前四轮全是否向清单（不要 AI 味／不要评价词／不要成语／不要抽象），只能排除不能收敛；第五轮引入正向标准（领域＋倾向 → 场景画面 → 可否认性）后方向才出现。根本诊断：这件事是**命名**，不是提炼。
+
+- **门禁坑（踩过）**：`check-brand-font-coverage` 会扫**注释**，而待发布字体 subset 缺 兜/疫/癖/砸 —— 改文案比重新生成字体（二进制）便宜：`模型洁癖`→`模型上头`、`冷场免疫`→`冷场不怕`、`审美洁癖`→`审美固执`、`情绪免疫`→`见惯不惊`、`抠字`→`逐字过`、`怕砸手里`→`怕留手里`。
+- **事件**：`profession_group_traits_shown { pillCount }`，走 onboarding `analytics.interaction`，每次揭示一次（`!visible` 重置 ref）。
+- **`isFallbackSource` 读响应顶层 `source`**（overlay 第 724 行 `industrySource: data.source`），不是 `classification.industrySource`；fallback 时 reveal card 本身不出现，所以该分支只能源码锁不能 UI 测。
+- **未上卡**：「工作要求」层（`workStructure.basis` 的 20 条人写句子）仍是数据，没有渲染位 —— 下一步若要「这行日常长什么样」，它就在那里。

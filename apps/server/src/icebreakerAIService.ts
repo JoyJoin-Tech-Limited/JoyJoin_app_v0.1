@@ -68,7 +68,7 @@ export async function generateWelcomeMessage(
       promptVersion: WELCOME_MESSAGE_PROMPT_VERSION,
       errorCode: 'no_participants',
     });
-    return '欢迎来到破冰时刻！准备好认识新朋友了吗？';
+    return '人还没到齐，先等一下。';
   }
 
   const archetypes = participants.map(p => p.archetype).filter(Boolean);
@@ -162,7 +162,7 @@ export async function generateClosingMessage(
       promptVersion: CLOSING_MESSAGE_PROMPT_VERSION,
       errorCode: 'no_participants',
     });
-    return '感谢大家的参与，期待下次相遇！';
+    return '今天到这里。下次见。';
   }
 
   const userPrompt = `## 破冰活动信息
@@ -241,22 +241,22 @@ function getDefaultWelcome(participants: ParticipantInfo[]): string {
   );
 
   if (hasHighEnergy) {
-    return `哇～${count}位小伙伴都到齐啦！看到有活力派在场，今天的破冰一定很热闹！准备好了吗？`;
+    return `${count} 位都到齐了。今天有爱接梗的，也有爱想新点子的。`;
   }
   if (hasWarm) {
-    return `欢迎${count}位小伙伴！感觉今天的氛围会特别温馨～让我们开始轻松愉快的破冰吧！`;
+    return `${count} 位到齐。有人愿意听，也有人愿意讲。`;
   }
-  return `${count}位小伙伴都到齐啦！准备好开始一段有趣的破冰之旅了吗？Let's go！`;
+  return `${count} 位到齐。可以开始了。`;
 }
 
 function getDefaultClosing(durationMinutes: number): string {
   if (durationMinutes > 30) {
-    return `哇，不知不觉聊了${durationMinutes}分钟！时间过得真快～感谢大家今天的分享，期待下次再见！`;
+    return `聊了 ${durationMinutes} 分钟。今天说到这里，下次见。`;
   }
   if (durationMinutes > 15) {
-    return `${durationMinutes}分钟的破冰很精彩！感谢大家的参与，希望今天交到了新朋友～下次见！`;
+    return `${durationMinutes} 分钟的破冰。今天聊到这儿，下次见。`;
   }
-  return '短暂但精彩的破冰！期待大家在活动中继续愉快交流～';
+  return '今天的破冰到这儿。活动中继续聊。';
 }
 
 export async function generateQuickWelcome(
@@ -277,24 +277,24 @@ export async function generateQuickWelcome(
   );
 
   if (hasHighEnergy && hasCreative) {
-    return `哇！${participantCount}位创意活力派小伙伴集合完毕，今天的脑洞碰撞一定超精彩！`;
+    return `${participantCount} 位都到齐了。今天有爱接梗的，也有爱想新点子的。`;
   }
   if (hasHighEnergy) {
-    return `${participantCount}位小伙伴到齐！有活力派在场，今天的破冰一定很热闹！准备嗨起来～`;
+    return `${participantCount} 位到齐。今天桌上不缺话题。`;
   }
   if (hasWarm && hasDeep) {
-    return `欢迎${participantCount}位小伙伴！温暖的倾听者 + 深度思考者，今天的交流会很有质量！`;
+    return `${participantCount} 位到齐。有人愿意听，也有人愿意讲。`;
   }
   if (hasWarm) {
-    return `${participantCount}位小伙伴都到啦！感觉今天会是一场温馨又舒服的破冰～`;
+    return `${participantCount} 位到齐。今晚可以聊得松一点。`;
   }
   if (hasDeep) {
-    return `${participantCount}位小伙伴集合！看来今天会有很多有深度的对话，准备好分享了吗？`;
+    return `${participantCount} 位到齐。今天的话题可能会聊得深一点。`;
   }
   if (hasCreative) {
-    return `${participantCount}位创意型选手就位！今天的话题可能会很有趣哦～`;
+    return `${participantCount} 位到齐。今天的新点子应该不少。`;
   }
-  return `${participantCount}位小伙伴都到齐啦！准备好开始有趣的破冰了吗？Let's go！`;
+  return `${participantCount} 位到齐。可以开始了。`;
 }
 
 const GAME_RECOMMENDATION_PROMPT = `你是"悦仔"，JoyJoin平台的智能破冰助手。你需要根据参与者的画像，从游戏列表中推荐最适合当前群体氛围的破冰游戏。
@@ -360,7 +360,7 @@ export async function recommendGameForParticipants(
     return {
       gameId: fallbackGame.id,
       gameName: fallbackGame.name,
-      reason: `${participantCount}人刚刚好可以玩这个游戏，简单有趣，先热热场！`
+      reason: `${participantCount} 人刚好能玩。规则简单，先热一下。`
     };
   }
 
@@ -404,7 +404,7 @@ export async function recommendGameForParticipants(
             return {
               gameId: parsed.gameId,
               gameName: recommendedGame.name,
-              reason: parsed.reason || `这个游戏很适合${participantCount}人一起玩！`
+              reason: parsed.reason || `这个游戏适合 ${participantCount} 人一起玩`
             };
           }
         }
@@ -425,21 +425,18 @@ export async function recommendGameForParticipants(
 }
 
 function getDefaultGameReason(game: GameInfo, count: number, archetypes: string[]): string {
-  const hasHighEnergy = archetypes.some(a => 
-    ['corgi', 'rooster', 'hamster_praise'].some(t => a.includes(t))
-  );
   const hasCreative = archetypes.some(a => 
     ['octopus', 'fox'].some(t => a.includes(t))
   );
   
   if (game.category === 'quick') {
-    return `${count}人玩这个刚刚好，快速热场，${hasHighEnergy ? '活力派会很喜欢！' : '简单有趣！'}`;
+    return `${count} 人玩这个刚好。规则简单，先热一下。`;
   }
   if (game.category === 'creative') {
-    return `看到有${hasCreative ? '创意型选手' : '小伙伴'}，这个脑洞游戏很适合你们！`;
+    return `这桌有${hasCreative ? '创意型的人' : '愿意想点子的人'}，这个游戏适合你们。`;
   }
   if (game.category === 'deep') {
-    return `这个游戏可以让大家更深入地了解彼此，${count}人聊起来刚刚好～`;
+    return `这个游戏能让大家多聊几句，${count} 人刚好。`;
   }
-  return `${count}人一起玩这个游戏，互动感十足！`;
+  return `${count} 人一起玩，互动会多一点。`;
 }

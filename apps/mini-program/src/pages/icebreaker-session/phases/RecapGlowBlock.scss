@@ -19,7 +19,7 @@
   line-height: 1.6;
 }
 
-// Floor-tier positive framing (spec D2/D5: 「静静发光也是光」 direction).
+// Floor-tier positive framing (spec D2/D5: 「安静待着，也是在参与」 direction).
 .recap-glow__floor-line {
   display: block;
   margin-top: $spacing-xs;
@@ -100,7 +100,7 @@
   font-size: $font-size-xs;
 }
 
-// Tier chips — qualitative words only (微光 / 暖心 / 闪闪发光).
+// Tier chips — qualitative words only (微光 / 暖心 / 高光).
 .recap-glow__tier {
   flex-shrink: 0;
   padding: 4rpx 16rpx;

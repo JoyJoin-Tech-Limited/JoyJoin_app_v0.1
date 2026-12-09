@@ -122,28 +122,28 @@ describe('squadUnboxingViewModels', () => {
 
   it('buildSquadSoulBubbleText inserts the mix clause with a comma when mix is present', () => {
     expect(buildSquadSoulBubbleText('这一桌集齐了开心柯基和太阳鸡两种能量', '今晚这桌会聊得很开')).toBe(
-      '人到齐了！这一桌集齐了开心柯基和太阳鸡两种能量，今晚这桌会聊得很开。',
+      '人到齐了！这一桌集齐了开心柯基和太阳鸡两种能量，今晚这桌会聊得很开',
     )
   })
 
   it('buildSquadSoulBubbleText omits the mix clause when mix is empty (no stranded ！，)', () => {
-    expect(buildSquadSoulBubbleText('', '今晚这桌会聊得很开')).toBe('人到齐了！今晚这桌会聊得很开。')
-    expect(buildSquadSoulBubbleText('   ', '今晚这桌会聊得很开')).toBe('人到齐了！今晚这桌会聊得很开。')
+    expect(buildSquadSoulBubbleText('', '今晚这桌会聊得很开')).toBe('人到齐了！今晚这桌会聊得很开')
+    expect(buildSquadSoulBubbleText('   ', '今晚这桌会聊得很开')).toBe('人到齐了！今晚这桌会聊得很开')
   })
 
   it('buildSquadSoulBubbleText strips trailing punctuation on the companion line', () => {
-    expect(buildSquadSoulBubbleText('', '悦仔觉得这桌会聊得很自然。')).toBe(
-      '人到齐了！悦仔觉得这桌会聊得很自然。',
+    expect(buildSquadSoulBubbleText('', '悦仔觉得这桌会聊得很自然')).toBe(
+      '人到齐了！悦仔觉得这桌会聊得很自然',
     )
     expect(buildSquadSoulBubbleText('这一桌凝聚了开心柯基的一种能量', '今晚超期待！')).toBe(
-      '人到齐了！这一桌凝聚了开心柯基的一种能量，今晚超期待。',
+      '人到齐了！这一桌凝聚了开心柯基的一种能量，今晚超期待',
     )
   })
 
   it('buildSquadSoulBubbleText falls back to mascot copy when companion is empty', () => {
-    expect(buildSquadSoulBubbleText('', '')).toBe('人到齐了！悦仔觉得这桌会聊得很自然。')
-    expect(buildSquadSoulBubbleText('', null)).toBe('人到齐了！悦仔觉得这桌会聊得很自然。')
-    expect(buildSquadSoulBubbleText('', undefined)).toBe('人到齐了！悦仔觉得这桌会聊得很自然。')
+    expect(buildSquadSoulBubbleText('', '')).toBe('人到齐了！悦仔觉得这桌会聊得很自然')
+    expect(buildSquadSoulBubbleText('', null)).toBe('人到齐了！悦仔觉得这桌会聊得很自然')
+    expect(buildSquadSoulBubbleText('', undefined)).toBe('人到齐了！悦仔觉得这桌会聊得很自然')
   })
 
   // 2026-12-02 — the `groupDynamics` leg was DELETED from this formatter. The
@@ -153,7 +153,7 @@ describe('squadUnboxingViewModels', () => {
   it('buildSquadSoulBubbleText takes exactly two legs (no groupDynamics beat)', () => {
     expect(buildSquadSoulBubbleText.length).toBe(2)
     expect(buildSquadSoulBubbleText('这一桌集齐了开心柯基和太阳鸡两种能量', '今晚这桌会聊得很开')).toBe(
-      '人到齐了！这一桌集齐了开心柯基和太阳鸡两种能量，今晚这桌会聊得很开。',
+      '人到齐了！这一桌集齐了开心柯基和太阳鸡两种能量，今晚这桌会聊得很开',
     )
   })
 
@@ -168,7 +168,7 @@ describe('squadUnboxingViewModels', () => {
   })
 
   it('buildFocusedMemberBubbleText gives the pair explanation a concise Xiaoyue voice', () => {
-    expect(buildFocusedMemberBubbleText('豆沙', '你们都喜欢从不同视角理解一件事。', [], null, {
+    expect(buildFocusedMemberBubbleText('豆沙', '你们都喜欢从不同视角理解一件事', [], null, {
       userId: 'bot-1',
       industryNicheLabel: '纪录片摄影',
       topInterests: ['城市摄影', '独立电影'],
@@ -180,7 +180,7 @@ describe('squadUnboxingViewModels', () => {
   it('buildFocusedMemberBubbleText renders the archetype beat without the banned 社交 wording (2026-08-19)', () => {
     // WeChat review hard rule: 社交 never appears in visible copy — the
     // archetype beat reads 「带着X的气质」, never 「带着X的社交气质」.
-    const text = buildFocusedMemberBubbleText('雪花', '你们都对雨天的城市有同一种偏爱。', [], null, {
+    const text = buildFocusedMemberBubbleText('雪花', '你们都对雨天的城市有同一种偏爱', [], null, {
       userId: 'bot-4',
       archetype: 'octopus',
     })
@@ -192,7 +192,7 @@ describe('squadUnboxingViewModels', () => {
     // With industry + education + interests + hometown all present, the 3-beat
     // intro plus the explanation blew past the 4-line bubble clamp and spilled
     // over the 今晚这桌 panel on device. The explanation path keeps 2 beats.
-    const text = buildFocusedMemberBubbleText('芝士', '你们都相信社区能改变城市。', [], null, {
+    const text = buildFocusedMemberBubbleText('芝士', '你们都相信社区能改变城市', [], null, {
       userId: 'bot-9',
       industryNicheLabel: '社区活动策划',
       educationLevel: '本科',
@@ -223,7 +223,7 @@ describe('squadUnboxingViewModels', () => {
       '先认识一下豆沙：这是今晚会和你同桌的新伙伴。悦仔也给你们留了个开场：问问最近看过的好电影。',
     )
     expect(buildFocusedMemberBubbleText('豆沙')).toBe(
-      '先认识一下豆沙：这是今晚会和你同桌的新伙伴。TA的气质和你正好互补——不妨先聊聊最近各自遇到的一件有趣小事。',
+      '先认识一下豆沙：这是今晚会和你同桌的新伙伴。TA的气质和你正好互补——不妨先聊聊最近各自遇到的一件有趣小事',
     )
   })
 
@@ -235,7 +235,7 @@ describe('squadUnboxingViewModels', () => {
         archetype: 'octopus',
         topInterests: ['攀岩'],
       }),
-      buildFocusedMemberBubbleText('草原', '悦仔还在整理你和草原的连接线索。', [], null, {
+      buildFocusedMemberBubbleText('草原', '悦仔还在整理你和草原的连接线索', [], null, {
         userId: 'bot-5',
         topInterests: ['社区营造'],
       }),
@@ -254,16 +254,16 @@ describe('squadUnboxingViewModels', () => {
       topInterests: ['攀岩', '科幻小说', '硬件制作'],
       hometownRegionCity: '陕西西安',
     })).toBe(
-      '先认识一下雪花：在服务机器人研发领域，喜欢攀岩、科幻小说、硬件制作，来自陕西西安。TA身上脑洞章鱼的气质，和你正好互补——今晚从攀岩聊起，说不定能互相打开新话题。',
+      '先认识一下雪花：在服务机器人研发领域，喜欢攀岩、科幻小说、硬件制作，来自陕西西安。TA身上脑洞章鱼的气质，和你正好互补——今晚从攀岩聊起，说不定能互相打开新话题',
     )
   })
 
   it('buildFocusedMemberBubbleText replaces an unhelpful connection-search explanation', () => {
-    expect(buildFocusedMemberBubbleText('草原', '悦仔还在整理你和草原的连接线索，见面后也许会有新的惊喜。', [], null, {
+    expect(buildFocusedMemberBubbleText('草原', '悦仔还在整理你和草原的连接线索，见面后也许会有新的惊喜', [], null, {
       userId: 'bot-5',
       topInterests: ['社区营造'],
     })).toBe(
-      '先认识一下草原：喜欢社区营造。TA的气质和你正好互补——今晚从社区营造聊起，说不定能互相打开新话题。',
+      '先认识一下草原：喜欢社区营造。TA的气质和你正好互补——今晚从社区营造聊起，说不定能互相打开新话题',
     )
   })
 
@@ -275,7 +275,7 @@ describe('squadUnboxingViewModels', () => {
       topInterests: ['城市摄影', '独立电影'],
       hometownRegionCity: '广东深圳',
     })).toBe(
-      '先认识一下艾米丽：在互联网产品领域，本科学历，喜欢城市摄影、独立电影。TA的气质和你正好互补——今晚从城市摄影聊起，说不定能互相打开新话题。',
+      '先认识一下艾米丽：在互联网产品领域，本科学历，喜欢城市摄影、独立电影。TA的气质和你正好互补——今晚从城市摄影聊起，说不定能互相打开新话题',
     )
   })
 
@@ -287,7 +287,7 @@ describe('squadUnboxingViewModels', () => {
       educationVisible: false,
       topInterests: ['城市摄影'],
     })).toBe(
-      '先认识一下艾米丽：在互联网产品领域，喜欢城市摄影。TA的气质和你正好互补——今晚从城市摄影聊起，说不定能互相打开新话题。',
+      '先认识一下艾米丽：在互联网产品领域，喜欢城市摄影。TA的气质和你正好互补——今晚从城市摄影聊起，说不定能互相打开新话题',
     )
   })
 
@@ -296,7 +296,7 @@ describe('squadUnboxingViewModels', () => {
       userId: 'u1',
       educationLevel: '硕士',
     })).toBe(
-      '先认识一下豆沙：硕士学历。TA的气质和你正好互补——不妨先聊聊最近各自遇到的一件有趣小事。',
+      '先认识一下豆沙：硕士学历。TA的气质和你正好互补——不妨先聊聊最近各自遇到的一件有趣小事',
     )
   })
 
@@ -343,11 +343,11 @@ describe('squadUnboxingViewModels', () => {
     })
 
     it('ships a single group-completion line for the reveal-all burst', () => {
-      expect(SQUAD_BURST_COMPLETION_BUBBLE_TEXT).toBe('全员揭晓，今晚这桌，慢慢认识。')
+      expect(SQUAD_BURST_COMPLETION_BUBBLE_TEXT).toBe('全员揭晓，今晚这桌，慢慢认识')
     })
 
     it('ships the resting tease line shown while face-down cards remain (C1)', () => {
-      expect(SQUAD_TEASE_BUBBLE_TEXT).toBe('桌友卡都扣好了，轻点翻开，看看今晚和谁一桌。')
+      expect(SQUAD_TEASE_BUBBLE_TEXT).toBe('桌友卡都扣好了，轻点翻开，看看今晚和谁一桌')
     })
 
     it('builds the hint-chip label with the live unflipped count + explicit tap verb', () => {
@@ -520,7 +520,7 @@ describe('squadUnboxingViewModels', () => {
       pairKey: 'me-a',
       chemistryScore: 88,
       connectionPoints: ['（都偏内向细腻）', '爵士乐', '旧书店'],
-      explanation: '你们都偏好深度的一对一交流。',
+      explanation: '你们都偏好深度的一对一交流',
       introAngle: '问问TA最近单曲循环的一张专辑',
     } as never
 
@@ -558,7 +558,7 @@ describe('squadUnboxingViewModels', () => {
     })
 
     it('still structures when only an explanation exists (no points, no angle)', () => {
-      const pair = { pairKey: 'me-e', chemistryScore: 63, explanation: '你们都看重稳定的节奏。' } as never
+      const pair = { pairKey: 'me-e', chemistryScore: 63, explanation: '你们都看重稳定的节奏' } as never
       const model = buildFocusedNarrativeModel(pair, { isBestPartner: false })
       expect(model).not.toBeNull()
       expect(model!.verdict).toBe('你们俩有不少可聊的点')

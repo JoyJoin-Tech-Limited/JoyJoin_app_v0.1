@@ -266,7 +266,7 @@ describe('getDuoBindingNotice（AC-6/AC-8 五条 + 两条 null）', () => {
 describe('S2 solo-confirm dialog copy (D-5 逐字)', () => {
   it('locks the four dialog strings verbatim', () => {
     expect(DUO_SOLO_CONFIRM_TITLE).toBe('这场是和 {name} 约好的')
-    expect(DUO_SOLO_CONFIRM_BODY).toBe('一个人报名也可以，只是不会和 TA 同桌。')
+    expect(DUO_SOLO_CONFIRM_BODY).toBe('一个人报名也可以，只是不会和 TA 同桌')
     expect(DUO_SOLO_CONFIRM_PRIMARY).toBe('还是一起去')
     expect(DUO_SOLO_CONFIRM_SECONDARY).toBe('就我一个人')
   })

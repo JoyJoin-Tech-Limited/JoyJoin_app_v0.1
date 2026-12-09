@@ -148,7 +148,7 @@ describe('InvitePage — duo lane pool scoping (对标平台 B1)', () => {
     )
     // The page renders the pool-scoped duo share surface, not the referral one.
     expect(await screen.findByText('本场同行码')).toBeInTheDocument()
-    expect(screen.getByText('同行码只对这场局有效，排桌锁定前截止；同一好友只计入一次。')).toBeInTheDocument()
+    expect(screen.getByText('同行码只对这场局有效 排桌锁定前截止 同一好友只计入一次')).toBeInTheDocument()
     expect(screen.queryByText('你的邀请码')).not.toBeInTheDocument()
   })
 
@@ -199,7 +199,7 @@ describe('InvitePage — duo lane pool scoping (对标平台 B1)', () => {
       expect(screen.getByText('你的邀请码')).toBeInTheDocument(),
     )
     expect(mocks.createDuoInvite).not.toHaveBeenCalled()
-    expect(screen.getByText('邀请链接长期有效，分享给朋友即可。')).toBeInTheDocument()
+    expect(screen.getByText('邀请链接长期有效，分享给朋友即可')).toBeInTheDocument()
   })
 })
 

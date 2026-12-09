@@ -19,16 +19,16 @@ const ProfileAnalyticsEventSchema = z.object({
     'profile_share_card_generated',
     'profile_share_card_error',
     'profile_view',
+    // Profile edit + hero art-window telemetry (2026-12-08). Server allowlist
+    // parity lives in routes/domains/analytics.ts and is enforced by
+    // profileAnalyticsRoutes.test.ts — an event listed here but missing there is
+    // silently dropped (HTTP 200 + success:false, nothing written), which is how
+    // `profile_edit_save` went unrecorded since the edit page shipped.
     'profile_edit_tap',
     'profile_edit_save',
-    'profile_completion',
-    'profile_avatar_load_error',
-    'connection_card_view',
-    'connection_empty_state_cta_tap',
-    'connection_empty_state_impression',
-    'identity_stage_fallback_static',
     'identity_stage_shown',
     'identity_stage_asset_error',
+    'identity_stage_fallback_static',
     'profile_personality_action_tap',
     'profile_entitlement_pill_tap',
     // Profession-persona P4 (2026-12-01): persona line view / "这不是我".

@@ -137,7 +137,7 @@ export const questionsV4ExtendedPart2: AdaptiveQuestion[] = [
     level: 3,
     category: "反刍思维",
     scenarioText: "你在意的人一直没有回你消息，已经过了大半天。",
-    questionText: "你会想到什么？",
+    questionText: "你脑子里冒出什么念头？",
     primaryTraits: ["E"],
     discriminationIndex: 0.85,
     isForcedChoice: true,
@@ -307,7 +307,7 @@ export const questionsV4ExtendedPart2: AdaptiveQuestion[] = [
     level: 3,
     category: "叙事基调",
     scenarioText: "夜深人静，回想这半年。",
-    questionText: "你想到的更多是？",
+    questionText: "你想到的通常是哪一类？",
     primaryTraits: ["P"],
     discriminationIndex: 0.85,
     isForcedChoice: true,
@@ -329,7 +329,7 @@ export const questionsV4ExtendedPart2: AdaptiveQuestion[] = [
       },
       {
         value: "D",
-        text: "各种遗憾和没做好的事情",
+        text: "各种遗憾和没做好的事",
         traitScores: { A: 0, C: 0, E: 0, O: 0, X: 0, P: -3 }
       }
     ]
@@ -381,7 +381,7 @@ export const questionsV4ExtendedPart2: AdaptiveQuestion[] = [
     level: 3,
     category: "情绪调节",
     scenarioText: "讨论时，有人当众指出你犯的小错。",
-    questionText: "你的第一反应？",
+    questionText: "你当时怎么反应？",
     primaryTraits: ["E"],
     discriminationIndex: 0.85,
     isForcedChoice: true,
@@ -393,7 +393,7 @@ export const questionsV4ExtendedPart2: AdaptiveQuestion[] = [
       },
       {
         value: "B",
-        text: "有点不好意思，很快过去",
+        text: "有点不好意思，很快就过去",
         traitScores: { A: 0, C: 0, E: 1, O: 0, X: 0, P: 0 }
       },
       {
@@ -456,17 +456,17 @@ export const questionsV4ExtendedPart2: AdaptiveQuestion[] = [
     options: [
       {
         value: "A",
-        text: "笑一下就翻篇了，照常入睡",
+        text: "笑一下就翻篇，照常入睡",
         traitScores: { A: 0, C: 0, E: 3, O: 0, X: 0, P: 0 }
       },
       {
         value: "B",
-        text: "会想一小会儿，但很快就能睡着",
+        text: "会想一小会儿，但很快睡着",
         traitScores: { A: 0, C: 0, E: 1, O: 0, X: 0, P: 0 }
       },
       {
         value: "C",
-        text: "翻来覆去想半天，睡眠质量受影响",
+        text: "翻来覆去想半天，睡不好",
         traitScores: { A: 0, C: 0, E: -1, O: 0, X: 0, P: 0 }
       },
       {
@@ -483,14 +483,14 @@ export const questionsV4ExtendedPart2: AdaptiveQuestion[] = [
     level: 3,
     category: "日常心境",
     scenarioText: "一个不太熟的人突然真诚地夸了你一句。",
-    questionText: "这件事在你心里会停留多久？",
+    questionText: "这句夸奖你能记多久？",
     primaryTraits: ["P"],
     discriminationIndex: 0.85,
     isForcedChoice: true,
     options: [
       {
         value: "A",
-        text: "能开心好几天，想起来还会偷着乐",
+        text: "能开心好几天，想起来还偷着乐",
         traitScores: { A: 0, C: 0, E: 0, O: 0, X: 0, P: 3 }
       },
       {
@@ -523,7 +523,7 @@ export const questionsV4ExtendedPart2: AdaptiveQuestion[] = [
     level: 1,
     category: "压力应对",
     scenarioText: "假期出行，到了车站才发现自己买错了票。",
-    questionText: "你的第一反应更接近？",
+    questionText: "你第一反应是什么？",
     primaryTraits: ["E"],
     isAnchor: true,
     discriminationIndex: 0.5,
@@ -541,7 +541,7 @@ export const questionsV4ExtendedPart2: AdaptiveQuestion[] = [
       },
       {
         value: "C",
-        text: "站着看票发呆，半天没动",
+        text: "站着看票，半天没动",
         traitScores: { A: 0, C: 0, E: -1, O: 0, X: 0, P: 0 }
       },
       {

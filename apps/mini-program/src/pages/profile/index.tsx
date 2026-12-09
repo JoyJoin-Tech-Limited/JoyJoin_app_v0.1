@@ -15,7 +15,7 @@ import type { PersonalStoryResponse } from '@joyjoin/shared/schema'
 import { useQuery } from '@tanstack/react-query'
 import { Image, ScrollView, Text, View } from '@tarojs/components'
 import Taro, { useDidShow } from '@tarojs/taro'
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import GuidanceTipCard from '../../components/guidance/GuidanceTipCard'
 import { discoverAnalytics } from '../../lib/analytics/discoverAnalytics'
 import ArchetypeHead from '../../components/mascot/ArchetypeHead'
@@ -50,19 +50,40 @@ import { preloadRouteAssets, preloadPredictiveAssets } from '../../lib/utils/rou
 import './index.scss'
 import {
   buildGrowthLine,
+  buildTicketWallet,
   getProfilePersonalityActionLabel,
   getProfileV17DataPolicy,
   isProfileV17Enabled,
   ARCHETYPE_FAMILY_NAME,
+  splitLevelLabel,
   stripChapterDatePrefix,
 } from './profileConstants'
 import { useProfileScroll } from './useProfileScroll'
 import ProfileNavBell from './ProfileNavBell'
 import { REGISTRATIONS_QUERY_KEY } from '../../lib/prefetchEngine'
 
+/**
+ * Three inks only work when three facts exist (2026-12-08). A lone fact is not
+ * a role with followers — promoting it to `--lead` gave the hero a second bold
+ * line that competed with the name, so a single fact stays at `--mid`.
+ * The page can't tell which slot a fact came from (the builder owns dedupe and
+ * order), so the rule is positional and total, not semantic.
+ */
+function identityPartTone(index: number, total: number): 'lead' | 'mid' | 'tail' {
+  if (total === 1) return 'mid'
+  if (index === 0) return 'lead'
+  return index === 1 ? 'mid' : 'tail'
+}
+
 export default function ProfilePage() {
   const { authLoading, authUser, renderGate } = useMiniPageGate()
   const profileV17Enabled = isProfileV17Enabled(authUser)
+  // The card is only revisitable once the profile is finished. A mid-onboarding
+  // user still owes a step, and `useAuthGuard` would replace them away from the
+  // card on arrival — the same condition the card itself uses to decide whether
+  // `?mode=review` is honoured (nextStep absent or `discover`).
+  const entryCardRowVisible =
+    profileV17Enabled && (!authUser?.nextStep || authUser.nextStep === 'discover')
   const profileV17DataPolicy = getProfileV17DataPolicy(authUser)
   const pixelAvatarEnabled = profileV17Enabled
     && authUser?.features?.profilePixelAvatarEnabled === true
@@ -313,15 +334,46 @@ export default function ProfilePage() {
     writeProfileTabDotCount(pendingEntitlementCount)
   }, [pendingEntitlementCount])
 
-  // 优惠券 row (AC-9): coupons are a list row now — it renders only when the
-  // user actually holds one, never as a fixed pill slot. The shell query is
-  // the single source; a failed shell simply hides the row.
-  const availableCouponCount = profileShellQuery.data?.coupons?.availableCount ?? 0
+  // 票夹 (2026-12-08 profile-pass): the 优惠券 list ROW became a card, and the
+  // card finally spends `entitlement` — a field the profile shell has always
+  // returned and no surface ever read (the strip was removed in the reduction
+  // pass; `profile-entitlement-strip` must stay gone). One fact, one home: the
+  // row is deleted, not duplicated.
+  const ticketWallet = useMemo(() => buildTicketWallet({
+    entitlement: profileShellQuery.data?.entitlement ?? null,
+    coupons: profileShellQuery.data?.coupons?.coupons ?? null,
+    availableCouponCount: profileShellQuery.data?.coupons?.availableCount ?? 0,
+  }), [profileShellQuery.data])
 
-  const handleCouponEntryTap = useCallback(() => {
+  // The wallet's fact line is one hairline row that may ellipsis at 320px.
+  // Segments (not a pre-joined string) so the money keeps its own ink while the
+  // plan note stays quiet.
+  const walletMetaSegments = useMemo(() => {
+    const segments: Array<{ text: string; tone: 'muted' | 'coupon' | 'sep' }> = []
+    const push = (text: string | null | undefined, tone: 'muted' | 'coupon') => {
+      if (!text) return
+      if (segments.length > 0) segments.push({ text: '·', tone: 'sep' })
+      segments.push({ text, tone })
+    }
+    push(ticketWallet.balance?.note ?? ticketWallet.statusLine, 'muted')
+    push(ticketWallet.coupon?.value, 'coupon')
+    push(ticketWallet.coupon?.note, 'muted')
+    return segments
+  }, [ticketWallet])
+
+  // One-CTA rule (2026-12-08): while the Duo card is on screen it owns the
+  // page's only action, so the wallet drops to a read-only receipt. The states
+  // are mutually exclusive by construction, not by subtracting buttons.
+  const walletCtaVisible = !showDuoCard
+
+  const handleWalletCta = useCallback(() => {
     haptics('light')
-    profileAnalytics.track('profile_entitlement_pill_tap', { pill: 'coupon' })
-    void Taro.navigateTo({ url: MINI_PROGRAM_ROUTES.rewards })
+    // Reuses the existing event so the server allowlist needs no change; the
+    // pill value is the discriminator.
+    profileAnalytics.track('profile_entitlement_pill_tap', { pill: 'wallet_cta' })
+    // Same call shape as rewards/index.tsx:244 — switchTab has no failure path
+    // worth handling here (发现 is a tab page), so it is not chained on.
+    void Taro.switchTab({ url: MINI_PROGRAM_ROUTES.discover })
   }, [])
 
   const handleStoryEntryTap = useCallback(() => {
@@ -357,9 +409,16 @@ export default function ProfilePage() {
 
   // Seal ring: ONE archetype-tinted hairline around the print matte. rgba only —
   // WeChat WXSS drops hsla(). No archetype yet → the SCSS soft primary tint.
+  // 2026-12-08: the ring was 0.5 alpha, i.e. invisible on paper; 0.85 plus an
+  // archetype-tinted drop shadow turns the medallion into a sticker sitting on
+  // the print instead of a hole in it.
   const sealRingStyle = useMemo(() => {
     if (!archetype) return undefined
-    return { borderColor: formatHSLAsRGBA(getArchetypeHSL(archetype), 0.5) }
+    const hsl = getArchetypeHSL(archetype)
+    return {
+      borderColor: formatHSLAsRGBA(hsl, 0.85),
+      boxShadow: `0 12rpx 28rpx ${formatHSLAsRGBA(hsl, 0.14)}`,
+    }
   }, [archetype])
 
   // The archetype is TYPE, not a pill: one contrast-safe accent ink.
@@ -377,7 +436,7 @@ export default function ProfilePage() {
   }, [archetype])
   const sealImageSrc = sealSource === 'webp' ? sealAsset?.webp : sealAsset?.png
 
-  const handleOpenPersonalityType = async (source: 'fallback_row') => {
+  const handleOpenPersonalityType = async (source: 'fallback_row' | 'entry_row') => {
     haptics('light')
     profileAnalytics.track('profile_personality_action_tap', { source })
 
@@ -408,6 +467,57 @@ export default function ProfilePage() {
       try {
         await Taro.showToast({
           title: '设置没有打开，请稍后再试',
+          icon: 'none',
+        })
+      } catch {
+        // Keep Profile usable if the platform toast is unavailable.
+      }
+    }
+  }
+
+  // 2026-12-08: 入场卡 review mode. `?mode=review` is only a request — the page
+  // itself decides from the server's nextStep, so a user who still owes an
+  // onboarding step can never lose the 确认 CTA from here.
+  const handleOpenEntryCard = async () => {
+    try {
+      haptics('light')
+    } catch {
+      // Optional device feedback must never block navigation.
+    }
+    profileAnalytics.track('profile_menu_tap', { menu: 'entry_card' })
+    try {
+      await Taro.navigateTo({ url: `${MINI_PROGRAM_ROUTES.profileReview}?mode=review` })
+    } catch (error) {
+      logError('profile:open_entry_card_fail', { error: String(error) })
+      try {
+        await Taro.showToast({
+          title: '入场卡没有打开，请稍后再试',
+          icon: 'none',
+        })
+      } catch {
+        // Keep Profile usable if the platform toast is unavailable.
+      }
+    }
+  }
+
+  // 2026-12-08: 编辑资料 was reachable only through 设置与服务 (two taps inside a
+  // utility page), so the profile tab could not correct a fact about itself.
+  // Same shape as handleOpenSettings: haptics are optional device feedback and
+  // must never block navigation, and a failed push keeps the page usable.
+  const handleOpenEditProfile = async () => {
+    try {
+      haptics('light')
+    } catch {
+      // Optional device feedback must never block the edit workflow.
+    }
+    profileAnalytics.track('profile_menu_tap', { menu: 'edit-profile', source: 'profile_entries' })
+    try {
+      await Taro.navigateTo({ url: MINI_PROGRAM_ROUTES.editProfile })
+    } catch (error) {
+      logError('profile:open_edit_fail', { error: String(error) })
+      try {
+        await Taro.showToast({
+          title: '资料页没有打开，请稍后再试',
           icon: 'none',
         })
       } catch {
@@ -555,17 +665,59 @@ export default function ProfilePage() {
                   </>
                 )}
               </View>
-              {entryCardFace.identityLine && (
-                <Text className='profile-page__identity-meta'>{entryCardFace.identityLine}</Text>
+              {/* Meta row, three inks (2026-12-08): role leads, life stage
+                  recedes, city is the quietest. The separator is a hairline
+                  instead of a middot so the line stops reading as one long
+                  sentence. Parts come from `buildEntryCardFace` — the page
+                  never re-derives or re-splits the run. */}
+              {entryCardFace.identityParts.length > 0 && (
+                <View className='profile-page__identity-meta'>
+                  {entryCardFace.identityParts.map((part, index) => (
+                    <Fragment key={`${index}-${part}`}>
+                      {index > 0 && (
+                        <View className='profile-page__identity-meta-sep' aria-hidden='true' />
+                      )}
+                      <Text
+                        className={`profile-page__identity-meta-part profile-page__identity-meta-part--${identityPartTone(index, entryCardFace.identityParts.length)}`}
+                      >
+                        {part}
+                      </Text>
+                    </Fragment>
+                  ))}
+                </View>
               )}
               {bio && <Text className='profile-page__identity-bio'>{bio}</Text>}
             </View>
 
-            {/* Stub: standing on the left, next milestone on the right. Two
-                inks under one hairline — the card's own claim, not a stat tile. */}
+            {/* Stub → ticket tear line (2026-12-08): a die-cut perforation plus
+                two punched notches make the hero read as a ticket instead of a
+                card. Standing left, next milestone right; the two ends are
+                separated by the gap and by weight, not by a second rule — the
+                perforation above already divides this band from the body. */}
             {passStub && (
               <View className='profile-page__identity-stub' data-testid='profile-stub'>
-                <Text className='profile-page__identity-stub-left'>{passStub.left}</Text>
+                <View className='profile-page__identity-stub-perforation' aria-hidden='true' />
+                <View
+                  className='profile-page__identity-stub-notch profile-page__identity-stub-notch--left'
+                  aria-hidden='true'
+                />
+                <View
+                  className='profile-page__identity-stub-notch profile-page__identity-stub-notch--right'
+                  aria-hidden='true'
+                />
+                {/* View, not Text: the run is split so「Lv.」can be set as a unit
+                    marker, and a View parent keeps the parts as real flex items
+                    (nested Text-in-Text lay-out is not reliable in WXML). */}
+                <View className='profile-page__identity-stub-left'>
+                  {splitLevelLabel(passStub.left).map((part, index) => (
+                    <Text
+                      key={`${index}-${part.text}`}
+                      className={part.marker ? 'profile-page__identity-stub-level-marker' : ''}
+                    >
+                      {part.text}
+                    </Text>
+                  ))}
+                </View>
                 <Text className='profile-page__identity-stub-right'>{passStub.right}</Text>
               </View>
             )}
@@ -605,9 +757,114 @@ export default function ProfilePage() {
           </View>
         )}
 
-        {/* Block 3 — 入口列表 (AC-1/AC-8): 我的故事 / 优惠券 / 设置. Coupons
-            exist only as a row while the user holds one (AC-9). */}
+        {/* 票夹 (2026-12-08 profile-pass): the only card this pass adds, and it
+            replaced the 优惠券 row rather than sitting beside it. Credits lead,
+            the soonest coupon follows, one CTA. Fail-closed: no credits, no
+            coupon, no status → the card does not render at all. */}
+        {ticketWallet.hasContent && (
+          <View className='profile-page__wallet' data-testid='profile-wallet'>
+            <View className='profile-page__wallet-main'>
+              <Text className='profile-page__wallet-kicker'>票夹</Text>
+              {ticketWallet.balance && (
+                <View className='profile-page__wallet-balance'>
+                  <Text className='profile-page__wallet-balance-value'>
+                    {ticketWallet.balance.value}
+                  </Text>
+                  <Text className='profile-page__wallet-balance-unit'>
+                    {ticketWallet.balance.unit}
+                  </Text>
+                </View>
+              )}
+              {walletMetaSegments.length > 0 && (
+                <View className='profile-page__wallet-meta'>
+                  {walletMetaSegments.map((segment, index) => (
+                    <Text
+                      key={`${segment.tone}-${index}`}
+                      className={`profile-page__wallet-meta-part profile-page__wallet-meta-part--${segment.tone}`}
+                    >
+                      {segment.text}
+                    </Text>
+                  ))}
+                </View>
+              )}
+            </View>
+            {walletCtaVisible && (
+              <View
+                className='profile-page__wallet-cta'
+                hoverClass='profile-page__wallet-cta--pressed'
+                onClick={handleWalletCta}
+                role='button'
+                aria-label='去发现页挑一场'
+                data-testid='profile-wallet-cta'
+              >
+                <Text className='profile-page__wallet-cta-text'>选一场</Text>
+              </View>
+            )}
+          </View>
+        )}
+
+        {/* Block 3 — 入口列表 (AC-1/AC-8). Coupons moved into the 票夹 card above
+            (2026-12-08). 我的入场卡 / 氛围报告 / 编辑资料 join the list on
+            2026-12-08 so the tab can show and correct itself instead of only
+            pointing outward: the card was unreachable (it is an onboarding step,
+            so a naive link bounced to 发现), the report had no path at all for a
+            completed user, and edit sat two taps inside a utility page. All three
+            rows are gated on the redesign flag — the legacy fallback hero already
+            carries the personality action — and the card row additionally waits
+            for a finished profile (no nextStep, or `discover`), because the card
+            would bounce a mid-onboarding user back to their owed step. */}
         <View className='profile-page__entries' data-testid='profile-entries'>
+          {entryCardRowVisible && (
+            <View
+              className='profile-page__entry-row'
+              hoverClass='profile-page__entry-row--pressed'
+              onClick={() => {
+                void handleOpenEntryCard()
+              }}
+              role='button'
+              aria-label='打开我的入场卡'
+              data-testid='profile-entry-card'
+            >
+              <View className='profile-page__entry-row-main'>
+                <Text className='profile-page__entry-row-label'>我的入场卡</Text>
+              </View>
+              <View className='profile-page__entry-row-chevron' aria-hidden='true' />
+            </View>
+          )}
+          {profileV17Enabled && (
+            <View
+              className='profile-page__entry-row'
+              hoverClass='profile-page__entry-row--pressed'
+              onClick={() => {
+                void handleOpenPersonalityType('entry_row')
+              }}
+              role='button'
+              aria-label={personalityActionLabel}
+              data-testid='profile-report-entry'
+            >
+              <View className='profile-page__entry-row-main'>
+                <Text className='profile-page__entry-row-label'>{personalityActionLabel}</Text>
+              </View>
+              <View className='profile-page__entry-row-chevron' aria-hidden='true' />
+            </View>
+          )}
+          {profileV17Enabled && (
+            <View
+              className='profile-page__entry-row'
+              hoverClass='profile-page__entry-row--pressed'
+              onClick={() => {
+                void handleOpenEditProfile()
+              }}
+              role='button'
+              aria-label='编辑资料'
+              data-testid='profile-edit-entry'
+            >
+              <View className='profile-page__entry-row-main'>
+                <Text className='profile-page__entry-row-label'>编辑资料</Text>
+              </View>
+              <View className='profile-page__entry-row-chevron' aria-hidden='true' />
+            </View>
+          )}
           {profileV17DataPolicy.personalStoryEnabled && (
             <View
               className='profile-page__entry-row'
@@ -622,22 +879,6 @@ export default function ProfilePage() {
                 {storyEntryNote && (
                   <Text className='profile-page__entry-row-note'>{storyEntryNote}</Text>
                 )}
-              </View>
-              <View className='profile-page__entry-row-chevron' aria-hidden='true' />
-            </View>
-          )}
-          {availableCouponCount > 0 && (
-            <View
-              className='profile-page__entry-row'
-              hoverClass='profile-page__entry-row--pressed'
-              onClick={handleCouponEntryTap}
-              role='button'
-              aria-label={`优惠券 ${availableCouponCount} 张可用`}
-              data-testid='profile-coupon-entry'
-            >
-              <View className='profile-page__entry-row-main'>
-                <Text className='profile-page__entry-row-label'>优惠券</Text>
-                <Text className='profile-page__entry-row-note'>{`${availableCouponCount} 张可用`}</Text>
               </View>
               <View className='profile-page__entry-row-chevron' aria-hidden='true' />
             </View>

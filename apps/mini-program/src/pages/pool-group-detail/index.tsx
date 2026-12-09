@@ -514,7 +514,7 @@ export default function PoolGroupDetailPage() {
         ) : null}
         <Text className='pool-group-detail__title'>{pool.title || '你的小队详情已解锁'}</Text>
         <Text className='pool-group-detail__subtitle'>
-          {group.matchExplanation || pool.description || '见面信息已经为你准备好，出发前再确认一次时间和地点。'}
+          {group.matchExplanation || pool.description || '出发前再确认一次时间和地点'}
         </Text>
         {isAnalysisLoading ? (
           <Text className='pool-group-detail__analysis-hint'>正在加载悦仔解析…</Text>
@@ -523,7 +523,6 @@ export default function PoolGroupDetailPage() {
           <Card className='pool-group-detail__analysis-card'>
             <View className='pool-group-detail__analysis-header'>
               <Text className='pool-group-detail__analysis-label'>悦仔 · 这桌氛围</Text>
-              <AIGCLabel meta={groupAnalysis.meta?.aigc} />
             </View>
             <Text className='pool-group-detail__analysis-body'>{groupAnalysis.groupDynamics}</Text>
             {groupAnalysis.iceBreakers && groupAnalysis.iceBreakers.length > 0 ? (
@@ -532,13 +531,17 @@ export default function PoolGroupDetailPage() {
               </Text>
             ) : null}
             {aigcLabelsEnabled && (
-              <AIContentReportButton
-                className='pool-group-detail__analysis-report'
-                options={{
-                  reason: '举报“这桌氛围”AI 生成内容',
-                  relatedEventId: poolGroup?.group.id ?? poolGroup?.pool.id,
-                }}
-              />
+              <View className='pool-group-detail__analysis-footer'>
+                <AIGCLabel meta={groupAnalysis.meta?.aigc} />
+                <AIContentReportButton
+                  variant='text'
+                  className='pool-group-detail__analysis-report'
+                  options={{
+                    reason: '举报“这桌氛围”AI 生成内容',
+                    relatedEventId: poolGroup?.group.id ?? poolGroup?.pool.id,
+                  }}
+                />
+              </View>
             )}
             <GroupAnalysisSourceHint analysis={groupAnalysis} />
           </Card>
@@ -667,7 +670,7 @@ export default function PoolGroupDetailPage() {
         <Card className='pool-group-detail__notice-card pool-group-detail__notice-card--collapse'>
           <Text className='pool-group-detail__notice-title'>这次没能成行</Text>
           <Text className='pool-group-detail__notice-text'>
-            报名费已退回。已为你优先保留下一场的排桌资格
+            报名费已退回 已为你优先保留下一场的排桌资格
           </Text>
         </Card>
       ) : null}
@@ -675,7 +678,7 @@ export default function PoolGroupDetailPage() {
       {!isCollapsedGroup && vacatedSeatCount > 0 ? (
         <Card className='pool-group-detail__notice-card'>
           <Text className='pool-group-detail__notice-text'>
-            {`有位伙伴临时来不了，今晚这桌 ${groupSeatVacancy.displayCount} 人。`}
+            {`有位伙伴临时来不了 今晚这桌 ${groupSeatVacancy.displayCount} 人`}
           </Text>
         </Card>
       ) : null}

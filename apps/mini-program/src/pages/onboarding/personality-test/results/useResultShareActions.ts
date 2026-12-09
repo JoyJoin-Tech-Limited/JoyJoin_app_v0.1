@@ -325,7 +325,7 @@ export function useResultShareActions(deps: ResultShareActionsDeps) {
     try {
       const { confirm } = await Taro.showModal({
         title: '需要相册权限',
-        content: '保存卡片到相册需要您授权访问相册。',
+        content: '保存卡片到相册需要您授权访问相册',
         confirmText: '去设置',
         cancelText: '取消',
       })
@@ -773,7 +773,7 @@ export function useResultShareActions(deps: ResultShareActionsDeps) {
         primaryArchetype: displayArchetypeName,
       })
       if (canPresentUi(epoch)) {
-        void Taro.showToast({ title: '卡片没生成，再试一次。', icon: 'none', duration: 2500 })
+        void Taro.showToast({ title: '卡片没生成，再试一次', icon: 'none', duration: 2500 })
       }
       setPosterError(true)
     } finally {
@@ -867,7 +867,7 @@ export function useResultShareActions(deps: ResultShareActionsDeps) {
         primaryArchetype: displayArchetypeName,
       })
       void Taro.showToast({
-        title: '短片没生成，先用静态卡面分享。',
+        title: '短片没生成，先用静态卡面分享',
         icon: 'none',
         duration: 2500,
       })

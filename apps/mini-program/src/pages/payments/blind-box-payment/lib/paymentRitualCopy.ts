@@ -11,18 +11,18 @@ import type { ArchetypeFamily } from './paymentRitualState'
 // ─── Archetype-Specific Opening Lines (Delight + Identity) ───
 
 const ARCHETYPE_OPENING_LINES: Record<string, string> = {
-  corgi: '嘿，小太阳。悦仔给你留了个前排位置，这边请～',
-  rooster: '嘿，发光体。悦仔给你留了最亮的那盏聚光灯。',
-  hamster_praise: '嘿，夸夸大使。这里有人急需你的赞美能量。',
-  fox: '嘿，故事收集者。今晚的局，缺一个会讲故事的你。',
-  dolphin_calm: '嘿，定海神针。这桌人需要你镇场子。',
-  spider: '嘿，洞察者。悦仔猜你已经看透这个局的走向了。',
-  koala: '嘿，温柔结界。这桌需要你这种让人安心的存在。',
-  octopus: '嘿，多线程玩家。这局复杂度刚好配得上你。',
-  owl: '嘿，深夜哲学家。这桌人等着听你的见解。',
-  elephant: '嘿，靠谱担当。有你在，这局稳了。',
-  turtle: '嘿，长期主义者。慢慢来，对的人值得你花时间。',
-  cat: '嘿，独立观察者。这局有趣到值得你打破独处的标准。',
+  corgi: '嘿，小太阳。这桌给你留了个位置。',
+  rooster: '嘿，小太阳鸡。这桌的灯已经给你留着。',
+  hamster_praise: '嘿，夸夸大使。这桌有人值得你夸一句。',
+  fox: '嘿，故事收集者。今晚这桌，想听你讲一个。',
+  dolphin_calm: '嘿，定海神针。有人急了，你会先听完。',
+  spider: '嘿，洞察者。这桌谁和谁熟，你应该看出来了。',
+  koala: '嘿，树洞。这桌有人想多说两句。',
+  octopus: '嘿，多线程玩家。这桌话题跳得快，你应该跟得上。',
+  owl: '嘿，深夜哲学家。这桌有个问题，想听你怎么看。',
+  elephant: '嘿，靠谱担当。点菜、买单，你会先安排好。',
+  turtle: '嘿，长期主义者。想清楚再报名，也不迟。',
+  cat: '嘿，独立观察者。这局不大，你可以先看看。',
 }
 
 const FAMILY_TRAITS: Record<ArchetypeFamily, string> = {
@@ -52,27 +52,27 @@ export function getActICopy(
   const trait = FAMILY_TRAITS[family]
 
   if (name) {
-    const opening = ARCHETYPE_OPENING_LINES[archetype!] || `嘿，${trait}的${name}。悦仔给你留了个前排位置。`
+    const opening = ARCHETYPE_OPENING_LINES[archetype!] || `嘿，${trait}的${name}。这桌给你留了个位置。`
 
     return {
-      title: '准备好了吗？下一场局在等你',
+      title: '下一场局在等你',
       subtitle: hasContextActivity
-        ? '聚光灯已经就位，该你上场了'
-        : `${name}的局，从来不会无聊`,
+        ? '活动详情都在下面'
+        : '这桌的节奏，可能正合你',
       xiaoyueLine: opening,
-      progressHint: '第一步：认识同频的人',
+      progressHint: '第一步：看看这场局',
       communitySubline: weeklyEvents > 0
-        ? `本周${weeklyEvents}场局，有人和你一样，在等一个对的活动`
-        : '有人和你一样，在等一个对的活动',
+        ? `本周有 ${weeklyEvents} 场局在报名`
+        : '这周有新局在报名',
     }
   }
 
   return {
-    title: '准备好了吗？下一场相遇在等你',
-    subtitle: '这里的故事，缺一个主角',
-    xiaoyueLine: '嘿，探索者。悦仔给你留了个前排位置。',
-    progressHint: '第一步：认识同频的人',
-    communitySubline: '有人和你一样，在等一个对的开始',
+    title: '下一场局在等你',
+    subtitle: '先看看这场局',
+    xiaoyueLine: '嘿，探索者。这桌给你留了个位置。',
+    progressHint: '第一步：看看这场局',
+    communitySubline: '看看有没有合适的局',
   }
 }
 
@@ -94,32 +94,32 @@ export function getActIICopy(
   const name = archetype ? ARCHETYPE_BY_ID[archetype]?.nameCn ?? '探索者' : null
 
   const familyInvitations: Record<ArchetypeFamily, string> = {
-    warm: '这里有和你一样热情的人，在等一个发光的机会',
-    cool: '这里有和你一样洒脱的人，在等一场不刻意的局',
-    fire: '这里有和你一样明亮的人，在等一个被看见的舞台',
-    calm: '这里有和你一样从容的人，在等一次走心的对话',
+    warm: '这里有和你一样愿意先开口的人',
+    cool: '这里有和你一样不用一直找话题的人',
+    fire: '这里有和你一样喜欢热闹的人',
+    calm: '这里有和你一样想聊深一点的人',
   }
 
   if (name) {
     return {
-      heroTitle: `作为${name}的你，天生属于这里`,
+      heroTitle: '这桌的节奏，可能正合你',
       heroSubline: familyInvitations[family],
       contextLine: contextActivity
-        ? `你刚看了《${contextActivity}》——那桌人需要你`
+        ? `你刚看了《${contextActivity}》——看看这桌合不合你`
         : undefined,
-      revealLine: '悦仔为你挑选了最适合的参与方式',
-      invitationLine: '不是所有人都能加入，但你可以',
+      revealLine: '选一种适合你的参与方式',
+      invitationLine: '名额确认后，就能进这桌',
     }
   }
 
   return {
-    heroTitle: '你身上有种特别的气质',
-    heroSubline: '悦仔一眼就能认出来',
+    heroTitle: '你可能会喜欢这桌的节奏',
+    heroSubline: '先看看时间和地点',
     contextLine: contextActivity
-      ? `你刚看了《${contextActivity}》——那场局在等你`
+      ? `你刚看了《${contextActivity}》——看看这场局`
       : undefined,
-    revealLine: '悦仔为你挑选了最适合的参与方式',
-    invitationLine: '不是所有人都能加入，但你可以',
+    revealLine: '选一种适合你的参与方式',
+    invitationLine: '名额确认后，就能进这桌',
   }
 }
 
@@ -146,59 +146,57 @@ export function getActIIICopy(archetype: string | null): ActIIICopy {
   // Archetype-specific reasons for plan choice (Understood)
   const planReasons: Record<string, Record<string, string>> = {
     corgi: {
-      vip_monthly: '这个月去发光吧，小太阳',
-      vip_quarterly: '三个月，足够你照亮整个社群',
-      pack_3: '三次机会，三次被看见的时刻',
-      pack_6: '六次活动，六次让更多人认识你的机会',
+      vip_monthly: '这个月，每周都有局可以报',
+      vip_quarterly: '三个月，够你认识一群熟人',
+      pack_3: '三次报名，三个不同的局',
+      pack_6: '六次报名，六桌不同的人',
     },
     rooster: {
-      vip_monthly: '这一个月，舞台是你的',
-      vip_quarterly: '三个月的聚光灯，够你发挥了',
-      pack_3: '三次出场，三次惊艳',
-      pack_6: '六次登台，六次发光',
+      vip_monthly: '这个月，想去就去',
+      vip_quarterly: '三个月，够把常去的局摸熟',
+      pack_3: '三次报名，三次都能用上',
+      pack_6: '六次报名，慢慢挑合适的局',
     },
     fox: {
-      vip_monthly: '一个月，足够收集一打新故事',
-      vip_quarterly: '三个月，你的故事本会被填满',
-      pack_3: '三个局，三段值得回味的对话',
-      pack_6: '六个局，六个新朋友的故事',
+      vip_monthly: '一个月，够试几个没去过的局',
+      vip_quarterly: '三个月，能试的地方更多',
+      pack_3: '三个局，三种不同的玩法',
+      pack_6: '六个局，够你挑着去',
     },
     dolphin_calm: {
-      vip_monthly: '一个月，慢慢认识，不赶时间',
-      vip_quarterly: '三个月，足够让同好变成朋友',
-      pack_3: '三次机会，三次深度的交流',
-      pack_6: '六次活动，六次静水流深的交流',
+      vip_monthly: '一个月，慢慢看，不赶时间',
+      vip_quarterly: '三个月，够把聊得来的人见熟',
+      pack_3: '三次报名，三次慢慢聊',
+      pack_6: '六次报名，够你把话聊深',
     },
     default: {
-      vip_monthly: '这个月，去遇见合拍的活动伙伴',
-      vip_quarterly: '三个月，慢慢认识同频的人',
-      pack_3: '三次机会，三场不一样的故事',
-      pack_6: '六次活动，足够遇见合拍',
+      vip_monthly: '这个月，遇到合适的局就报',
+      vip_quarterly: '三个月，够认识几个聊得来的人',
+      pack_3: '三次报名，三场不同的局',
+      pack_6: '六次报名，够你挑合适的局',
     },
   }
 
   const reasons = (archetype && planReasons[archetype]) || planReasons.default
 
   return {
-    sectionTitle: '选一条路，打开属于你的夜晚',
+    sectionTitle: '选择你的参与方式',
     sectionSubline: name
-      ? `${name}的局，从来不会无聊`
-      : '每一条路，都通向不一样的故事',
+      ? `${name}的局，按你的节奏来`
+      : '按你的节奏来',
     progressLabel: '第二步：选择你的参与方式',
     planDescriptions: {
-      vip_monthly: '三十天，随心的局。想走就走。',
-      vip_quarterly: '一季陪伴，慢慢认识同频的人',
-      pack_3: '三次机会，三场不一样的故事',
-      pack_6: '六次活动，足够遇见合拍',
+      vip_monthly: '三十天，合适的局都能报',
+      vip_quarterly: '三个月，够认识几个聊得来的人',
+      pack_3: '三次报名，三场不同的局',
+      pack_6: '六次报名，够你挑合适的局',
     },
     planReasons: reasons,
     xiaoyueReactions: {
-      vip_monthly: name
-        ? `好选择。这一个月，去发光吧，${name}。`
-        : '好选择。这一个月，去发光吧。',
-      vip_quarterly: '三个月的陪伴，慢慢认识，不赶时间。',
-      pack_3: '先试试看？悦仔猜你会回来选月的。',
-      pack_6: '六次机会，足够找到合拍的活动伙伴。',
+      vip_monthly: '好选择。这个月有合适的局就报。',
+      vip_quarterly: '三个月，够你慢慢挑。',
+      pack_3: '三次够你先试试。',
+      pack_6: '六次，够你挑到合适的局。',
     },
     valueAnchorLabels: {
       perSession: '每次仅需',
@@ -325,18 +323,18 @@ export function getZeroCouponCopy(): string {
 
 export function getArchetypeValueProposition(archetype: string | null): string | null {
   const propositions: Record<string, string> = {
-    corgi: '你的阳光会感染整桌人',
-    rooster: '你的光芒会让这个局更亮',
-    hamster_praise: '你的赞美会打开所有人的话匣子',
-    fox: '你的故事会让这个夜晚值得记住',
-    dolphin_calm: '你的沉稳会让所有人感到安心',
-    spider: '你的洞察会让对话走向更深处',
-    koala: '你的温柔会让这个空间充满安全感',
-    octopus: '你的多面性会让这个局充满惊喜',
-    owl: '你的智慧会让这个对话升维',
-    elephant: '你的靠谱会让这个局稳如磐石',
-    turtle: '你的耐心会让你遇见合拍的活动伙伴',
-    cat: '你的独立视角会让所有人耳目一新',
+    corgi: '你一开口，桌上就有人接',
+    rooster: '你会记得谁杯子空了',
+    hamster_praise: '你夸人能说出具体哪里好',
+    fox: '你讲的事，别人会想听下去',
+    dolphin_calm: '有人急了，你的语速还是那样',
+    spider: '谁和谁熟，你看一会儿就知道',
+    koala: '你不急着给办法，会先听完',
+    octopus: '你接话会拐到别处，又绕回来',
+    owl: '你会先问一句，再下判断',
+    elephant: '点菜、买单、时间，你会先安排好',
+    turtle: '你先看一圈，熟了才开口',
+    cat: '你会先找不显眼的位置坐下',
   }
 
   return archetype ? propositions[archetype] || null : null
@@ -345,30 +343,30 @@ export function getArchetypeValueProposition(archetype: string | null): string |
 // ─── Easter Eggs (Delight) ───
 
 const EASTER_EGG_LINES = [
-  '再点我一下，有惊喜哦～',
-  '悦仔今天心情很好，因为你来了。',
-  '你知道吗？你的类型在这个局里很抢手。',
-  '偷偷告诉你，这个局缺一个像你这样的人。',
+  '再点一下，也不会打折。',
+  '悦仔在，有问题可以问。',
+  '你已经看了挺久，慢慢决定。',
+  '报名截止时间写在活动详情里。',
 ]
 
 // ─── Hesitation Nudge (Delight + Understood) ───
 
 const HESITATION_LINES: Record<ArchetypeFamily, string[]> = {
   warm: [
-    '还在犹豫吗？悦仔第一次付款也紧张呢，但加入后真的超开心',
-    '别紧张，这里的每个人都和你一样，第一次都有点忐忑',
+    '还在犹豫？可以先看看活动详情再决定',
+    '第一次参加，先看看当天的安排',
   ],
   cool: [
-    '思考很对。不过这里的局，确实值得你去看看',
-    '理性分析没问题，但有时候直觉更准确。你觉得呢？',
+    '想清楚再决定，活动详情里都有',
+    '活动时间、地点、人数都写在详情里',
   ],
   fire: [
-    '别怂啊，你的同类都在等你上桌呢',
-    '犹豫不像你。冲一下，这个局需要你',
+    '名额还在，决定好了再报名',
+    '先看详情，合适再报名',
   ],
   calm: [
-    '慢慢来，不着急。不过席位确实在减少哦',
-    '仔细考虑是对的，但好机会也不会一直等',
+    '不着急，名额和截止时间都写在详情里',
+    '报名截止时间写在详情里，按那个来',
   ],
 }
 

@@ -5,6 +5,8 @@ import { dirname, join } from "node:path";
 import type { AdminUserDto } from "@shared/api/adminUser";
 import {
   calculateAdminProfileCompleteness,
+  normalizeAdminUserSegment,
+  normalizeAdminUserSort,
   toAdminUserDto,
 } from "../routes/domains/adminUsers";
 
@@ -286,7 +288,9 @@ describe("admin user data alignment", () => {
         "wechatContactIdSetAt",
         "createdAt",
         "updatedAt",
+        "lastLoginAt",
         "interestsTop",
+        "segmentFacts",
         "profileCompleteness",
       ];
 
@@ -296,6 +300,42 @@ describe("admin user data alignment", () => {
       for (const key of allowList) {
         expect(keys).toContain(key);
       }
+    });
+  });
+
+  describe("segment contract", () => {
+    it("normalizes unknown filters to all and preserves legacy deep-link keys", () => {
+      expect(normalizeAdminUserSegment("tested_no_booking")).toBe("tested_no_booking");
+      expect(normalizeAdminUserSegment("repeat")).toBe("repeat");
+      expect(normalizeAdminUserSegment("banned")).toBe("banned");
+      expect(normalizeAdminUserSegment("stuck")).toBe("stuck");
+      expect(normalizeAdminUserSegment("nonsense")).toBe("all");
+      expect(normalizeAdminUserSegment(undefined)).toBe("all");
+    });
+
+    it("applies deterministic segment defaults and honors an explicit sort", () => {
+      expect(normalizeAdminUserSort(undefined, "repeat")).toBe("events_desc");
+      expect(normalizeAdminUserSort(undefined, "attended")).toBe("last_attended_desc");
+      expect(normalizeAdminUserSort(undefined, "tested_no_booking")).toBe("created_desc");
+      expect(normalizeAdminUserSort("created_asc", "repeat")).toBe("created_asc");
+      expect(normalizeAdminUserSort("bogus", "all")).toBe("created_desc");
+    });
+
+    it("passes segment facts through the DTO and defaults them to null", () => {
+      const user = { id: "u1" };
+      const profileCompleteness = calculateAdminProfileCompleteness({ user });
+      const facts = {
+        completedEventCount: 2,
+        lastCompletedEventAt: new Date("2026-12-01T00:00:00.000Z"),
+        hasEventBooking: true,
+        personalityTestCompletedAt: null,
+      };
+
+      const withFacts = toAdminUserDto(user, { profileCompleteness, segmentFacts: facts });
+      expect(withFacts.segmentFacts).toEqual(facts);
+
+      const withoutFacts = toAdminUserDto(user, { profileCompleteness });
+      expect(withoutFacts.segmentFacts).toBeNull();
     });
   });
 

@@ -19,11 +19,11 @@ export type LoginHandoffFailureReason =
 export type LoginHandoffErrorStage = 'save' | 'route'
 
 const FAILURE_COPY: Record<LoginHandoffFailureReason, string> = {
-  deny: '你取消了微信授权，档案还在这儿。',
-  offline: '网络好像断开了，连上后再试一次。',
-  network: '网络有点慢，再试一次。',
-  server: '悦仔这边有点忙，稍后再试一次。',
-  unknown: '出了点小状况，再试一次。',
+  deny: '你取消了微信授权，档案还在这儿',
+  offline: '网络好像断开了，连上后再试一次',
+  network: '网络有点慢，再试一次',
+  server: '悦仔这边有点忙，稍后再试一次',
+  unknown: '出了点小状况，再试一次',
 }
 
 export function getHandoffFailureCopy(reason: LoginHandoffFailureReason): string {

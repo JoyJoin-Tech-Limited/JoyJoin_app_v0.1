@@ -95,7 +95,7 @@
 | 出口 | 已登录：`navigateToMiniProgramNextStep(auth.nextStep, { mode: 'root' })`（`useResultsLoginHandoff.ts:353-357`） |
 | 主 CTA | 未登录 `微信登录，查看谁和你最搭`；已登录 `去看看你的局`（`useResultsLoginHandoff.ts:157-158`） |
 | 前进点击 | 1（已登录）/ 2（未登录：CTA + `确认登录` modal，`useResultsLoginHandoff.ts:365`） |
-| 等待态 | 4 段流水：`slot` → `reveal` → `bridge` → `result`（`useResultsRevealSequence.ts:444 / 707 / 738 / 762`）。文案依次为 `准备揭晓...`(`:340`)、`正在比对你的选择…`(`:462`)、`就快锁定了...`(`:618`)、`锁定成功`(`:664`)、`先看轮廓...`(`:709`)、`颜色回来了...`(`:717`)、`灵感点亮...`(`:727`)、`我在把这份结果装进一张更好分享的 JoyJoin 卡面。`(`:739`) |
+| 等待态 | 4 段流水：`slot` → `reveal` → `bridge` → `result`（`useResultsRevealSequence.ts:444 / 707 / 738 / 762`）。文案依次为 `准备揭晓…`(`:340`)、`正在比对你的选择…`(`:462`)、`就快锁定了…`(`:618`)、`锁定成功`(`:664`)、`先看轮廓…`(`:709`)、`颜色回来了…`(`:717`)、`灵感点亮…`(`:727`)、`我在把这份结果装进一张更好分享的 JoyJoin 卡面`(`:739`) |
 | 确认 | 未登录时的微信登录 modal（`确认登录`，`useResultsLoginHandoff.ts:365`）；这是全流程第 1 个强制确认 |
 | 下一步预告 | `handoffCopy.ts:49-57`：`下一步：补全资料 / 确认资料 / 去看看你的局`，只承诺服务端真返回的 step |
 

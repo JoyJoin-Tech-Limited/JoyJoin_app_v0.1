@@ -66,7 +66,7 @@ export const questionsV4Ipsative: AdaptiveQuestion[] = [
     level: 3,
     category: "群体角色",
     scenarioText: "聚会上话题忽然冷场，空气安静了几秒。",
-    questionText: "你更自然地成为哪一种人？",
+    questionText: "冷场这几秒，你做什么？",
     primaryTraits: ["X", "A"],
     discriminationIndex: 0.92,
     isForcedChoice: true,
@@ -74,13 +74,13 @@ export const questionsV4Ipsative: AdaptiveQuestion[] = [
     options: [
       {
         value: "A",
-        text: "主动抛出新话题，把场子重新热起来的人",
+        text: "主动抛个新话题，把场子热起来",
         traitScores: { A: -1, C: 0, E: 0, O: 0, X: 3, P: 0 },
         socialDesirabilityIndex: 74
       },
       {
         value: "B",
-        text: "把不太熟的人照顾好、让他们放松的人",
+        text: "留意不太熟的人，让他们放松",
         traitScores: { A: 1, C: 0, E: 0, O: 0, X: -3, P: 0 },
         socialDesirabilityIndex: 72
       }
@@ -93,7 +93,7 @@ export const questionsV4Ipsative: AdaptiveQuestion[] = [
     level: 3,
     category: "群体角色",
     scenarioText: "常聚的小圈子里来了一位大家都不认识的新朋友。",
-    questionText: "你通常会怎么帮他融入？",
+    questionText: "你会怎么让他熟起来？",
     primaryTraits: ["X", "A"],
     discriminationIndex: 0.92,
     isForcedChoice: true,
@@ -101,13 +101,13 @@ export const questionsV4Ipsative: AdaptiveQuestion[] = [
     options: [
       {
         value: "A",
-        text: "主动迎上去聊，几分钟就让他熟络起来",
+        text: "主动迎上去聊，几句就熟",
         traitScores: { A: -1, C: 0, E: 0, O: 0, X: 3, P: 0 },
         socialDesirabilityIndex: 76
       },
       {
         value: "B",
-        text: "留意他的兴趣，帮他接上话题的人",
+        text: "先听他的兴趣，再帮他接上话题",
         traitScores: { A: 1, C: 0, E: 0, O: 0, X: -3, P: 0 },
         socialDesirabilityIndex: 74
       }
@@ -120,7 +120,7 @@ export const questionsV4Ipsative: AdaptiveQuestion[] = [
     level: 3,
     category: "协作分工",
     scenarioText: "出门旅行，大家分工。",
-    questionText: "你最想认领的角色是？",
+    questionText: "你想认领哪一项？",
     primaryTraits: ["X", "A"],
     discriminationIndex: 0.92,
     isForcedChoice: true,
@@ -128,13 +128,13 @@ export const questionsV4Ipsative: AdaptiveQuestion[] = [
     options: [
       {
         value: "A",
-        text: "气氛担当，路上负责把大家逗开心",
+        text: "气氛担当，路上把大家逗开心",
         traitScores: { A: -1, C: 0, E: 0, O: 0, X: 3, P: 0 },
         socialDesirabilityIndex: 70
       },
       {
         value: "B",
-        text: "细心担当，记住每个人的忌口和需求",
+        text: "细心担当，记住每个人的忌口",
         traitScores: { A: 1, C: 0, E: 0, O: 0, X: -3, P: 0 },
         socialDesirabilityIndex: 72
       }
@@ -147,7 +147,7 @@ export const questionsV4Ipsative: AdaptiveQuestion[] = [
     level: 3,
     category: "分享方式",
     scenarioText: "你收到一个好消息。",
-    questionText: "你的第一反应更接近？",
+    questionText: "你先告诉谁？",
     primaryTraits: ["X", "A"],
     discriminationIndex: 0.92,
     isForcedChoice: true,
@@ -155,13 +155,13 @@ export const questionsV4Ipsative: AdaptiveQuestion[] = [
     options: [
       {
         value: "A",
-        text: "马上讲给身边的人听，把开心传染出去",
+        text: "马上说给身边的人听，一起开心",
         traitScores: { A: -1, C: 0, E: 0, O: 0, X: 3, P: 0 },
         socialDesirabilityIndex: 73
       },
       {
         value: "B",
-        text: "先想到一直支持自己的人，单独跟他分享",
+        text: "单独告诉一直支持我的人",
         traitScores: { A: 1, C: 0, E: 0, O: 0, X: -3, P: 0 },
         socialDesirabilityIndex: 75
       }
@@ -177,7 +177,7 @@ export const questionsV4Ipsative: AdaptiveQuestion[] = [
     level: 3,
     category: "节奏偏好",
     scenarioText: "周末的安排被打乱了。",
-    questionText: "你心里的第一反应更接近？",
+    questionText: "接下来你怎么做？",
     primaryTraits: ["P", "C"],
     discriminationIndex: 0.92,
     isForcedChoice: true,
@@ -185,13 +185,13 @@ export const questionsV4Ipsative: AdaptiveQuestion[] = [
     options: [
       {
         value: "A",
-        text: "说不定会有更有意思的展开，随遇而安",
+        text: "先不急着改，看看有没有新可能",
         traitScores: { A: 0, C: -1, E: 0, O: 0, X: 0, P: 3 },
         socialDesirabilityIndex: 71
       },
       {
         value: "B",
-        text: "马上重新排一下，把能完成的部分做好",
+        text: "马上重排一遍，把能做的做完",
         traitScores: { A: 0, C: 1, E: 0, O: 0, X: 0, P: -3 },
         socialDesirabilityIndex: 73
       }
@@ -204,7 +204,7 @@ export const questionsV4Ipsative: AdaptiveQuestion[] = [
     level: 3,
     category: "目标风格",
     scenarioText: "有件事要坚持半年才见效。",
-    questionText: "你更认同哪种做法？",
+    questionText: "你怎么撑过这半年？",
     primaryTraits: ["P", "C"],
     discriminationIndex: 0.92,
     isForcedChoice: true,
@@ -212,13 +212,13 @@ export const questionsV4Ipsative: AdaptiveQuestion[] = [
     options: [
       {
         value: "A",
-        text: "轻装上阵，相信过程里会有意外收获",
+        text: "先做起来，过程里会有意外收获",
         traitScores: { A: 0, C: -1, E: 0, O: 0, X: 0, P: 3 },
         socialDesirabilityIndex: 72
       },
       {
         value: "B",
-        text: "列好每个阶段的小目标，一步步踩实",
+        text: "列好阶段小目标，一步步做完",
         traitScores: { A: 0, C: 1, E: 0, O: 0, X: 0, P: -3 },
         socialDesirabilityIndex: 74
       }
@@ -231,7 +231,7 @@ export const questionsV4Ipsative: AdaptiveQuestion[] = [
     level: 3,
     category: "日常心境",
     scenarioText: "出门下雨，你刚好带了伞。",
-    questionText: "你心里闪过的念头更接近？",
+    questionText: "带了伞，你心里怎么想？",
     primaryTraits: ["P", "C"],
     discriminationIndex: 0.92,
     isForcedChoice: true,
@@ -239,13 +239,13 @@ export const questionsV4Ipsative: AdaptiveQuestion[] = [
     options: [
       {
         value: "A",
-        text: "今天运气不错，心情反而更好了",
+        text: "运气不错，心情反而更好",
         traitScores: { A: 0, C: -1, E: 0, O: 0, X: 0, P: 3 },
         socialDesirabilityIndex: 69
       },
       {
         value: "B",
-        text: "庆幸自己有提前看天气预报的习惯",
+        text: "还好我提前看了天气",
         traitScores: { A: 0, C: 1, E: 0, O: 0, X: 0, P: -3 },
         socialDesirabilityIndex: 69
       }
@@ -258,7 +258,7 @@ export const questionsV4Ipsative: AdaptiveQuestion[] = [
     level: 3,
     category: "叙事基调",
     scenarioText: "睡前，回想这一天。",
-    questionText: "你脑海里停留更久的是？",
+    questionText: "你会先想起什么？",
     primaryTraits: ["P", "C"],
     discriminationIndex: 0.92,
     isForcedChoice: true,
@@ -266,13 +266,13 @@ export const questionsV4Ipsative: AdaptiveQuestion[] = [
     options: [
       {
         value: "A",
-        text: "那些让人嘴角上扬的瞬间",
+        text: "今天笑出声的那几个瞬间",
         traitScores: { A: 0, C: -1, E: 0, O: 0, X: 0, P: 3 },
         socialDesirabilityIndex: 73
       },
       {
         value: "B",
-        text: "今天完成了什么，明天先做什么",
+        text: "今天做成了什么，明天先做哪件",
         traitScores: { A: 0, C: 1, E: 0, O: 0, X: 0, P: -3 },
         socialDesirabilityIndex: 71
       }
@@ -288,7 +288,7 @@ export const questionsV4Ipsative: AdaptiveQuestion[] = [
     level: 3,
     category: "学习方式",
     scenarioText: "要学一样全新的技能。",
-    questionText: "你更习惯怎么开始？",
+    questionText: "第一步做什么？",
     primaryTraits: ["O", "C"],
     discriminationIndex: 0.92,
     isForcedChoice: true,
@@ -296,13 +296,13 @@ export const questionsV4Ipsative: AdaptiveQuestion[] = [
     options: [
       {
         value: "A",
-        text: "直接上手试，边玩边找感觉",
+        text: "先上手试，边玩边找感觉",
         traitScores: { A: 0, C: -1, E: 0, O: 3, X: 0, P: 0 },
         socialDesirabilityIndex: 72
       },
       {
         value: "B",
-        text: "先找好教程和步骤，稳扎稳打",
+        text: "先看教程和步骤，再动手",
         traitScores: { A: 0, C: 1, E: 0, O: -3, X: 0, P: 0 },
         socialDesirabilityIndex: 74
       }
@@ -315,7 +315,7 @@ export const questionsV4Ipsative: AdaptiveQuestion[] = [
     level: 3,
     category: "尝鲜偏好",
     scenarioText: "去一家谁都没去过的餐厅。",
-    questionText: "点菜时你更接近哪种风格？",
+    questionText: "你会点什么？",
     primaryTraits: ["O", "C"],
     discriminationIndex: 0.92,
     isForcedChoice: true,
@@ -323,13 +323,13 @@ export const questionsV4Ipsative: AdaptiveQuestion[] = [
     options: [
       {
         value: "A",
-        text: "挑菜单上最陌生的一道，想尝尝新鲜",
+        text: "点菜单上最陌生的一道",
         traitScores: { A: 0, C: -1, E: 0, O: 3, X: 0, P: 0 },
         socialDesirabilityIndex: 68
       },
       {
         value: "B",
-        text: "点几道评价稳定的招牌菜，吃得踏实",
+        text: "点几道招牌菜，吃得踏实",
         traitScores: { A: 0, C: 1, E: 0, O: -3, X: 0, P: 0 },
         socialDesirabilityIndex: 70
       }
@@ -342,7 +342,7 @@ export const questionsV4Ipsative: AdaptiveQuestion[] = [
     level: 3,
     category: "生活秩序",
     scenarioText: "刚搬进一个新房间。",
-    questionText: "布置这件事，你通常？",
+    questionText: "你怎么布置？",
     primaryTraits: ["O", "C"],
     discriminationIndex: 0.92,
     isForcedChoice: true,
@@ -350,13 +350,13 @@ export const questionsV4Ipsative: AdaptiveQuestion[] = [
     options: [
       {
         value: "A",
-        text: "随手先住起来，住出感觉了再慢慢调整",
+        text: "先住着，住出感觉再调整",
         traitScores: { A: 0, C: -1, E: 0, O: 3, X: 0, P: 0 },
         socialDesirabilityIndex: 68
       },
       {
         value: "B",
-        text: "先规划好收纳和动线，一次收拾到位",
+        text: "先规划收纳和动线，一次到位",
         traitScores: { A: 0, C: 1, E: 0, O: -3, X: 0, P: 0 },
         socialDesirabilityIndex: 72
       }
@@ -369,7 +369,7 @@ export const questionsV4Ipsative: AdaptiveQuestion[] = [
     level: 3,
     category: "推进方式",
     scenarioText: "有件事期限还早，但迟早要做。",
-    questionText: "你的推进方式更接近？",
+    questionText: "你会怎么推进？",
     primaryTraits: ["O", "C"],
     discriminationIndex: 0.92,
     isForcedChoice: true,
@@ -377,13 +377,13 @@ export const questionsV4Ipsative: AdaptiveQuestion[] = [
     options: [
       {
         value: "A",
-        text: "灵感来了再一鼓作气，状态到位效率最高",
+        text: "等灵感来了，一口气做完",
         traitScores: { A: 0, C: -1, E: 0, O: 3, X: 0, P: 0 },
         socialDesirabilityIndex: 70
       },
       {
         value: "B",
-        text: "每天推进一点，提前完成才安心",
+        text: "每天推一点，提前做完",
         traitScores: { A: 0, C: 1, E: 0, O: -3, X: 0, P: 0 },
         socialDesirabilityIndex: 74
       }

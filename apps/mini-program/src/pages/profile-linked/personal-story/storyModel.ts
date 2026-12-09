@@ -63,7 +63,7 @@ export function getPersonalStoryPreview(chapter: PersonalStoryChapter): string {
   const explicitPreview = chapter.preview?.trim()
   if (explicitPreview) return explicitPreview
   const body = chapter.body.replace(/\s+/g, ' ').trim()
-  return body || '这一页还留着一点安静，等你重新翻开。'
+  return body || '这一页还留着一点安静，等你重新翻开'
 }
 
 export function splitPersonalStoryBody(body: string): string[] {
@@ -71,5 +71,5 @@ export function splitPersonalStoryBody(body: string): string[] {
     .split(/\r?\n(?:\s*\r?\n)+/)
     .map((paragraph) => paragraph.trim())
     .filter(Boolean)
-  return paragraphs.length > 0 ? paragraphs : ['这一段经历还在整理文字。']
+  return paragraphs.length > 0 ? paragraphs : ['这一段经历还在整理文字']
 }

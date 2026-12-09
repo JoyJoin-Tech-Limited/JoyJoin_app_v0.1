@@ -276,14 +276,14 @@ export function renderPersonalStoryNarrativePlan(
   }
   const allowedById = new Map(allowedPlan.map((atom) => [atom.id, atom]));
   const openingByStyle = {
-    city_memory: "城市把这一天悄悄收进了记忆里。",
-    quiet_page: "这一页，是从一次真实的出发开始的。",
-    unexpected_beginning: "当时还不知道，一件小事会在后来留下这么清楚的回声。",
+    city_memory: "这一天，发生在这座城市里。",
+    quiet_page: "这一页，从一次真实的出发开始。",
+    unexpected_beginning: "当时没觉得特别，后来才想起。",
   } as const;
   const closingByStyle = {
-    gentle_afterglow: "故事没有替这一刻下结论，只把真实发生过的部分温柔地留了下来。",
-    unfinished_echo: "有些相遇结束在当天，有些回声却还会继续。",
-    next_page: "这一章先写到这里，下一次真实出发会从故事的下一页接上。",
+    gentle_afterglow: "故事只记录发生过的事，没有替这一刻下结论。",
+    unfinished_echo: "有些相遇停在当天。",
+    next_page: "这一章写到这里。下一次出发，再写下一页。",
   } as const;
   const paragraphs = narrative.paragraphs
     .map((paragraph) =>

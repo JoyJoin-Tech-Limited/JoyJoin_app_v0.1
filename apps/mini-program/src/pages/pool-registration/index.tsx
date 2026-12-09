@@ -111,7 +111,7 @@ const STEP_BUDGET = 1
 const STEP_INTENT = 2
 
 const BUDGET_STEP_COPY = {
-  budgetStepHelper: '这是报名时最重要的节奏信号之一，悦仔会优先帮你避开预算预期完全不一样的组合。',
+  budgetStepHelper: '预算直接影响排桌 差太多的组合会避开',
 }
 
 export default function PoolRegistrationPage() {
@@ -361,7 +361,7 @@ export default function PoolRegistrationPage() {
     reduceMotion,
     meRegistered: alreadyRegistered,
     onInviteInvalid: () => {
-      Taro.showToast({ title: '这张邀请卡过期啦，自己来也很好玩', icon: 'none', duration: TOAST_LONG_MS })
+      Taro.showToast({ title: '邀请卡过期了 可以自己报名', icon: 'none', duration: TOAST_LONG_MS })
       setFormState((currentState) => ({ ...currentState, invitationCode: undefined }))
     },
     onInviteCreateError: (error) => {
@@ -1317,7 +1317,7 @@ export default function PoolRegistrationPage() {
             reduceMotion={reduceMotion}
             footer={
               hasBudgetSelection ? null : (
-                <Text className='pool-reg__helper'>至少选择 1 个预算区间后，悦仔才能继续帮你挑合拍的桌友。</Text>
+                <Text className='pool-reg__helper'>至少选 1 个预算区间 悦仔才能继续挑合拍的桌友</Text>
               )
             }
           >
@@ -1347,7 +1347,7 @@ export default function PoolRegistrationPage() {
             reduceMotion={reduceMotion}
             footer={
               hasIntentSelection ? null : (
-                <Text className='pool-reg__helper'>至少选择 1 个期待方向后，悦仔才能帮你挑出合拍的桌友。</Text>
+                <Text className='pool-reg__helper'>至少选 1 个期待方向 悦仔才能帮你挑出合拍的桌友</Text>
               )
             }
           >

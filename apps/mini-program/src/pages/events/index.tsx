@@ -319,7 +319,7 @@ export default function EventsPage() {
               className='events-page__empty-state'
               tone='error'
               title='加载失败'
-              description='网络不稳，再试一次。'
+              description='网络不稳，再试一次'
               action={{
                 label: '重试',
                 onClick: () => refetch(),

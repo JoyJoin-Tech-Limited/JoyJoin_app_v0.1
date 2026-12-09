@@ -28,7 +28,7 @@ const FIELD_ANNOTATION_BUILDERS: Record<ProfileAnnotationFieldLabel, AnnotationB
   // Relationship status is sensitive: do not echo the value, just acknowledge.
   关系状态: () => '这一栏先记着，之后会用得上',
   学历: (value) => `${value}的经历，都收进这张卡了`,
-  职业: (value) => `${value}的日常，就是你最好的话题底气`,
+  职业: (value) => `${value}的日常，就是现成的话题`,
   行业: (value) => `${value}这一行，同行和好奇的人都有得聊`,
 }
 

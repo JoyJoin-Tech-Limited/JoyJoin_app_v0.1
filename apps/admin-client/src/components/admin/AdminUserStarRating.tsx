@@ -6,7 +6,7 @@ interface AdminUserStarRatingProps {
 
 export function AdminUserStarRating({ rating }: AdminUserStarRatingProps) {
   return (
-    <div className="flex gap-0.5">
+    <div className="flex shrink-0 gap-0.5">
       {[1, 2, 3, 4, 5].map((i) => (
         <Star
           key={i}

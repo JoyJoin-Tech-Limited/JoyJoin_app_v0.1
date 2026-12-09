@@ -269,6 +269,45 @@ describe('InsightRevealCard — AC-11 reduced-motion static equivalent', () => {
   })
 })
 
+// 2026-12-08 UIUX sign-off B1: review mode renders the card as a settled
+// object. The reveal sequence is a first-time ritual, and the feedback ask is
+// a first-reading signal whose write the review page gates — so neither may
+// replay on every revisit.
+describe('InsightRevealCard — settled review presentation (2026-12-08)', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    vi.useFakeTimers()
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  it('paints every row on the first frame with no skeleton and no success haptic', () => {
+    const { container } = renderCard({ settled: true })
+
+    expect(screen.getByText('慢热的人，其实是把认真留给了对的局')).toBeTruthy()
+    expect(container.querySelectorAll('.insight-reveal__row-skeleton')).toHaveLength(0)
+    expect(container.querySelectorAll('.insight-reveal__row--landed')).toHaveLength(0)
+    expect(container.querySelectorAll('.insight-reveal__row--static').length).toBeGreaterThan(0)
+
+    act(() => {
+      vi.advanceTimersByTime(INSIGHT_ROW_STAGGER_MS * 5)
+    })
+    expect(haptics).not.toHaveBeenCalled()
+  })
+
+  it('suppresses the feedback ask when feedback is not allowed', () => {
+    const { container } = renderCard({ settled: true, allowFeedback: false })
+    expect(container.querySelector('.insight-reveal__feedback')).toBeNull()
+  })
+
+  it('still settles the reveal when feedback is allowed', () => {
+    const { container } = renderCard({ settled: true })
+    expect(container.querySelector('.insight-reveal__feedback')).not.toBeNull()
+  })
+})
+
 describe('InsightRevealCard — legacy v1 backward compat (REL-02) + AC-18 flag gating', () => {
   beforeEach(() => {
     vi.clearAllMocks()

@@ -91,6 +91,13 @@
     &--active {
       background: rgba($color-primary, 0.08);
     }
+
+    // 2026-12-08: nothing unread → the bell sleeps at 0.78 instead of sitting
+    // at full contrast beside the pass. Resting tone, never disabled: the tap
+    // target, label and badge behaviour are unchanged.
+    &--muted {
+      opacity: 0.78;
+    }
   }
 
   &__nav-bell-badge {
@@ -233,13 +240,139 @@
     transform: rotate(45deg);
   }
 
-  // Block 3 — 入口列表 (AC-1/AC-8): 我的故事 / 优惠券 / 设置 in ONE card. One
-  // card, one hairline: the card's own border — rows are separated by the 88rpx
-  // tap rhythm, never by internal rules.
+  // Block 3 — 票夹 (2026-12-08): the one added surface. It replaces the 优惠券
+  // list row rather than joining it — one fact, one home; net row count is
+  // unchanged. Everything it prints already shipped in /api/shell/profile
+  // (entitlement + coupons), so the card costs zero requests. Empty state is
+  // fail-closed: no credits, no subscription, no coupon → the card never mounts.
+  &__wallet {
+    display: flex;
+    align-items: center;
+    gap: $spacing-md;
+    // Unequal by design (2026-12-08): the pass above is identity and stands
+    // alone (its own 40rpx act gap), while the wallet and the entry list are
+    // two cards of the same family and sit closer (24rpx sibling rhythm). The
+    // two cards have different fills, so a zero gap read as one broken card
+    // rather than two — measured flush at 514px on the first render pass.
+    margin: 0 $container-padding $spacing-md;
+    padding: 24rpx 28rpx;
+    box-sizing: border-box;
+    background: rgba($color-bg-tint-cream, 0.9);
+    border: 1rpx solid rgba($color-text-primary, 0.06);
+    border-radius: $card-radius-sm;
+    box-shadow: 0 6rpx 18rpx rgba($color-text-primary, 0.04);
+  }
+
+  &__wallet-main {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 4rpx;
+  }
+
+  &__wallet-kicker {
+    font-family: $font-ui;
+    font-size: $font-size-2xs;
+    line-height: 1.4;
+    letter-spacing: 2rpx;
+    color: $color-text-tertiary;
+  }
+
+  &__wallet-balance {
+    display: flex;
+    align-items: baseline;
+    gap: 8rpx;
+  }
+
+  &__wallet-balance-value {
+    font-family: $font-cn-display;
+    font-size: 44rpx; // Intentional: optical size between $font-size-xl and $font-size-2xl
+    line-height: 1.1;
+    font-weight: $font-weight-bold;
+    color: var(--profile-text-primary);
+    font-variant-numeric: tabular-nums;
+  }
+
+  &__wallet-balance-unit {
+    font-family: $font-ui;
+    font-size: $font-size-xs;
+    line-height: 1.4;
+    color: $color-text-secondary-on-light;
+  }
+
+  &__wallet-meta {
+    display: flex;
+    align-items: center;
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+  }
+
+  &__wallet-meta-part {
+    font-family: $font-ui;
+    font-size: $font-size-xs;
+    line-height: 1.4;
+    overflow: hidden;
+    text-overflow: ellipsis;
+
+    // The coupon is the only warm ink on the page: money is the one place where
+    // saturation is earned (brand rule — purple anchors, accents stay accents).
+    &--coupon {
+      flex-shrink: 0;
+      font-weight: $font-weight-semibold;
+      color: $color-warning;
+    }
+
+    &--muted {
+      color: $color-text-secondary-on-light;
+    }
+
+    &--sep {
+      flex-shrink: 0;
+      margin: 0 8rpx;
+      color: $color-text-tertiary;
+    }
+  }
+
+  // The page's single CTA. It sits here only while no Duo card claims the slot —
+  // the two actions are mutually exclusive by state, not by subtraction.
+  &__wallet-cta {
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 152rpx;
+    height: 64rpx;
+    padding: 0 24rpx;
+    border-radius: $radius-pill;
+    background: $color-primary;
+    transition: transform 0.12s ease, opacity 0.12s ease;
+
+    &--pressed {
+      transform: scale(0.97);
+      opacity: 0.9;
+    }
+  }
+
+  &__wallet-cta-text {
+    font-family: $font-ui;
+    font-size: $font-size-sm;
+    font-weight: $font-weight-semibold;
+    color: $color-text-white;
+  }
+
+  // Block 4 — 入口列表 (AC-1/AC-8): 我的故事 / 设置 in ONE card. One card, one
+  // hairline: the card's own border — rows are separated by the 88rpx tap
+  // rhythm, never by internal rules. 优惠券 left this list when the wallet
+  // absorbed it (2026-12-08).
   &__entries {
     margin: 0 $container-padding;
     background: rgba($color-surface, 0.94);
-    border: 1rpx solid var(--profile-divider);
+    // One hairline weight for the whole page (2026-12-08): the entry list was
+    // the only surface still using the divider token at a different alpha than
+    // the pass, which read as two different printing presses.
+    border: 1rpx solid rgba($color-text-primary, 0.06);
     border-radius: $card-radius-sm;
     box-shadow: $shadow-card;
     overflow: hidden;
@@ -252,10 +385,13 @@
     min-height: $cta-min-tap;
     padding: $spacing-sm $spacing-md;
     box-sizing: border-box;
-    transition: background 0.12s ease;
+    transition: background 0.12s ease, transform 0.12s ease;
 
     &--pressed {
       background: var(--profile-primary-06);
+      // 1.5% press travel: enough to feel like paper giving way, small enough
+      // that it never reads as a bounce (brand motion rule: gentle, no bounce).
+      transform: scale(0.985);
     }
   }
 
@@ -309,7 +445,9 @@
     flex-direction: column;
     margin: $spacing-md $container-padding $spacing-lg;
     border-radius: $card-radius;
-    overflow: hidden;
+    // 2026-12-08: no overflow clip — the stub's die-cut notches are punched
+    // INTO the card edge and must sit half outside it. The art window carries
+    // its own radius + clip (and is inset), so nothing else needed the clip.
     box-sizing: border-box;
     color: var(--profile-text-primary);
     background: $color-surface;
@@ -329,13 +467,16 @@
     }
   }
 
-  // 1. Art window — a letterbox onto the street, not a background behind text.
-  // 240rpx window over a 336rpx scene host: the crop keeps sky, towers and
-  // awnings, and drops the empty pavement that made the old stage bottom-heavy.
+  // 1. Art window — a print inside a matte (2026-12-08): inset 16rpx so a paper
+  // edge frames the scene, radius $card-radius − 16 = 16rpx (concentric with the
+  // card, the same matte language as the seal). A full-bleed window read as a
+  // stock-photo header; an inset one reads as a printed object. Height drops by
+  // the top inset so the stage keeps its original height.
   &__identity-stage-window {
     position: relative;
-    width: 100%;
-    height: 240rpx;
+    margin: 16rpx 16rpx 0;
+    height: 224rpx;
+    border-radius: 16rpx;
     overflow: hidden;
     // A CDN miss must look like warm paper, never like a grey box.
     background: linear-gradient(180deg, rgba($color-brand-gold, 0.22) 0%, $color-bg-tint-cream 62%, $color-surface 100%);
@@ -390,6 +531,12 @@
     border-radius: 50%;
     overflow: hidden;
     background: $color-bg-tint-cream;
+    // Sticker edge (2026-12-08): the parent's tinted drop shadow is overridden
+    // inline with the archetype ink, so the printed highlight lives here — a
+    // 2rpx top catch light and a 2rpx bottom contact shade.
+    box-shadow:
+      inset 0 2rpx 0 rgba($color-surface, 0.9),
+      inset 0 -2rpx 0 rgba($color-text-primary, 0.06);
   }
 
   &__identity-seal-art {
@@ -438,6 +585,8 @@
     font-family: $font-ui;
     font-size: 24rpx;
     line-height: 1.4;
+    // 2rpx tracking on the one accent line: type-set caps, not UI text.
+    letter-spacing: 2rpx;
   }
 
   // The archetype is TYPE with one accent ink, never a pill: a pill row plus a
@@ -458,17 +607,50 @@
     color: $color-text-secondary-on-light;
   }
 
+  // Identity meta (2026-12-08): three facts, three weights — role reads first,
+  // life stage second, city third. Separators are 1rpx vertical rules instead of
+  // the old middle dot, which sat on the baseline and turned the line into one
+  // undifferentiated grey sentence.
   &__identity-meta {
-    display: block;
+    display: flex;
+    align-items: center;
+    justify-content: center;
     max-width: 100%;
     margin-top: 8rpx;
     font-family: $font-ui;
     font-size: 24rpx;
     line-height: 1.4;
-    color: $color-text-secondary-on-light;
     white-space: nowrap;
     overflow: hidden;
+  }
+
+  &__identity-meta-sep {
+    flex-shrink: 0;
+    width: 1rpx;
+    height: 20rpx;
+    margin: 0 12rpx;
+    background: rgba($color-text-primary, 0.12);
+  }
+
+  &__identity-meta-part {
+    min-width: 0;
+    overflow: hidden;
     text-overflow: ellipsis;
+
+    &--lead {
+      flex-shrink: 0;
+      font-weight: $font-weight-semibold;
+      color: var(--profile-text-primary);
+    }
+
+    &--mid {
+      flex-shrink: 0;
+      color: $color-text-secondary-on-light;
+    }
+
+    &--tail {
+      color: $color-text-tertiary;
+    }
   }
 
   &__identity-bio {
@@ -486,23 +668,78 @@
 
   // 7. Stub — Apple-Wallet logic: secondary standing lives INSIDE the object,
   // under a hairline, as one row. No stat tiles, no progress track.
+  // 2026-12-08: the hairline is now a ticket perforation — a dotted rule with a
+  // die-cut notch at each end. Cheapest possible "this is a ticket" signal: no
+  // new asset, no fill, two 24rpx circles. The stage dropped overflow:hidden so
+  // the notches can sit on the card edge.
   &__identity-stub {
+    position: relative;
     display: flex;
-    align-items: baseline;
+    align-items: center;
     justify-content: space-between;
     gap: 16rpx;
     margin: 0 40rpx;
-    padding: 16rpx 0 24rpx;
-    border-top: 1rpx solid rgba($color-text-primary, 0.06);
+    padding: 24rpx 0 28rpx;
+  }
+
+  // dashed borders render inconsistently across WXSS runtimes (dash length is
+  // UA-defined), so the perforation is a repeating gradient: 6rpx ink, 6rpx gap.
+  // It spans the CARD, not the inner copy column (stub carries a 40rpx margin),
+  // so the tear actually reaches the edge where the notches are punched.
+  &__identity-stub-perforation {
+    position: absolute;
+    top: 0;
+    left: -40rpx;
+    right: -40rpx;
+    height: 1rpx;
+    background-image: repeating-linear-gradient(
+      90deg,
+      rgba($color-text-primary, 0.16) 0 6rpx,
+      transparent 6rpx 12rpx
+    );
+  }
+
+  // notches are centred ON the perforation line (top: -12rpx for a 24rpx dot)
+  // and on the CARD edge (stub margin 40rpx + half the dot), so each reads as a
+  // punch through the ticket rather than a floating marker. $color-bg is a
+  // close-enough stand-in for the page gradient at this size.
+  &__identity-stub-notch {
+    position: absolute;
+    top: -12rpx;
+    width: 24rpx;
+    height: 24rpx;
+    border-radius: 50%;
+    background: $color-bg;
+    box-shadow: inset 0 0 0 1rpx rgba($color-text-primary, 0.06);
+
+    &--left {
+      left: -52rpx;
+    }
+
+    &--right {
+      right: -52rpx;
+    }
   }
 
   &__identity-stub-left {
+    display: flex;
+    align-items: baseline;
     flex-shrink: 0;
     font-family: $font-ui;
     font-size: 22rpx;
     line-height: 1.4;
     color: $color-text-secondary;
     font-variant-numeric: tabular-nums;
+  }
+
+  // "Lv." set small and nudged up: a unit marker, not a word in the sentence.
+  // transform (not `top`) because the parent is a flex container, so the part is
+  // a flex item and transforms actually apply. The 6rpx left gap replaces the
+  // space that `splitLevelLabel` trims (flex items drop trailing whitespace).
+  &__identity-stub-level-marker {
+    margin-left: 6rpx;
+    font-size: 0.78em;
+    transform: translateY(-1rpx);
   }
 
   &__identity-stub-right {
@@ -527,7 +764,10 @@
     display: flex;
     align-items: center;
     gap: $spacing-sm;
-    margin: 0 $container-padding $spacing-md;
+    // 2026-12-08: entries carries no bottom margin, so a zero top margin here
+    // made the contextual Duo card collide with the entry list — two 24rpx
+    // surfaces touching reads as one broken card, not two.
+    margin: $spacing-md $container-padding $spacing-md;
     padding: $spacing-md;
     min-height: 128rpx;
     box-sizing: border-box;

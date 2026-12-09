@@ -91,7 +91,7 @@ export function TestModeDisclosure({
     : '测试模式：多人环节已跳过'
   const body = runBots
     ? '在单人调试局中，虚拟伙伴会陪你完整体验多人游戏环节。他们的反应是固定剧本，方便你预览流程。'
-    : '在单人调试局中，只有热身话题卡可以预览；完整游戏环节需要至少 3 位真实玩家一起参与。'
+    : '在单人调试局中，只有热身话题卡可以预览；完整游戏环节需要至少 3 位真实玩家一起参与'
 
   const handleContinue = () => {
     haptics('medium')

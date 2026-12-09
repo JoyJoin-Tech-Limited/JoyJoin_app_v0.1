@@ -28,7 +28,7 @@ export const SKIP_ARMED_COPY = '仍要跳过？已分析的结果会清空'
 // classification; the banner itself is tappable and executes skip.
 export const MAX_SEND_SKIP_BANNER_COPY = '悦仔暂时没读懂这题～先跳过，之后随时能在个人主页补充'
 
-export const INVALID_PROFESSION_MESSAGE = '我还没看懂这个职业/身份，可以换成「产品经理」「做设计」「学生」「自由职业」这类描述，或者点跳过。'
+export const INVALID_PROFESSION_MESSAGE = '我还没看懂这个职业/身份，可以换成「产品经理」「做设计」「学生」「自由职业」这类描述，或者点跳过'
 
 // Profession-specific placeholder examples that rotate
 export const ROTATING_PLACEHOLDERS = [

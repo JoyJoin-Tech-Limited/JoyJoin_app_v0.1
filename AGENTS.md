@@ -587,6 +587,7 @@ grep -n "<key line>" <file>  # confirm the new content exists
 - **Deleting an identifier is a repo-wide edit.** Grep `src/`, `docs/`, `.github/skills/`, and `AGENTS.md` for the class/mixin/variable name in the same commit — stale doc references are how the next agent rebuilds the thing you removed.
 - **Comments that name a trigger, schedule, or owner are contract text.** Update them with the code, or they become folklore (origin: `preference_lock_at` claim in the completion sweep).
 - **Change the source-lock assertion in the same edit as the structure**, then run the focused file before moving on.
+- **Labels are named, not extracted.** A chip/pill/tag is not a compressed sentence: it must carry 领域 + 倾向 (`细节控` = 细节+控, `守规矩` = 规矩+守) and be deniable by the person it describes (`细节控` → "that's not me" works; `赋能`/`专业高效` → nobody can object, so nobody recognises it). `读空气` / `记得住` / `先接住人` have no 领域 and read as dead words. If the data supports one label, ship one — padding to three is the main source of repetition (the sentence version of the same table had 32 rows sharing 8 sentences). Playful register is allowed for labels (`圆场王`/`慢性子`), never for sentences. Diagnosis worth keeping: four failed copy rounds were treated as *提炼* (delete until tight) when the job was *命名* (find the right word); only a positive standard converges. Canonical: `docs/copy/brand-copy-strategy.md` §7「The label test」.
 
 ## Street Blind Box NPC Catalog Override (2026-07-30)
 

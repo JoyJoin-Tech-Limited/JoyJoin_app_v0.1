@@ -31,9 +31,9 @@ const FIELD_HINT_PREFIX: Record<string, string> = {
 function resolveHint(fieldName?: string): string {
   const prefix = fieldName ? FIELD_HINT_PREFIX[fieldName] : undefined
   if (prefix) {
-    return `${prefix}不符合规范，修改后即可继续。`
+    return `${prefix}不符合规范，修改后即可继续`
   }
-  return '修改后即可继续。'
+  return '修改后即可继续'
 }
 
 // ─── Component ──────────────────────────────────────────────────────

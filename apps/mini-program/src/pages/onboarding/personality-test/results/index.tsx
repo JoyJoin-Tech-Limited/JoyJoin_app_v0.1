@@ -20,6 +20,10 @@ import { apiRequest } from '../../../../lib/api/api'
 import { getPublicFeatureFlags } from '../../../../lib/api/publicFeatures'
 import { peekPendingDuoContext } from '../../../../lib/duo/duoContext'
 import {
+  confirmPersonalityRetest,
+  type PersonalityRetestSource,
+} from '../../../../lib/personality/confirmPersonalityRetest'
+import {
   buildPersonalityResultSharePath,
   buildPersonalityResultTimelineQuery,
 } from '../../../../lib/referral/resultShare'
@@ -252,50 +256,12 @@ export default function PersonalityTestResultsPage() {
     clearSharePosterRef,
   })
 
-  /**
-   * Retest is destructive: handleRestart clears the anonymous result snapshot
-   * and the 氛围卡 before relaunching the test. Every retest entry therefore
-   * shares one confirmation gate. FinalStage (aside + footer) has a result to
-   * lose; the empty/error stages do not, so their copy must not claim one.
-   * A cancelled modal must leave the result — and the aside's suppression —
-   * untouched. Fail closed if the platform modal itself fails.
-   */
-  const restartConfirmOpenRef = useRef(false)
+  // Retest is destructive; the gate, its copy, and its fail-closed behaviour
+  // live in lib/personality/confirmPersonalityRetest so the 入场卡 review mode
+  // shares the same confirmation instead of forking it.
   const confirmRestart = useCallback(
-    async (source: 'aside' | 'footer' | 'empty' | 'error'): Promise<boolean> => {
-      if (restartConfirmOpenRef.current) return false
-      restartConfirmOpenRef.current = true
-      analytics.interaction('signal_retest_confirm_shown', { source })
-      try {
-        const losesResult = source === 'aside' || source === 'footer'
-        const { confirm } = await Taro.showModal({
-          title: '重新测一次？',
-          content: losesResult
-            ? '当前结果和氛围卡会一起清空，确定重新开始吗？'
-            : '将重新开始一轮新的测试，确定吗？',
-          confirmText: '重新开始',
-          cancelText: '再看看',
-          confirmColor: '#7C3AED',
-        })
-        if (!confirm) {
-          analytics.interaction('signal_retest_confirm_cancelled', { source })
-          return false
-        }
-        analytics.interaction('signal_retest_confirm_accepted', { source })
-        handleRestart()
-        return true
-      } catch (error) {
-        logWarn('[PersonalityResults] Restart confirmation failed', {
-          source,
-          message: error instanceof Error ? error.message : String(error),
-        })
-        analytics.interaction('signal_retest_confirm_cancelled', { source, failed: true })
-        void Taro.showToast({ title: '暂时无法重新开始，请稍后再试', icon: 'none' })
-        return false
-      } finally {
-        restartConfirmOpenRef.current = false
-      }
-    },
+    (source: PersonalityRetestSource): Promise<boolean> =>
+      confirmPersonalityRetest({ source, analytics, onConfirmed: handleRestart }),
     [analytics, handleRestart],
   )
 

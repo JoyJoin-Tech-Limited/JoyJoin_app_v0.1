@@ -165,7 +165,6 @@ function lintCopy(text, { strict = false } = {}) {
 const copySource = read(COPY_SOURCE);
 const BLOCKS = [
   'const ARCHETYPE_READINGS: Record<string, ArchetypeReading> = {',
-  'const ARCHETYPE_NOTES: Record<string, string> = {',
   'const TRAIT_BEHAVIOUR: Record<TraitKey, Record<',
   'const practiceByState: Record<string, string> = {',
 ];
@@ -254,7 +253,9 @@ for (const { id, body } of readingEntries) {
   for (const field of OPENER_FIELDS) {
     const text = fields[field];
     if (!text) continue;
-    const stripped = field === 'definition' ? text.replace(/^「[^」]{1,12}」/, '') : text;
+    const stripped = field === 'definition'
+      ? text.replace(/^你是\s*「[^」]{1,12}」[：:]\s*/, '').replace(/^「[^」]{1,12}」/, '')
+      : text;
     const opener = [...stripped.replace(/^[“”"']/, '').trim()].slice(0, 4).join('');
     if (opener.length < 4) continue;
     const key = `${field}:${opener}`;

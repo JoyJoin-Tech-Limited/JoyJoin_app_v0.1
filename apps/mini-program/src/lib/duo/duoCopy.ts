@@ -50,7 +50,7 @@ export const DUO_BINDING_NOTICE_UNKNOWN = '这次的同行邀请没有生效，�
 // module so the dialog component never inlines strings (same ownership rule
 // as the waiting/guest lines above). {name} interpolates via truncateDuoName.
 export const DUO_SOLO_CONFIRM_TITLE = '这场是和 {name} 约好的'
-export const DUO_SOLO_CONFIRM_BODY = '一个人报名也可以，只是不会和 TA 同桌。'
+export const DUO_SOLO_CONFIRM_BODY = '一个人报名也可以，只是不会和 TA 同桌'
 export const DUO_SOLO_CONFIRM_PRIMARY = '还是一起去'
 export const DUO_SOLO_CONFIRM_SECONDARY = '就我一个人'
 

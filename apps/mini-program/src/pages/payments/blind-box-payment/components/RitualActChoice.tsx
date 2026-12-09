@@ -79,7 +79,7 @@ function RitualActChoice({
       {selectedPlanId && (
         <View className='ritual-act-choice__xiaoyue-reaction'>
           <Text className='ritual-act-choice__xiaoyue-reaction-text'>
-            {copy.xiaoyueReactions[selectedPlanId] || '好选择，悦仔为你开心。'}
+            {copy.xiaoyueReactions[selectedPlanId] || '好选择，悦仔为你开心'}
           </Text>
         </View>
       )}

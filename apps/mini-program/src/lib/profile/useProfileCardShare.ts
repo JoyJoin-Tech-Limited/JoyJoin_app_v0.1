@@ -61,7 +61,7 @@ export function useProfileCardShare(input: UseProfileCardShareInput): UseProfile
       if (hasAuth === false) {
         const { confirm } = await Taro.showModal({
           title: '需要相册权限',
-          content: '保存卡片到相册需要您授权访问相册。',
+          content: '保存卡片到相册需要您授权访问相册',
           confirmText: '去设置',
           cancelText: '取消',
         })
@@ -159,7 +159,7 @@ export function useProfileCardShare(input: UseProfileCardShareInput): UseProfile
       logError('[ProfileCardPoster] Generation failed', { message })
       profileAnalytics.track('profile_share_card_error', { message: message.slice(0, 120) })
       if (!pageHiddenRef.current) {
-        void Taro.showToast({ title: '卡片没生成，再试一次。', icon: 'none', duration: 2500 })
+        void Taro.showToast({ title: '卡片没生成，再试一次', icon: 'none', duration: 2500 })
       }
     } finally {
       isGeneratingRef.current = false

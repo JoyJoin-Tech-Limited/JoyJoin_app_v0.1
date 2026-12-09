@@ -281,6 +281,35 @@ Three rules: one sentence one job; the person is the subject, not the abstract d
 
 Apply before the generic humanization pass on personality results, skills, atmosphere cards, question options, empty states and notifications. It does not replace domain gates.
 
+### The label test (cross-surface, 2026-12-08)
+
+When the unit is a **label** rather than a sentence — chips, pills, tags, keyword rows — the photograph test is not enough on its own. A label has no occasion in it, so it must carry its meaning in the word itself. The standard below was derived over five rejected iterations on the profession card's group-trait pills, and applies to every label-style surface (interest chips, atmosphere tags, skill pills, trait tags).
+
+**1. The unit is a label, not a sentence.** A sentence has to be true of some occasion, so the more precisely you write it the more qualifiers it needs, and it drifts into describing a workflow. A label names a disposition and needs no occasion at all — the redundancy disappears rather than getting managed.
+
+**2. The structure must be 领域 + 倾向.** This is the executable definition of "specific":
+
+| Label | 领域 | 倾向 |
+|---|---|---|
+| `细节控` | 细节 | 控 |
+| `自来熟` | 自来 | 熟 |
+| `守规矩` | 规矩 | 守 |
+| `话密` | 话 | 密 |
+
+A word with no 领域 is a dead word: `读空气` / `记得住` / `先接住人` / `专业高效` / `谨慎`. They all pass a "does it have an AI smell" check and all fail a reader who has to ask *what about them*.
+
+**3. Neutral, not evaluative.** Ban `不怕` / `爱` / `好` / `较真` / `输不起` / `最坏`. Describe a disposition someone could be described as having, never a compliment, a deficit, or a verdict. `冷场不怕` says "doesn't fear a thing"; `稳场` says "is the kind of person who settles a table" — only the second is a trait.
+
+**4. Deniability is the deepest test.** Ask: can the person say "that's not me"? `细节控` — yes. `赋能` / `专业高效` — nobody can, which means it says nothing. A label the reader cannot reject is a label the reader cannot recognise either.
+
+**5. Let the data decide the count.** If the underlying signal supports one label, ship one. Padding to a round number is the single largest source of repetition — the sentence version of the same table produced 32 rows sharing 8 sentences, and the two-and-three-label rows in the label version are the more trustworthy ones, not the thinner ones.
+
+**Playful register is allowed here and not in sentences.** `圆场王` / `慢性子` / `细节控` are colloquial because a label points at a *kind of person*, not a judgement of an individual. The photograph test still governs sentences; this test governs labels.
+
+**Diagnosis worth keeping:** the first four iterations kept failing because the task was being treated as *提炼* (cut until it is tight) when it was actually *命名* (find the right word). 提炼 is deletion; 命名 is precision. Negative checklists can only remove, never converge — the round only ended once a positive standard (领域 + 倾向, then deniability) existed.
+
+**Scope note:** a header carries the subject (`同行大多`), so each pill is a bare predicate — do not repeat the subject inside every label.
+
 ### Prompt metadata for AI copy generation
 
 Every copy-generation prompt MUST include:

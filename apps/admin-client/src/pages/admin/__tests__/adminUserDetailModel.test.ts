@@ -222,7 +222,7 @@ describe("commercialDisplay", () => {
     expect(display?.totalPaid).toBe("¥199.00");
     expect(display?.attendanceRate).toBe("2/3（66.7%）");
     expect(display?.attendanceRateNote).toBeNull();
-    expect(display?.repeat).toBe("复购用户");
+    expect(display?.repeat).toBe("高频参与");
   });
 
   it("withholds a rate above 100% and explains the wider attendance count", () => {
@@ -254,7 +254,7 @@ describe("commercialDisplay", () => {
     expect(display?.attendanceRate).toBeNull();
     expect(display?.attendanceRateNote).toBeNull();
     expect(display?.recentAttended).toBe("暂无出席记录");
-    expect(display?.repeat).toBe("未复购");
+    expect(display?.repeat).toBe("普通参与");
   });
 
   it("returns null when the server did not send a snapshot", () => {

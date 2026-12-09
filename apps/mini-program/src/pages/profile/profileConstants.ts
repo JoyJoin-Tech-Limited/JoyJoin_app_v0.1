@@ -113,6 +113,182 @@ export const ARCHETYPE_FAMILY_NAME: Record<string, string> = {
 }
 
 /**
+ * 2026-12-08 (profile-pass): `Lv.` is a marker, not a number — at 22rpx it
+ * reads as part of the sentence and the level digit stops carrying the eye.
+ * Splitting it out lets the page render the marker 0.78em with a -1rpx nudge
+ * while `buildGrowthLine` keeps sole ownership of the sentence.
+ */
+export const LEVEL_MARKER = 'Lv.'
+
+export interface LevelLabelPart {
+  text: string
+  marker: boolean
+}
+
+export function splitLevelLabel(label: string): LevelLabelPart[] {
+  const index = label.indexOf(LEVEL_MARKER)
+  if (index < 0) return label ? [{ text: label, marker: false }] : []
+
+  // Each part becomes a flex item, and a blockified flex item drops the
+  // trailing space that separated「悦历」from「Lv.」(rendered as 悦历Lv.2 on
+  // device). The gap is CSS-owned instead, so both runtimes agree.
+  const head = label.slice(0, index).trimEnd()
+  const tail = label.slice(index + LEVEL_MARKER.length)
+  const parts: LevelLabelPart[] = []
+  if (head) parts.push({ text: head, marker: false })
+  parts.push({ text: LEVEL_MARKER, marker: true })
+  if (tail) parts.push({ text: tail, marker: false })
+  return parts
+}
+
+/** The subset of the profile shell's `entitlement` payload the wallet reads. */
+export interface TicketWalletEntitlement {
+  mode?: 'subscription' | 'event_pack' | 'test' | null
+  eventCredits?: number | null
+  subscription?: {
+    planType?: 'monthly' | 'quarterly' | null
+    daysRemaining?: number | null
+  } | null
+}
+
+/** The subset of a normalised shell coupon the wallet reads (see shellRepository). */
+export interface TicketWalletCoupon {
+  discountType?: string | null
+  discountValue?: number | null
+  validUntil?: string | number | Date | null
+  status?: string | null
+}
+
+export interface TicketWalletModel {
+  /** Credits the user can spend right now, or null when none are known. */
+  balance: { value: string; unit: string; note: string | null } | null
+  /** The soonest-expiring usable coupon, or null. */
+  coupon: { value: string; note: string | null } | null
+  /**
+   * Plan/pack state with no spendable credits to lead with (e.g. a 月卡 whose
+   * credits are used up). Carries the same sentence the balance note would.
+   */
+  statusLine: string | null
+  /**
+   * Fail-closed: with nothing to spend and nothing to say the card must not
+   * render at all. An empty wallet is not a fact worth a band on this screen.
+   */
+  hasContent: boolean
+}
+
+const DAY_MS = 24 * 60 * 60 * 1000
+
+function formatCouponExpiry(validUntil: TicketWalletCoupon['validUntil'], now: number): string | null {
+  if (validUntil === null || validUntil === undefined) return null
+  const timestamp = validUntil instanceof Date
+    ? validUntil.getTime()
+    : typeof validUntil === 'number'
+      ? validUntil
+      : Date.parse(validUntil)
+  if (!Number.isFinite(timestamp) || timestamp <= now) return null
+
+  const days = Math.ceil((timestamp - now) / DAY_MS)
+  return days <= 0 ? '今天到期' : `${days} 天后过期`
+}
+
+function formatCouponValue(coupon: TicketWalletCoupon): string | null {
+  const value = coupon.discountValue
+  if (typeof value !== 'number' || !Number.isFinite(value) || value <= 0) return null
+
+  // `fixed_amount` is stored in CENTS, not yuan — paymentService.ts:1028 caps it
+  // directly against the order amount (also cents). Printing the raw field would
+  // advertise ¥2000 for the seeded ¥20 WELCOME20 coupon (migration 0097).
+  if (coupon.discountType === 'fixed_amount') {
+    const yuan = value / 100
+    const printed = Number.isInteger(yuan) ? String(yuan) : String(Number(yuan.toFixed(2)))
+    return `¥${printed} 立减`
+  }
+  // `percentage` stores the discount itself; paymentService.ts:1030 charges
+  // amount * (1 - value/100), so "立减 N%" is exactly what the math does.
+  if (coupon.discountType === 'percentage') return `立减 ${value}%`
+  return null
+}
+
+/**
+ * 2026-12-08 (profile-pass): the wallet card. It replaces the standalone
+ * 优惠券 row (one fact, one home) and spends only data the profile shell
+ * already returns — `entitlement` used to ship and render nowhere.
+ *
+ * Pass `now` from the caller so the expiry line is pure and testable.
+ */
+export function buildTicketWallet(input: {
+  entitlement?: TicketWalletEntitlement | null
+  coupons?: TicketWalletCoupon[] | null
+  availableCouponCount?: number | null
+  now?: number
+}): TicketWalletModel {
+  const now = typeof input.now === 'number' ? input.now : Date.now()
+  const entitlement = input.entitlement ?? null
+
+  const credits = entitlement?.eventCredits
+  const hasCredits = typeof credits === 'number' && Number.isFinite(credits) && credits > 0
+
+  let note: string | null = null
+  if (entitlement?.mode === 'subscription') {
+    const plan = entitlement.subscription?.planType
+    const days = entitlement.subscription?.daysRemaining
+    const planLabel = plan === 'quarterly' ? '悦聚季卡' : plan === 'monthly' ? '悦聚月卡' : null
+    if (planLabel && typeof days === 'number' && Number.isFinite(days) && days > 0) {
+      note = `${planLabel}剩 ${Math.floor(days)} 天`
+    }
+  } else if (entitlement?.mode === 'event_pack') {
+    note = '局包可用'
+  } else if (entitlement?.mode === 'test') {
+    note = '测试额度'
+  }
+
+  const balance: TicketWalletModel['balance'] = hasCredits
+    ? { value: String(Math.floor(credits)), unit: '局可用', note }
+    : null
+  const statusLine = hasCredits ? null : note
+
+  // An expired coupon is not a coupon: it is dropped before selection, otherwise
+  // the card advertises money the user can no longer spend (the note would be
+  // null, so nothing on screen would reveal it).
+  const available = (input.coupons ?? [])
+    .filter((coupon) => coupon.status === 'available')
+    .map((coupon) => {
+      const validUntil = coupon.validUntil
+      const timestamp = validUntil instanceof Date
+        ? validUntil.getTime()
+        : typeof validUntil === 'number'
+          ? validUntil
+          : validUntil
+            ? Date.parse(validUntil)
+            : Number.POSITIVE_INFINITY
+      return { coupon, timestamp: Number.isFinite(timestamp) ? timestamp : Number.POSITIVE_INFINITY }
+    })
+    .filter((entry) => entry.timestamp > now)
+  const soonest = available.sort((a, b) => a.timestamp - b.timestamp)[0]
+
+  let coupon: TicketWalletModel['coupon'] = null
+  if (soonest) {
+    const value = formatCouponValue(soonest.coupon)
+    if (value) coupon = { value, note: formatCouponExpiry(soonest.coupon.validUntil, now) }
+  }
+  // The count fallback only fires when the payload is empty/uncontracted — it is
+  // never used to resurrect a coupon the filter above just discarded.
+  if (!coupon && (input.coupons ?? []).length === 0) {
+    const count = input.availableCouponCount
+    if (typeof count === 'number' && Number.isFinite(count) && count > 0) {
+      coupon = { value: `${Math.floor(count)} 张券`, note: null }
+    }
+  }
+
+  return {
+    balance,
+    coupon,
+    statusLine,
+    hasContent: balance !== null || coupon !== null || statusLine !== null,
+  }
+}
+
+/**
  * P0 (re-audit #3, 2026-10-23): the server's canonical chapter title is
  * `${YYYY.MM.DD} · ${activityType}` (formatPersonalStoryChapterTitle, locked
  * by server test) — the date is already IN the title. A2-3 appends

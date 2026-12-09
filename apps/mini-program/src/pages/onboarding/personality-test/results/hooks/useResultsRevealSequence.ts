@@ -93,7 +93,7 @@ export function useResultsRevealSequence({
     reelIndex: 0,
     progress: hasCompletedReplay ? 100 : 0,
   })
-  const [phaseText, setPhaseText] = useState(hasCompletedReplay ? '' : '准备揭晓...')
+  const [phaseText, setPhaseText] = useState(hasCompletedReplay ? '' : '准备揭晓…')
   const [isFetchingResult, setIsFetchingResult] = useState(false)
   const [isSlowNetwork, setIsSlowNetwork] = useState(false)
   const [isOffline, setIsOffline] = useState(false)
@@ -337,7 +337,7 @@ export function useResultsRevealSequence({
       setIsSlowNetwork(false)
       setIsOffline(false)
       setErrorMessage('')
-      setPhaseText('准备揭晓...')
+      setPhaseText('准备揭晓…')
       setSlotDisplay({ reelIndex: 0, progress: 0 })
       setRevealPhase('silhouette')
       setSlotPhase('anticipation')
@@ -445,7 +445,7 @@ export function useResultsRevealSequence({
       // P1-3: differentiated from the completing-phase title to avoid
       // same-line-twice fatigue. The `好——` opener signals continuation
       // rather than repetition.
-      setPhaseText('好——让我把入场卡翻到最后一页。')
+      setPhaseText('好——让我把入场卡翻到最后一页')
 
       // Skip control is available immediately (accessibility + impatient
       // users) — no artificial delay before it appears.
@@ -615,7 +615,7 @@ export function useResultsRevealSequence({
       ) % 12)
 
       setSlotPhase('slowing')
-      setPhaseText('就快锁定了...')
+      setPhaseText('就快锁定了…')
 
       for (let index = 0; index < approachPositions.length; index += 1) {
         setSlotDisplay({
@@ -644,7 +644,7 @@ export function useResultsRevealSequence({
           && secondaryIndex >= 0
           && secondaryIndex !== safeTargetIndex
         setSlotPhase('nearMiss')
-        setPhaseText(useBlendMiss ? '还有一丝别的气息…' : '等等...')
+        setPhaseText(useBlendMiss ? '还有一丝别的气息…' : '等等…')
         setSlotDisplay({
           reelIndex: useBlendMiss ? secondaryIndex : (safeTargetIndex + 1) % 12,
           progress: 92,
@@ -706,7 +706,7 @@ export function useResultsRevealSequence({
 
       setFlowStage('reveal')
       setRevealPhase('silhouette')
-      setPhaseText('先看轮廓...')
+      setPhaseText('先看轮廓…')
 
       await waitFor(profile.revealSilhouetteMs)
       if (!mountedRef.current || nextRunId !== runIdRef.current) {
@@ -714,7 +714,7 @@ export function useResultsRevealSequence({
       }
 
       setRevealPhase('fill')
-      setPhaseText('颜色回来了...')
+      setPhaseText('颜色回来了…')
 
       await waitFor(profile.revealFillMs)
       if (!mountedRef.current || nextRunId !== runIdRef.current) {
@@ -724,7 +724,7 @@ export function useResultsRevealSequence({
       // Reduced tier: skip glow/sparkle, go straight to result
       if (tier !== 'reduced') {
         setRevealPhase('sparkle')
-        setPhaseText('灵感点亮...')
+        setPhaseText('灵感点亮…')
         haptics('cardReveal')
 
         await waitFor(profile.revealGlowMs)
@@ -736,7 +736,7 @@ export function useResultsRevealSequence({
       // Bridge: skip if fetch already resolved (no dead air)
       if (!didFetchResolve) {
         setFlowStage('bridge')
-        setPhaseText('我在把这份结果装进一张更好分享的 JoyJoin 卡面。')
+        setPhaseText('我在把这份结果装进一张更好分享的 JoyJoin 卡面')
 
         await waitFor(profile.bridgeMs)
         if (!mountedRef.current || nextRunId !== runIdRef.current) {

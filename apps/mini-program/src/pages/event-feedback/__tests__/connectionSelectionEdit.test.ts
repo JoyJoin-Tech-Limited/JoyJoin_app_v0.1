@@ -224,13 +224,13 @@ describe('revealed-screen reveal promise (UIUX P1, 2026-11-10)', () => {
 
   it('states that a window-closed save did not land, using the server copy', () => {
     expect(buildSelectionWindowClosedNotice('本轮互选已经结束')).toBe(
-      '本轮互选已经结束，这次修改没有保存。',
+      '本轮互选已经结束，这次修改没有保存',
     )
     // No double punctuation, and no empty promise if the copy is missing.
-    expect(buildSelectionWindowClosedNotice('本轮互选已经结束。')).toBe(
-      '本轮互选已经结束，这次修改没有保存。',
+    expect(buildSelectionWindowClosedNotice('本轮互选已经结束')).toBe(
+      '本轮互选已经结束，这次修改没有保存',
     )
-    expect(buildSelectionWindowClosedNotice('')).toBe('本轮互选已经结束，这次修改没有保存。')
-    expect(buildSelectionWindowClosedNotice(undefined)).toBe('本轮互选已经结束，这次修改没有保存。')
+    expect(buildSelectionWindowClosedNotice('')).toBe('本轮互选已经结束，这次修改没有保存')
+    expect(buildSelectionWindowClosedNotice(undefined)).toBe('本轮互选已经结束，这次修改没有保存')
   })
 })

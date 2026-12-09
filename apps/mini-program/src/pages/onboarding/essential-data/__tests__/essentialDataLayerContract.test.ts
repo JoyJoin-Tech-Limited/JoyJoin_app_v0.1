@@ -19,7 +19,7 @@ describe('essential-data layer contract (2026-12-02)', () => {
   })
 
   it('keeps actionable hints and drops the life-stage explanation', () => {
-    expect(tsx).toContain('可以多选；都感兴趣就选随缘')
+    expect(tsx).toContain('可以多选 都感兴趣就选随缘')
     expect(tsx).not.toContain('相同人生阶段的人更容易聊到一起')
   })
 })

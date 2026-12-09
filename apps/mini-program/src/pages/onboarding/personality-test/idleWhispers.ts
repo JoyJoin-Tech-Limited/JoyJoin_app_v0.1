@@ -48,8 +48,8 @@ export const IDLE_WHISPERS_BY_CATEGORY: Record<string, string[]> = {
   ],
   // 察觉氛围变化和他人未说出口的情绪
   情绪敏感度: [
-    '那些没说出口的情绪，你看得见吗',
-    '气氛的细微变化，谁先感觉到',
+    '别人没说出口的心思，你看得出来吗',
+    '谁先注意到气氛变了',
     '没有标准答案，只说你自己',
   ],
   决策风格: [
@@ -144,7 +144,7 @@ export const IDLE_WHISPERS_BY_CATEGORY: Record<string, string[]> = {
   ],
   // 一句无意的不舒服的话，多久释怀
   情绪调节: [
-    '那句话说完，你的心要多久平复',
+    '那句话说完，你要多久才缓过来',
     '几秒就过，还是会带回家想',
     '按你自己的节奏来就好',
   ],
@@ -170,10 +170,10 @@ export const IDLE_WHISPER_OVERRIDES: Record<string, string> = {
 
 /** Generic fallback for categories without a dedicated pool. */
 export const IDLE_WHISPER_GENERIC: string[] = [
-  '慢慢来，这道题没有时限',
+  '这题没有时限',
   '别想太久，第一感觉就挺好',
-  '没有标准答案，只有你的答案',
-  '这题也很有意思，慢慢感受',
+  '选你现在最像的那个',
+  '按第一感觉选',
 ]
 
 function hashQuestionId(id: string): number {

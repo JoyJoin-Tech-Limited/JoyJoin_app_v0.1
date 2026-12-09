@@ -283,13 +283,9 @@
 
   // The persona line is a comparison, not a headline: it sits under the fact
   // line at a quieter size so the three facts stay the first read. 24rpx is the
-  // entry-card body token — the retired 26rpx literal was the card's only
-  // off-ladder size (entry-card-optimization spec §4: 40/32/28/24/22/20 only).
-  // centre, not baseline: with an 88rpx tap box pulled in by -24rpx margins,
-  // baseline alignment lets the row grow back toward 88rpx (the button's
-  // baseline sits inside its 88rpx border box, which the negative margins
-  // cannot shift). `center` keeps the row height at one text line and leaves
-  // the 88rpx hit area intact.
+  // entry-card body token. `center` (not baseline) keeps the row at one text
+  // line while the 88rpx tap box is pulled in by negative margins — baseline
+  // alignment would let the button's own box grow the row back.
   &__persona-row {
     display: flex;
     align-items: center;
@@ -304,10 +300,28 @@
     font-size: $font-size-sm;
     line-height: 1.5;
     color: $color-text-secondary-on-light;
+    word-break: keep-all;
+    overflow-wrap: break-word;
   }
 
+  // "这不是我" is a correction, not a CTA: it rides the persona line's own row
+  // so it costs no vertical space; the 88rpx target is bought with negative
+  // margins (same technique as 修改资料).
+  &__persona-veto {
+    display: flex;
+    align-items: center;
+    flex-shrink: 0;
+    min-height: 88rpx;
+    margin: (-$spacing-md) 0;
+    padding: 0 $spacing-xs;
+  }
+
+  &__persona-veto-text {
+    font-size: $font-size-sm;
+    color: $color-text-tertiary-on-light;
+  }
   // The hook is an offer, not a verdict: a quiet label plus one line someone
-  // could actually say out loud. Same quiet tier as the persona line.
+  // could actually say out loud. Same quiet tier as the retired persona line.
   &__hook-line {
     display: block;
     margin-top: $spacing-xs;
@@ -321,23 +335,6 @@
     font-size: 24rpx;
     // The plain tertiary token measures ~3.0:1 on the card floor; 24rpx small
     // print needs the on-light variant (≈5.3:1). Same reason the token exists.
-    color: $color-text-tertiary-on-light;
-  }
-
-  // "这不是我" is a correction, not a CTA: it rides the persona line's own row
-  // so it costs no vertical space, and the 88rpx tap target is bought with
-  // negative margins (same technique as 修改资料) instead of a second line.
-  &__persona-veto {
-    display: flex;
-    align-items: center;
-    flex-shrink: 0;
-    min-height: 88rpx;
-    margin: (-$spacing-md) 0;
-    padding: 0 $spacing-xs;
-  }
-
-  &__persona-veto-text {
-    font-size: 24rpx;
     color: $color-text-tertiary-on-light;
   }
 
@@ -1318,6 +1315,50 @@
 
     &.joy-button--brand {
       @include type-brand-cta-label;
+    }
+  }
+
+  // Review mode action bar (2026-12-08): two verbs on one 96rpx line, 16rpx
+  // apart, inside the same shell as the onboarding CTA so nothing jumps.
+  &__cta-row {
+    display: flex;
+    align-items: stretch;
+    gap: 16rpx;
+  }
+
+  // Taro's `taro-button-core` is block-width by default, so `flex-basis: auto`
+  // fed it the whole row and squeezed the primary to 0px (caught in the H5
+  // capture, not by DOM assertions). Basis 0 + one fixed quiet width is what
+  // actually splits the row; `margin: 0` clears the platform button offset.
+  &__cta-primary {
+    flex: 1 1 0;
+    min-width: 0;
+    width: auto;
+    margin: 0;
+    border: 0;
+  }
+
+  // The quiet verb carries no fill and no border — the destructive option must
+  // never look like the primary one. The compound selector outranks the shared
+  // `.joy-button--secondary` skin regardless of WXSS chunk order.
+  &__cta-quiet.joy-button--secondary {
+    flex: 0 0 auto;
+    // 208rpx = the five-character quiet label + the 48rpx padding below. A
+    // content-sized flex item cannot be requested from Taro's button, which is
+    // block-width by default, so the width is stated instead of inferred.
+    width: 208rpx;
+    margin: 0;
+    // 8rpx rhythm: the quiet verb is a text button, not a pill, so its only
+    // geometry is the horizontal padding that keeps the 96rpx tap target wide.
+    padding: 0 24rpx;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+    color: $color-text-secondary-on-light;
+
+    &:active {
+      background: rgba($color-text-primary, 0.05);
+      border-color: transparent;
     }
   }
 

@@ -170,7 +170,7 @@ describe('PersonalStoryPage', () => {
 
     expect(await screen.findByText('2026.06.03 · 盲盒活动')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: '故事正在更新' })).toBeDisabled()
-    expect(screen.getByText('悦仲正在整理这段真实经历，你可以先读以前的章节。')).toBeInTheDocument()
+    expect(screen.getByText('悦仔在整理这段经历 你可以先读以前的章节')).toBeInTheDocument()
     expect(screen.queryByText(/已生成|待续写/)).not.toBeInTheDocument()
   })
 
@@ -196,7 +196,7 @@ describe('PersonalStoryPage', () => {
 
     await waitFor(() => expect(mocks.requestPersonalStoryUpdate).toHaveBeenCalledWith())
     await waitFor(() => expect(mocks.showToast).toHaveBeenCalledWith(expect.objectContaining({
-      title: '新的一章正在写到故事最后',
+      title: '新的一章正在写',
     })))
     expect(mocks.haptics).toHaveBeenCalledWith('light')
   })
@@ -210,7 +210,7 @@ describe('PersonalStoryPage', () => {
       title: '这次没更新成功，旧章节都还在',
     })))
     expect(screen.getByText('2026.06.03 · 盲盒活动')).toBeInTheDocument()
-    expect(screen.getByText('旧章节都好好留着。准备好时，可以再试一次更新。')).toBeInTheDocument()
+    expect(screen.getByText('旧章节都留着 准备好再试一次更新')).toBeInTheDocument()
   })
 
   it('explains that nothing changed when there are no new verified experiences', async () => {

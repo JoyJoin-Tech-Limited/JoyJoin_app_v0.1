@@ -1,3 +1,5 @@
+import { INDUSTRY_SOURCE } from '@shared/industrySource'
+
 export interface ProfessionResponseClassification {
   category: { id: string; label: string } | null
   segment: { id: string; label: string } | null
@@ -69,11 +71,19 @@ export function isDuplicateProfessionSubmission(
   return normalizeProfessionSubmissionKey(input) === normalizeProfessionSubmissionKey(classification.occupationId)
 }
 
-const INDUSTRY_SOURCE_WHITELIST = new Set(['seed', 'ontology', 'ai', 'fallback', 'manual'])
+/**
+ * Wire vocabulary for `users.industrySource`. Derived from the shared constant
+ * so the client can never invent a value the server does not understand — the
+ * `'user' → 'manual'` remap that used to live here silently disabled the
+ * server's user-owned guard for every real submission.
+ *
+ * `fuzzy` is a legacy classifier word, still normalised to `fallback` for old
+ * callers. `manual` stays accepted on read for rows written before 2026-12-01.
+ */
+const INDUSTRY_SOURCE_WHITELIST = new Set<string>(Object.values(INDUSTRY_SOURCE))
 
 const INDUSTRY_SOURCE_MAP: Record<string, string> = {
-  fuzzy: 'fallback',
-  user: 'manual',
+  fuzzy: INDUSTRY_SOURCE.fallback,
 }
 
 export function sanitizeIndustrySource(source: string | null | undefined): string | undefined {
