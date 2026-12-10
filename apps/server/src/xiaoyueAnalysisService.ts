@@ -471,7 +471,7 @@ export function deriveSocialSnapshot(input: ArchetypeAnalysisInput): DerivedSoci
 
   const snapshotByState: Record<string, StateCopy> = {
     '快热带动型': {
-      sceneLens: '你一进门，屋里的音量会先松一下。有人把刚咽回去的那半句话又说了出来。',
+      sceneLens: '你一进门，屋里的音量会先松一下。有人把刚咽回去的那半句话又说出来了，能听见那口气终于顺下来。',
       mechanism: '话题断掉的时候，你会先补一句，哪怕补得不算漂亮。空着的那几秒你会手痒，先填上再说。',
       misread: '“没事”这两个字你说得太顺。久了，别人也就真的信了。到后来你自己也分不清，是真没事，还是不想让人为难。',
       condition: '热要有人接，也要有人回。只有你一个人在托着，你也会累，只是不常说。',
@@ -681,7 +681,7 @@ const TRAIT_BEHAVIOUR: Record<TraitKey, Record<'high' | 'mid' | 'low', string>> 
   conscientiousness: {
     high: '答应下来的事，你会记到做完',
     mid: '该你做的你会做，但不喜欢被催',
-    low: '你更愿意临场看情况再定',
+    low: '临场看情况再定，比提前排好自在',
   },
   emotionalStability: {
     high: '事情突然变了，你的语速和表情都还在',
