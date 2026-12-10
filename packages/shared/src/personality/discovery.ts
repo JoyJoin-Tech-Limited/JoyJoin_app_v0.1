@@ -10,6 +10,9 @@ import type { AIResponseMeta } from '../types/aiMeta';
 
 export interface XiaoyueAnalysisPublicResult {
   headline: string;
+  /** L0 verdict used by the hero quote. Optional on payloads written before
+   *  this field existed; the hero falls back to `headline`. */
+  verdict?: string;
   analysis: string;
   socialRole: string;
   bestScene: string;
@@ -19,11 +22,6 @@ export interface XiaoyueAnalysisPublicResult {
   whyThisFits: string;
   blendLine: string;
   expressionTags: string[];
-  shareVariants: {
-    selfIntro: string;
-    friendCallout: string;
-    socialInvite: string;
-  };
   /** Standard AI observability metadata with AIGC compliance flags. */
   meta?: AIResponseMeta;
 }

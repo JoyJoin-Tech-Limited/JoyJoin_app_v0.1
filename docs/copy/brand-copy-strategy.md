@@ -20,6 +20,11 @@ Before Phase 1, run a full-string audit:
 
 Only proceed to Phase 1+ if the audit confirms systematic inconsistency > isolated bad strings.
 
+**Recurring version of this audit:** [`de-ai-copy-audit.md`](./de-ai-copy-audit.md). It adds the two
+gates this section is missing — a register gate (judge 悦仔腔 by its own rules) and a reachability
+gate (a high hit count in a file nothing renders is not a P0) — plus the rhetorical-layer rules that
+the word-level checkers cannot see. Run it with `node scripts/check/check-copy-ai-tone.mjs --details`.
+
 ---
 
 ## 1. Tone Mode: Surface ↔ Tone Mapping
@@ -264,6 +269,12 @@ pass: diagnose AI-flavor signals, lock the fact ledger (numbers, dates, prices, 
 commitments), then rewrite by scene and tone mode. The pass may change wording, never facts.
 Domain gates still apply: `check-reading-copy.mjs` for 气场精读, `check-flash-story.mjs` for
 flash story. Do not apply the pass to legal/refund/safety lines beyond removing apology padding.
+
+Before submitting, run the rhetorical layer: `node scripts/check/check-copy-ai-tone.mjs --details`
+finds 「不是A，而是B」, fake precision, borrowed authority, and wellness-noun elevation — the signals
+that survive the word-level checkers. It is report-first and expected to be triaged, not obeyed:
+a `not-but` hit is correct when it refutes a misreading a real reader would make. The gates and the
+adjudication table are in [`de-ai-copy-audit.md`](./de-ai-copy-audit.md).
 
 ### The photograph test (cross-surface, 2026-12-02)
 

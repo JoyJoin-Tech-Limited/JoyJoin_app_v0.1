@@ -2160,11 +2160,6 @@ const RESULTS_XIAOYUE_ANALYSIS = {
   whyThisFits: '你的稳定感和亲和力都偏高，外向度适中，所以一桌人容易在你旁边放松下来。',
   blendLine: '隐约还有一点社牛柯基的影子，关键时刻你也会主动破冰。',
   expressionTags: ['松弛感', '接得住话', '稳定输出'],
-  shareVariants: {
-    selfIntro: '我是机灵海豚，负责让一桌人舒服',
-    friendCallout: '这个人就是传说中的氛围稳定器',
-    socialInvite: '要不要一起来测测你的氛围命格',
-  },
   cached: true,
 }
 

@@ -102,6 +102,31 @@ export const READING_BEAT_POLARITY: Record<ReadingBeatKey, ReadingPolarity> = {
   practice: 'affirming',
 };
 
+/**
+ * Grouping for the sheet's point list — what each beat is DOING for the reader,
+ * not what it is about. The three groups carry different visual weight on the
+ * card: `core` is what the reading came to say, `aside` is the machinery behind
+ * the six-dimension chart above it (a footnote, indented and set smaller), and
+ * `exit` hands the reader something to do next.
+ *
+ * Weights are expressed as layout (rules, indentation, spacing), never as colour
+ * or size on the first three: the moment one core beat outranks its neighbours,
+ * the sheet is back to the failure this grouping exists to fix — a loudest line
+ * that is not necessarily the truest one.
+ */
+export type ReadingBeatGroup = 'core' | 'aside' | 'exit';
+
+export const READING_BEAT_GROUP: Record<ReadingBeatKey, ReadingBeatGroup> = {
+  name: 'core',
+  scene: 'core',
+  reason: 'core',
+  misread: 'core',
+  shape: 'aside',
+  order: 'aside',
+  condition: 'exit',
+  practice: 'exit',
+};
+
 export type ReadingTone = 'plain' | 'name' | 'conclusion';
 
 export interface ReadingSpan {
@@ -312,6 +337,22 @@ export const READING_TEMPLATE_PATTERNS: RegExp[] = [
   /重点不在[^。]{1,24}，?在/,
 ];
 
+/**
+ * The correction shape: "不是 A，是 B" / "不靠 A，你靠 B".
+ *
+ * The name beat bans this shape outright in the prompt, because a generated
+ * reading is one card and there is no set to average it against. The curated
+ * tables are the opposite case: a dozen entries written together, where the
+ * twelfth use of one shape is what makes twelve people read as one template.
+ *
+ * So the table-level rule is a quota, not a ban — one honest refutation of a
+ * real misreading is the best sentence in the set, and deleting it to satisfy a
+ * linter is how copy gets worse while the gate goes green. `check-reading-copy`
+ * enforces the quota over the name-beat corpus (definitions + state verdicts).
+ */
+export const READING_CORRECTION_SHAPE = /(?:不是|不靠|不在)[^。！？]{1,24}[，,](?:而)?(?:是|靠|在)/;
+export const READING_CORRECTION_SHAPE_QUOTA = 1;
+
 /** Second-person accusations. The reading never grades the reader.
  *  `你太会… / 你太能…` is praise (你太会接话了), not a verdict, so the pattern
  *  excludes the ability verbs rather than banning the whole 你太 stem. */
@@ -325,6 +366,10 @@ export const READING_JUDGE_PATTERNS: RegExp[] = [
   /你就是[\u4e00-\u9fff]{1,3}型/,
   /你总是/,
   /你从来不/,
+  /你常常/,
+  /你很少/,
+  /你输在/,
+  /很多人/,
 ];
 
 export interface ReadingLintResult {

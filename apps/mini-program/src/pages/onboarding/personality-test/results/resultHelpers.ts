@@ -266,7 +266,30 @@ export function buildShareLine(archetype: string, tagline: string, summary: stri
   return `${archetype}：${detail}。`
 }
 
-export function buildShareTitle(archetype: string, tagline: string): string {
+/**
+ * Share title for the WeChat card. The only JoyJoin copy a non-user ever reads,
+ * so it is chosen from the archetype's `shareTitles` and rotated per user per
+ * day: same archetype, different people, different line. `seed` is expected to
+ * be `${userId}:${YYYY-MM-DD}` — deterministic, so the title does not flicker
+ * between renders or between the chat card and the timeline card.
+ *
+ * Falls back to the pre-2026-12-09 formula when the archetype is unknown (a
+ * renamed label, a legacy snapshot) so the share path never breaks on copy.
+ */
+export function buildShareTitle(
+  archetype: string,
+  tagline: string,
+  titles: string[] = [],
+  seed = '',
+): string {
+  if (titles.length > 0) {
+    let hash = 0
+    for (let i = 0; i < seed.length; i += 1) {
+      hash = (hash * 31 + seed.charCodeAt(i)) >>> 0
+    }
+    return titles[hash % titles.length]
+  }
+
   const detail = trimSentence(tagline)
   if (!detail) {
     return `我在 JoyJoin 解锁了 ${archetype}`

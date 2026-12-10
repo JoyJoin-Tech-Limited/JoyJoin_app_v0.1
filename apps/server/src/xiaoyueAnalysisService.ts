@@ -42,14 +42,13 @@ export interface ArchetypeAnalysisInput {
   confidence?: number;
 }
 
-export interface XiaoyueShareVariants {
-  selfIntro: string;
-  friendCallout: string;
-  socialInvite: string;
-}
-
 export interface XiaoyueAnalysisResult {
   headline: string;
+  /** L0 verdict — one declarative sentence that opens on a concrete scene.
+   *  This is the only line the hero quote may use: `headline` is a state-level
+   *  slogan shared by every archetype in that state and reads as a promise the
+   *  card has not yet paid for. Falls back to `headline` when absent. */
+  verdict: string;
   analysis: string;
   /** Pre-segmented six-beat reading. Clients render this instead of guessing
    *  emphasis from keywords. Absent on payloads written before reading-v2. */
@@ -63,7 +62,6 @@ export interface XiaoyueAnalysisResult {
   whyThisFits: string;
   blendLine: string;
   expressionTags: string[];
-  shareVariants: XiaoyueShareVariants;
   cached: boolean;
   /** Standard AI observability metadata with AIGC compliance flags. */
   meta: AIResponseMeta;
@@ -194,12 +192,6 @@ const EXTENDED_COPY_MAX_LENGTH = 140;
 const TAG_MIN_LENGTH = 2;
 const TAG_MAX_LENGTH = 8;
 
-const shareVariantsSchema = z.object({
-  selfIntro: z.string().min(SHORT_COPY_MIN_LENGTH).max(EXTENDED_COPY_MAX_LENGTH),
-  friendCallout: z.string().min(SHORT_COPY_MIN_LENGTH).max(EXTENDED_COPY_MAX_LENGTH),
-  socialInvite: z.string().min(SHORT_COPY_MIN_LENGTH).max(EXTENDED_COPY_MAX_LENGTH),
-});
-
 const analysisResponseSchema = z.object({
   headline: z.string().min(HEADLINE_MIN_LENGTH).max(HEADLINE_MAX_LENGTH),
   analysis: z.string().min(ANALYSIS_MIN_LENGTH).max(ANALYSIS_MAX_LENGTH),
@@ -210,7 +202,6 @@ const analysisResponseSchema = z.object({
   whyThisFits: z.string().min(ANALYSIS_MIN_LENGTH).max(EXTENDED_COPY_MAX_LENGTH),
   blendLine: z.string().min(SHORT_COPY_MIN_LENGTH).max(EXTENDED_COPY_MAX_LENGTH),
   expressionTags: z.array(z.string().min(TAG_MIN_LENGTH).max(TAG_MAX_LENGTH)).min(3).max(4),
-  shareVariants: shareVariantsSchema,
 });
 
 const analysisCache = new Map<string, { result: Omit<XiaoyueAnalysisResult, 'cached'>; timestamp: number }>();
@@ -263,10 +254,13 @@ export interface ArchetypeReading {
    *
    * The card is titled with the archetype name, so the first thing the reader
    * gets must explain that name rather than leave the title undecoded. It has
-   * to say something falsifiable about the label (what it is NOT), but the
-   * "说的不是 A，是 B" formula is deliberately not required: every entry using
-   * the same correction shape is what made twelve different people read like
-   * twelve forms of one template.
+   * to say something falsifiable about the label — the reader must be able to
+   * check it against their own week. Exclusion ("not the name-and-title person")
+   * is one way to be checkable, not the requirement: three of the twelve define
+   * themselves that way and the nine that name a checkable habit are not weaker
+   * for it. The "说的不是 A，是 B" formula is deliberately not required: every
+   * entry using the same correction shape is what made twelve different people
+   * read like twelve forms of one template.
    */
   definition: string;
   signal: string;
@@ -327,16 +321,16 @@ const ARCHETYPE_READINGS: Record<string, ArchetypeReading> = {
     definition: '你是「机灵海豚」：先听，不急着接。谁的话被盖过去，你都听得见。',
     signal: '有人第二次低头看手机，你顺势把话题挪开，动作轻到像本来就要换。',
     mechanism: '你接话先不看内容对不对，先看它会不会让人难堪。能接的接住，接不住的换个话题。',
-    misread: '你顾着接别人的话，自己那半句就没说。别人问“你刚才想说什么”，你说“没什么”。第二次也这么说。',
+    misread: '你一直在给别人的话找落点。有一回你自己说到一半卡住，谁也没接，你笑了下，换了个话题。',
     condition: '身边的人会自己把话接住，安静下来也不慌，你就不用一直盯着气氛。',
-    practice: '别人问“你刚才想说什么”，别再说“没什么”。把你刚才那半句说完。',
+    practice: '下回你卡住那一下，别急着换话题。停两秒，把那半句说完。',
   },
   spider: {
     verdict: '你进一个门，眼睛会自己去找那个还没人搭话的人。',
     definition: '你是「人脉蛛」：记的是处境，不是名字和头衔。谁缺什么，你心里有数。',
     signal: '饭桌上有人说自己在找工作，你没接话，先看了一眼斜对面。等凉菜转过来，你才说一句：他那边好像在招人。',
     mechanism: '别人说完一件事，你会先看一圈谁合适。看准了也不急着说，等有人真需要。',
-    misread: '别人以为你只是爱张罗。真到需要人的时候，他们才发现你记得每个人的处境。',
+    misread: '别人以为你只是爱张罗。散场以后，也没人问一句你今天怎么样。',
     condition: '那两个人后来自己约上了，你比被谢一顿还高兴。',
     practice: '牵完线别急着走。加一句“有事也可以找我”，让对方知道回头能找到你。',
   },
@@ -345,7 +339,7 @@ const ARCHETYPE_READINGS: Record<string, ArchetypeReading> = {
     definition: '你是「树洞考拉」：不急着给办法，先让别人把话说完。',
     signal: '对方停下来，你接一句“然后呢”。接的常常是他刚说漏的那半句。',
     mechanism: '你听得出他绕开了哪一段。你记着，但不追问。',
-    misread: '你听别人说话很有耐心，轮到自己，三两句就说完了。别人问你怎么了，你说“还好”。',
+    misread: '一段话听完，你还没开口，对方已经替你把态度定了。',
     condition: '有一个人不急着给建议，也不急着把话接到自己身上，你才真正松下来。',
     practice: '别人问“你怎么了”，那句“还好”太顺了。换一件具体的事说出来。',
   },
@@ -355,7 +349,7 @@ const ARCHETYPE_READINGS: Record<string, ArchetypeReading> = {
     signal: '你接话经常先跳到不相干的地方：“这让我想起……”语速快起来，眼睛先亮。',
     mechanism: '一个念头冒出来，你先看它新不新。新的就说。旧的，你早想过了。',
     misread: '你抛出去的念头太多，常常收不回来。桌上一半人在等你讲完，你已经讲到第三条路。',
-    condition: '有人先接住你最离谱那条，再陪你一起拆，你就敢说出口。',
+    condition: '聊到后半夜，桌上剩三四个人，你那些离谱的念头才敢往外放。',
     practice: '第三条路到嘴边，先停一下。问一句“刚才那条你还想听吗”。',
   },
   owl: {
@@ -372,7 +366,7 @@ const ARCHETYPE_READINGS: Record<string, ArchetypeReading> = {
     definition: '你是「靠谱大象」：重的活先接过来，自己那份先放下。等别人发现，事情已经做完了。',
     signal: '出岔子的时候你说话反而更慢，先问的不是“怎么搞的”，是“现在缺什么”。',
     mechanism: '没把握的地方，你先自己做一遍。交出去的时候，已经是能用的。别人看到的稳，是你提前试过。',
-    misread: '你没说出口的那些没把握，别人当你不需要帮忙。有人说“你怎么不早说”，你想了想，说“也没多大事”。',
+    misread: '活接过来以后，没人问过你手上还剩多少。',
     condition: '有人在你开口之前，就把你那份也算进去，你才不必一直兜底。',
     practice: '那点不确定，你一般自己咽。这次说一句“这个我其实也没底”。',
   },
@@ -381,7 +375,7 @@ const ARCHETYPE_READINGS: Record<string, ArchetypeReading> = {
     definition: '你是「慢热龟」：开口前，话常在嘴里过一遍。说早了，怕不算数。',
     signal: '一桌人的声音落了半截，你才放下杯子开口。说完那桌静了一秒，然后有人说“对，就是这样”。',
     mechanism: '你先看够才肯下判断。没看够的时候，你宁愿不说，也不想说错再圆。',
-    misread: '你给自己定的线是“说得准”。“其实也行”的话，你就没说。别人以为你没想法。',
+    misread: '你还在想，桌上已经问下一个人了。等你说出口，话题过去了。',
     condition: '有人不催，也不在你沉默的时候替你下结论，你才愿意开口。慢一点不是问题。',
     practice: '“其实也行”那句话，你一般不说。这次说一句，不用说得准。',
   },
@@ -390,8 +384,8 @@ const ARCHETYPE_READINGS: Record<string, ArchetypeReading> = {
     definition: '你是「小透明猫」：找一个能看见所有人、又不太被注意到的位置。',
     signal: '你会坐在稍微靠外、能看见所有人的位置。不插话，只在某一句上轻轻笑一下。',
     mechanism: '你进每个场子，先看哪里能待。谁的声音会把你拽进去，哪句话接上就要陪很久。',
-    misread: '你把“不打扰”做得太干净，别人以为你什么都不缺。你想让谁看见你，却一直没开口。',
-    condition: '有人不把那份安静当成不高兴，你就能待一整晚。安静本身从来不是问题。',
+    misread: '大家换场的时候，常常走到门口才想起你还在。',
+    condition: '三四个人，各干各的，没人一直找话题。这种场你能待一整晚。',
     practice: '你一般不让别人看见你想要什么。这次说一句“这个我也想”。',
   },
 };
@@ -477,9 +471,9 @@ export function deriveSocialSnapshot(input: ArchetypeAnalysisInput): DerivedSoci
 
   const snapshotByState: Record<string, StateCopy> = {
     '快热带动型': {
-      sceneLens: '你一进门，屋里的音量会先松一下。不是因为你声音大，是大家不用再猜你怎么想。',
-      mechanism: '话题断掉的时候，你会先补一句，哪怕补得不算漂亮。冷场对你来说不是威胁，是空着的一块，你手痒。',
-      misread: '“没事”这两个字你说得太顺。别人不是不关心，是你说得太像真的。久了你自己也分不清，是真没事，还是不想让人为难。',
+      sceneLens: '你一进门，屋里的音量会先松一下。有人把刚咽回去的那半句话又说了出来。',
+      mechanism: '话题断掉的时候，你会先补一句，哪怕补得不算漂亮。空着的那几秒你会手痒，先填上再说。',
+      misread: '“没事”这两个字你说得太顺。久了，别人也就真的信了。到后来你自己也分不清，是真没事，还是不想让人为难。',
       condition: '热要有人接，也要有人回。只有你一个人在托着，你也会累，只是不常说。',
       socialRole: '桌上那个先开口的人。',
       bestScene: '人多一点、节奏松快、不用一上来就交心的场合',
@@ -499,7 +493,7 @@ export function deriveSocialSnapshot(input: ArchetypeAnalysisInput): DerivedSoci
     '熟了更有火花型': {
       sceneLens: '第一眼的你，比真实的你安静半格。别人先记住的是“话不多”，不是“有意思”。',
       mechanism: '你在看人和话对不对得上。对上了，你的回应会比对方预期的多给一层。',
-      misread: '前十分钟你可能被记成“不太说话”。很多人没等到你打开就走了。',
+      misread: '前十分钟你可能被记成“不太说话”。等话题换到你在意的，才有人发现你会讲。',
       condition: '你松下来，通常不是因为人更多，是同一个人的第二次。',
       socialRole: '慢热，但熟了最耐聊的那个人。',
       bestScene: '能留出预热时间的小范围场合，两三个人也能聊开',
@@ -509,7 +503,7 @@ export function deriveSocialSnapshot(input: ArchetypeAnalysisInput): DerivedSoci
     '灵感破冰型': {
       sceneLens: '你说的话常常不是最响的那句，是最让人想接的那句。',
       mechanism: '你听人说话时，会想这个话题还能聊到哪儿。换个方向，会不会更有意思。',
-      misread: '聊过的人记得那个角度，不一定记得你。你的存在感藏在内容里。',
+      misread: '聊过的人记得那个角度，不一定记得你。话是你起的头，掌声落在别处。',
       condition: '有人愿意跟着你换话题，而不是把话拉回原处，你才松得下来。',
       socialRole: '把平聊天点着的那个人。',
       bestScene: '能交换想法、允许话题拐弯的场合',
@@ -529,7 +523,7 @@ export function deriveSocialSnapshot(input: ArchetypeAnalysisInput): DerivedSoci
     '低耗观察型': {
       sceneLens: '进一个房间，你会先花一点时间看，而不是先说。',
       mechanism: '谁和谁熟，谁在硬撑，哪句话是真的，没人教你，你自动在收集。',
-      misread: '你的判断需要时间，很多场合不给这个时间。你很少输在看错，你输在开口比看准晚一步。',
+      misread: '你的判断需要时间，很多场合不给这个时间。想清楚的时候，桌上已经说到下一件事了。',
       condition: '允许你慢半拍进入，而不是一上来就要表态，你才松得下来。',
       socialRole: '话最少，但常在关键处说到点上的那个人。',
       bestScene: '人不多、可以各自安静一会的场合',
@@ -537,7 +531,7 @@ export function deriveSocialSnapshot(input: ArchetypeAnalysisInput): DerivedSoci
       shareLineHint: `我是${archetypeToCn(input.archetype)}，习惯先看气场，再决定什么时候出声。`,
     },
     '局内升温型': {
-      sceneLens: '别人对你的第一印象，往往比你以为的更淡。你不解释，也不急着纠正。',
+      sceneLens: '有人问你一句，你答得很短。二十分钟后，话最多的是你。',
       mechanism: '头几分钟你在做决定：这桌人值不值得投入。决定一下，你的节奏就变了。',
       misread: '别人常在你已经开始热的时候，才想起来重新看你一眼。那一眼来得有点晚。',
       condition: '能留住你的关系，几乎都跨过了第一次。',
@@ -566,7 +560,7 @@ export function deriveSocialSnapshot(input: ArchetypeAnalysisInput): DerivedSoci
     '灵感破冰型': '你说的话常常不是最响的那句，是最让人想接的那句。',
     '慢热深聊型': '你在人群里的前半小时，看起来像在等什么。',
     '低耗观察型': '进一个房间，你会先看一圈，再决定说不说。',
-    '局内升温型': '别人对你的第一印象，往往比你以为的更淡。',
+    '局内升温型': '刚开始话不多，后来满桌都在听你说。',
   };
 
   /**
@@ -677,7 +671,7 @@ const TRAIT_BEHAVIOUR: Record<TraitKey, Record<'high' | 'mid' | 'low', string>> 
   affinity: {
     high: '别人有事，常先来找你商量',
     mid: '你先看对方是谁，再决定帮到什么程度',
-    low: '不熟的人，你很少主动搭话',
+    low: '不熟的人，你不会先开口',
   },
   openness: {
     high: '没试过的店、没走过的路，你会想去一次',
@@ -1116,21 +1110,6 @@ function buildWhyThisFits(input: ArchetypeAnalysisInput): string {
   )}${blend}`.trim();
 }
 
-function buildShareVariants(input: ArchetypeAnalysisInput, snapshot: DerivedSocialSnapshot): XiaoyueShareVariants {
-  const secondaryArchetype = getBlendSecondaryArchetype(input);
-  const bestScene = trimSentence(snapshot.bestScene).replace(/^更适合/, '');
-
-  const primary = archetypeToCn(input.archetype);
-  return {
-    selfIntro: snapshot.shareLineHint,
-    friendCallout:
-      secondaryArchetype && secondaryArchetype !== input.archetype && isBlendMatch(input)
-        ? formatSentence(`认识我的人应该会懂，我平时更像${primary}，熟起来会露出一点${archetypeToCn(secondaryArchetype)}那面`)
-        : formatSentence(`认识我的人应该会懂，${trimSentence(snapshot.headlineHint)}`),
-    socialInvite: formatSentence(`如果一起出去，我更适合${bestScene}，会比较容易进入状态`),
-  };
-}
-
 function getCacheKey(input: ArchetypeAnalysisInput): string {
   const confidenceBand = getConfidenceBand(input.confidence).band;
   const topArchetypesKey = getTopArchetypeCandidates(input)
@@ -1219,12 +1198,7 @@ ${JSON.stringify(readingFactCard, null, 2)}
   "shareLine": "一句适合复制到评论区/聊天框的分享短句，别和 headline 重复",
   "whyThisFits": "2-3句，像报告一样先给依据再下结论：哪三个维度排在最前、换成相处里是什么样子、合起来为什么落在“X”这个称呼上。不要提模型或分数",
   "blendLine": "1句，解释主原型和次原型之间的张力或边界感；如果没有明显次高原型，也要写成一句稳定说明",
-  "expressionTags": ["3到4个适合小红书/朋友圈传播的短标签，每个2到8字，不要带#"],
-  "shareVariants": {
-    "selfIntro": "适合直接发评论区/聊天框的自我介绍型文案",
-    "friendCallout": "适合发给朋友或朋友圈配文的互动型文案",
-    "socialInvite": "适合带一点轻邀约感的社交转化型文案"
-  }
+  "expressionTags": ["3到4个适合小红书/朋友圈传播的短标签，每个2到8字，不要带#"]
 }
 
 硬性要求：
@@ -1235,14 +1209,13 @@ ${JSON.stringify(readingFactCard, null, 2)}
 5. analysis 第 1 段用一个具体场景或动作，让读者自己知道这个称呼指什么；不要先解释名字，不要用“你可能”“也许”这类不确定开头，也不要用“你是那种…的人”“说的不是……，是……”“「X」不是 A。是 B。”“这名字/这个称呼/这三个字/四个字”“重点不在……，在……”这些固定句式
 6. analysis 第 5 段落在关系条件上（什么样的关系、什么样的相处才让它成立），不要落到下一步动作，不要给建议，也不要用“让你…的，是…”；第 6 段才写六项形状，第 7 段只写顺序和名字的关系，第 8 段给一个能试的做法，具体到一句话或一个动作，不要用“想动一下的话”开头
 7. expressionTags 要像人会拿去发内容平台的标签，不要写“人格分析”“MBTI感”这种空词
-8. shareVariants 三句不能互相重复，要明显对应“自我介绍 / 朋友互动 / 轻邀约”三种传播场景
-9. 不出现这些词：社交、局、进局、活动、破冰、下次、第一轮、开场。也不要“但是/不过/然而”接否定，需要转折时用“只是”。同样不要出现这几个说法：${READING_BANNED_SCAFFOLDS.map((item) => '“' + item + '”').join('')}。也不要给六项排名打分，不出现这些词：${READING_DEFICIT_WORDS.join('、')}——某一项收着，就写它长什么样、在什么场合才出来，不要写它差在哪
-10. 只写读者能直接读到的人和事。不要出现“这一拍”“跳过”“混合原型”“没有单独的名字”“创作备注”这类写作过程说明，也不要解释你为什么这样写、为什么这里不展开
-11. 每一段都要有一个能拍下来的东西：手机、杯子、门口的位子、停下来的筷子。没有具体东西的段落，重写
-12. 引号里的话必须是真人会说的短句。不要写“我刚才是慢的”这种为了说明一个道理而编出来的台词
-13. 十二份报告会被并排看。不要每份都从同一个词起句，也不要用同一个结尾；第 1、5、8 段尤其不能共用句式。事实卡里的措辞一律重写。
-14. facts 只是事实，不是句式。不要把 facts 按原顺序连成句子，也不要复制 facts 的措辞；每一拍都要用自己的句法重写
-15. 标点只用逗号和句号。不要分号、破折号、括号；每一拍收在句号，引号里的短句保持完整`;
+8. 不出现这些词：社交、局、进局、活动、破冰、下次、第一轮、开场。也不要“但是/不过/然而”接否定，需要转折时用“只是”。同样不要出现这几个说法：${READING_BANNED_SCAFFOLDS.map((item) => '“' + item + '”').join('')}。也不要给六项排名打分，不出现这些词：${READING_DEFICIT_WORDS.join('、')}——某一项收着，就写它长什么样、在什么场合才出来，不要写它差在哪
+9. 只写读者能直接读到的人和事。不要出现“这一拍”“跳过”“混合原型”“没有单独的名字”“创作备注”这类写作过程说明，也不要解释你为什么这样写、为什么这里不展开
+10. 每一段都要有一个能拍下来的东西：手机、杯子、门口的位子、停下来的筷子。没有具体东西的段落，重写
+11. 引号里的话必须是真人会说的短句。不要写“我刚才是慢的”这种为了说明一个道理而编出来的台词
+12. 十二份报告会被并排看。不要每份都从同一个词起句，也不要用同一个结尾；第 1、5、8 段尤其不能共用句式。事实卡里的措辞一律重写。
+13. facts 只是事实，不是句式。不要把 facts 按原顺序连成句子，也不要复制 facts 的措辞；每一拍都要用自己的句法重写
+14. 标点只用逗号和句号。不要分号、破折号、括号；每一拍收在句号，引号里的短句保持完整`;
 }
 
 function extractJsonPayload(content: string): string {
@@ -1325,6 +1298,7 @@ function buildFallbackAnalysisPayload(input: ArchetypeAnalysisInput): Omit<Xiaoy
 
   return {
     headline: snapshot.headlineHint,
+    verdict: snapshot.verdictLine,
     analysis: `${confidencePrefix}${beats.map((beat) => beat.text).join('\n')}`,
     reading: { version: READING_VERSION, beats },
     readingVersion: READING_VERSION,
@@ -1336,7 +1310,6 @@ function buildFallbackAnalysisPayload(input: ArchetypeAnalysisInput): Omit<Xiaoy
     whyThisFits: buildWhyThisFits(input),
     blendLine: buildBlendLine(input),
     expressionTags: buildExpressionTags(input, snapshot),
-    shareVariants: buildShareVariants(input, snapshot),
     meta: buildFallbackAIMeta('template_fallback', XIAOYUE_CRAFT_PROMPT_VERSION),
   };
 }
@@ -1466,6 +1439,7 @@ export function parseAnalysisResponse(
 
     return {
       ...result.data,
+      verdict: fallback.verdict,
       analysis: cleanedAnalysis,
       reading: { version: READING_VERSION, beats },
       readingVersion: READING_VERSION,
@@ -1593,9 +1567,6 @@ async function runAnalysisGeneration(
         { field: 'whyThisFits', text: result.whyThisFits },
         { field: 'blendLine', text: result.blendLine },
         ...result.expressionTags.map((t, i) => ({ field: `expressionTag_${i}`, text: t })),
-        { field: 'shareVariant_selfIntro', text: result.shareVariants.selfIntro },
-        { field: 'shareVariant_friendCallout', text: result.shareVariants.friendCallout },
-        { field: 'shareVariant_socialInvite', text: result.shareVariants.socialInvite },
       ],
       {
         domain: 'xiaoyue_analysis',

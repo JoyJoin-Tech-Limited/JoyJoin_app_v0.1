@@ -90,16 +90,24 @@ export interface ArchetypeXiaoyueFallback {
   microAction: string;
 }
 
-export interface ArchetypeShareVariants {
-  selfIntro: string;
-  friendCallout: string;
-  socialInvite: string;
-}
-
 export interface ArchetypeDisplay {
   uniqueTraits: ArchetypeUniqueTrait[];
+  /**
+   * Sentences the sender can put in front of a friend in a WeChat chat.
+   *
+   * This is the only JoyJoin copy that leaves the app, and until 2026-12-09 the
+   * share title was `${archetype}已解锁：${tagline}` — one fixed string per
+   * archetype, so everyone who shared the same result sent the identical line.
+   * Three per archetype, rotated per user per day (see `buildShareTitle`), is
+   * enough to stop the sameness without pretending to personalise.
+   *
+   * Written to be read by the *recipient*, who has never heard of the
+   * archetype: it has to stand alone in a chat list, say something the sender
+   * would actually say out loud, and finish in one breath. No archetype name,
+   * no "已解锁", no invitation to click.
+   */
+  shareTitles: string[];
   xiaoyueFallback: ArchetypeXiaoyueFallback;
-  shareVariants: ArchetypeShareVariants;
 }
 
 export interface ArchetypeRecord {
@@ -155,19 +163,19 @@ export const archetypeRegistry: Record<ArchetypeId, ArchetypeRecord> = {
         { trait: "自带氛围感", description: "你走到哪里，快乐就跟到哪里。这种天然的感染力让你在人群中像发光体一样，总能带动周围人的情绪。" },
         { trait: "破冰达人", description: "让陌生人也能迅速放下防备。你善于寻找轻松的话题切入点，能敏锐察觉尴尬气氛并用幽默化解，让初次见面变得简单。" },
       ],
+      shareTitles: [
+        "我在的地方，一般不会冷场。",
+        "第一次见面，我通常是先开口的那个。",
+        "局是我攒的，人是我一个个拉来的。",
+      ],
       xiaoyueFallback: {
-        headline: "你不是硬撑热闹，你是自然带热的人",
+        headline: "你一开口，别人就不用再找话题了",
         shareLine: "我是社牛柯基型，属于一进场就会慢慢把气氛带起来的那种。",
         stateLabel: "快热带动型",
         analysis: "你是社牛柯基型：热场快，接梗快，给人安全感也快。很多局有你在，气氛会自然松下来。只是别总顾着让大家开心，自己的电量也得留一点。",
         socialRole: "你更像开场加速器，能让陌生局更快松下来。",
         bestScene: "更适合6到8人的轻松热场局，有接梗空间会更舒服。",
         microAction: "下次进新局先抛一个轻松问题，再接住第一个回应你的人。",
-      },
-      shareVariants: {
-        selfIntro: "我是社牛柯基型，属于一进场就会慢慢把气氛带起来的那种。",
-        friendCallout: "认识我的人应该会懂，你不是硬撑热闹，你是自然带热的人。",
-        socialInvite: "如果一起组局，我更适合6到8人的轻松热场局，会比较容易进入状态。",
       },
     },
   },
@@ -212,19 +220,19 @@ export const archetypeRegistry: Record<ArchetypeId, ArchetypeRecord> = {
         { trait: "正能量持久输出", description: "你的积极态度不是一时兴起，而是源于内在的稳定发电。即便在压力之下，你也能保持乐观，给予他人持续的鼓舞。" },
         { trait: "情绪恒温器", description: "遇事不慌，还能稳住别人。你拥有强大的自我调节能力，像一个恒温器一样维持着环境的心理安全感。" },
       ],
+      shareTitles: [
+        "跟我待一下午，心情会好一点。",
+        "有人丧的时候，我会想办法逗一下。",
+        "桌上有人不高兴，我会先发现。",
+      ],
       xiaoyueFallback: {
-        headline: "你不抢镜，但全场会跟着你稳下来",
+        headline: "场子一乱，你的语速会先慢下来",
         shareLine: "我是小太阳鸡型，不吵，但会把场子慢慢稳住。",
         stateLabel: "稳场推进型",
         analysis: "你是小太阳鸡型：情绪稳，正能量真，出了状况也不慌。别人焦虑的时候你那份稳，让整个场子缓下来。这种底气不是表演出来的，是刻在里头的。",
         socialRole: "你更像节奏稳定器，能把场子从散乱拉回舒服的推进感。",
         bestScene: "更适合有主题、能边聊边推进的饭局或桌游局。",
         microAction: "下次参加活动，先认领一个能稳节奏的小动作。",
-      },
-      shareVariants: {
-        selfIntro: "我是小太阳鸡型，不吵，但会把场子慢慢稳住。",
-        friendCallout: "认识我的人应该会懂，你不抢镜，但全场会跟着你稳下来。",
-        socialInvite: "如果一起组局，我更适合有主题、能边聊边推进的饭局或桌游局，会比较容易进入状态。",
       },
     },
   },
@@ -269,19 +277,19 @@ export const archetypeRegistry: Record<ArchetypeId, ArchetypeRecord> = {
         { trait: "真诚赞美", description: "你的夸奖从不是客套的奉承，而是基于细致观察后的真心认可。这种真诚让你播撒的善意拥有真实的力量。" },
         { trait: "情感敏锐", description: "你总能敏锐地捕捉到别人被忽略的闪光点。通过你这面镜子，周围的人往往能看到一个更美好、更有价值的自己。" },
       ],
+      shareTitles: [
+        "我说你哪里好，是真的看见了。",
+        "我夸人，夸的是具体那件事。",
+        "我不太会说客套话，说好就是好。",
+      ],
       xiaoyueFallback: {
-        headline: "你不是场面话选手，你是真的会看见人",
+        headline: "你夸人，会说到具体的那件事",
         shareLine: "我是夸夸仓鼠型，看着温和，其实很会把关系聊热。",
         stateLabel: "快热带动型",
         analysis: "你是夸夸仓鼠型：发现别人的好，然后真心说出来，不是客套。被你夸到的人，会记很久。这种看见人的能力，比多数社交技巧都稀缺。",
         socialRole: "你更像关系升温器，能把陌生感聊成舒服感。",
         bestScene: "更适合2到6人的局，能给彼此一点真实交流空间。",
         microAction: "下次遇到顺眼的人，先给一个具体的真诚反馈。",
-      },
-      shareVariants: {
-        selfIntro: "我是夸夸仓鼠型，看着温和，其实很会把关系聊热。",
-        friendCallout: "认识我的人应该会懂，你不是场面话选手，你是真的会看见人。",
-        socialInvite: "如果一起组局，我更适合2到6人的局，会比较容易进入状态。",
       },
     },
   },
@@ -326,19 +334,19 @@ export const archetypeRegistry: Record<ArchetypeId, ArchetypeRecord> = {
         { trait: "创意脑洞", description: "你能把平凡的事物变得趣味横生，点子源源不断且不落俗套。你的存在让原本枯燥的聚会总能多出一份惊喜。" },
         { trait: "快速适应", description: "无论环境如何变化，你总能迅速找准定位并与不同背景的人接轨。这种灵活的认知切换让你在各种场合都能游刃有余。" },
       ],
+      shareTitles: [
+        "这家店是我翻了三遍点评找到的。",
+        "跟我出门，一般会多绕两条巷子。",
+        "我周末常从没走过的巷子开始。",
+      ],
       xiaoyueFallback: {
-        headline: "你不靠硬聊破冰，你靠灵感把场子聊活",
+        headline: "一条街走完，你能挑出该进的那一家",
         shareLine: "我是寻宝狐型，属于会把普通聊天聊出新鲜感的那种。",
         stateLabel: "灵感破冰型",
         analysis: "你是寻宝狐型：反应快，点子多，能在谈话里找到最有意思的角度。饭桌上那个率先提新方向的，通常是你。有时候话说快了，记得等一等慢半拍的人。",
         socialRole: "你更像话题点火器，能把普通聊天拐到更有意思的方向。",
         bestScene: "更适合有探索感的新局、主题活动或能交换想法的场子。",
         microAction: "下次开场先准备一个最近看到的有趣东西。",
-      },
-      shareVariants: {
-        selfIntro: "我是寻宝狐型，属于会把普通聊天聊出新鲜感的那种。",
-        friendCallout: "认识我的人应该会懂，你不靠硬聊破冰，你靠灵感把场子聊活。",
-        socialInvite: "如果一起组局，我更适合有探索感的新局、主题活动或能交换想法的场子，会比较容易进入状态。",
       },
     },
   },
@@ -383,19 +391,19 @@ export const archetypeRegistry: Record<ArchetypeId, ArchetypeRecord> = {
         { trait: "张弛有度", description: "你在热闹喧嚣与宁静独处之间自如切换。你懂得在社交中释放魅力，也懂得在安静中通过自我思考来沉淀和恢复。" },
         { trait: "情商在线", description: "你对社交分寸感的把握精准。你能在不冒犯他人的前提下表达真实见解，在人际网络中游走得既自在又得体。" },
       ],
+      shareTitles: [
+        "桌上气氛变了，我比谁都先察觉。",
+        "我不太劝人，我换个话题。",
+        "场子僵住的时候，我会先退半步。",
+      ],
       xiaoyueFallback: {
-        headline: "你不是掉线型，你是先看气场再发力",
+        headline: "气氛一变，你比正在说话的人先察觉",
         shareLine: "我是机灵海豚型，习惯先看气场，再决定什么时候出手。",
         stateLabel: "稳场推进型",
         analysis: "你是机灵海豚型：情绪稳，读人准，在任何人群里都能找到自己的节奏。你那种淡定不是疏离，是心里有底。局里最让人放心的，往往是你这种人。",
         socialRole: "你更像安静观察者，关键时刻往往说到点上。",
         bestScene: "更适合3到6人的轻松聚会，或者先有共同话题的场景。",
         microAction: "下次别逼自己立刻热起来，先记住一个想继续聊的人。",
-      },
-      shareVariants: {
-        selfIntro: "我是机灵海豚型，习惯先看气场，再决定什么时候出手。",
-        friendCallout: "认识我的人应该会懂，你不是掉线型，你是先看气场再发力。",
-        socialInvite: "如果一起组局，我更适合3到6人的轻松聚会，会比较容易进入状态。",
       },
     },
   },
@@ -440,19 +448,19 @@ export const archetypeRegistry: Record<ArchetypeId, ArchetypeRecord> = {
         { trait: "人脉连接", description: "你不仅是信息的汇聚点，更是人际关系的桥接者。你总能一眼看出谁和谁会碰撞出火花，并乐于成就他人的连接。" },
         { trait: "长情维护", description: "你珍视每一份关系，记得朋友们那些细碎的喜好与重要时刻。你的细水长流让关系网络不仅广阔，而且温润持久。" },
       ],
+      shareTitles: [
+        "我认识的人，常常互相也认识。",
+        "我记的是谁缺什么。",
+        "两个人我一看就知道该认识。",
+      ],
       xiaoyueFallback: {
-        headline: "你不是社交用力派，你是把关系慢慢织起来",
+        headline: "你记的是谁缺什么",
         shareLine: "我是人脉蛛型，更擅长让关系慢慢连起来，不是硬撑热闹。",
         stateLabel: "局内升温型",
         analysis: "你是人脉蛛型：发现两个人应该认识，然后悄悄搭一座桥。牵线成功了你是最高兴的那个，也是最不显眼的那个。这种连接的眼光，不是所有人都有。",
         socialRole: "你更像连接器，擅长让对的人自然搭上线。",
         bestScene: "更适合有轮流交流空间的小局，而不是只顾抢话的大场子。",
         microAction: "下次进局先记下两个可能聊得来的人，再顺手搭一座桥。",
-      },
-      shareVariants: {
-        selfIntro: "我是人脉蛛型，更擅长让关系慢慢连起来，不是硬撑热闹。",
-        friendCallout: "认识我的人应该会懂，你不是社交用力派，你是把关系慢慢织起来。",
-        socialInvite: "如果一起组局，我更适合有轮流交流空间的小局，会比较容易进入状态。",
       },
     },
   },
@@ -497,19 +505,19 @@ export const archetypeRegistry: Record<ArchetypeId, ArchetypeRecord> = {
         { trait: "主动关怀", description: "你拥有极强的共情能力，往往在对方开口之前就已感知其需求。这种无声的理解往往比任何言语都更具疗愈力。" },
         { trait: "安全感担当", description: "你温和且包容的特质让人不自觉地想要敞开心扉。在你面前，人们无需伪装，这种心理安全感是你给予他人最珍贵的礼物。" },
       ],
+      shareTitles: [
+        "别人跟我讲的事，我不会往外说。",
+        "我不太给建议，先把话听完。",
+        "散场以后，还有人会来找我聊。",
+      ],
       xiaoyueFallback: {
-        headline: "你不是慢，你只是只对对的人升温",
+        headline: "你听完一件事，不急着下结论",
         shareLine: "我是树洞考拉型，看着慢热，其实聊到点上就很能聊。",
         stateLabel: "慢热深聊型",
         analysis: "你是树洞考拉型：别人说话你真的在听，不是在等自己开口。这种陪伴让人觉得被接住了，在社交里很稀缺。只是别忘了，你自己也需要被接住的时候。",
         socialRole: "你更像深聊引线，能让对方很快觉得被接住。",
         bestScene: "更适合2到4人的小局、饭后散步局或咖啡局。",
         microAction: "下次先和一个顺眼的人聊深两轮，不用急着全场营业。",
-      },
-      shareVariants: {
-        selfIntro: "我是树洞考拉型，看着慢热，其实聊到点上就很能聊。",
-        friendCallout: "认识我的人应该会懂，你不是慢，你只是只对对的人升温。",
-        socialInvite: "如果一起组局，我更适合2到4人的小局、饭后散步局或咖啡局，会比较容易进入状态。",
       },
     },
   },
@@ -554,19 +562,19 @@ export const archetypeRegistry: Record<ArchetypeId, ArchetypeRecord> = {
         { trait: "跨界联想", description: "你的思维跳跃且广阔，能将互不相关的领域奇妙地联系起来。这种独特的跨界洞察力让你总能提供令人耳目一新的视角。" },
         { trait: "深度对话", description: "你厌倦浅尝辄止的社交，更倾心于直抵灵魂的深度交流。在这一对一的深谈中，你的智慧和深度总能带给对方深刻启发。" },
       ],
+      shareTitles: [
+        "一个话题，我能岔出八个方向。",
+        "我最离谱的那个想法，通常是对的。",
+        "冷场的时候，我负责扔一个怪点子。",
+      ],
       xiaoyueFallback: {
-        headline: "你不靠热闹存在，你靠脑洞让人记住",
+        headline: "别人想到第一个答案，你已经想到第三个",
         shareLine: "我是脑洞章鱼型，属于会把聊天聊出新方向的那种。",
         stateLabel: "灵感破冰型",
         analysis: "你是脑洞章鱼型：脑洞停不下来，能把八竿子打不着的东西串在一起，然后说一句让大家愣一下的话。这种跳跃性思维是创意的核心。如果有时候能把想法落地一下就更完整了。",
         socialRole: "你更像灵感点火器，总能把聊天拐到别人没想到的地方。",
         bestScene: "更适合主题活动、创意局，或能交换观点的小范围聚会。",
         microAction: "下次开场先抛一个你最近觉得有意思的问题。",
-      },
-      shareVariants: {
-        selfIntro: "我是脑洞章鱼型，属于会把聊天聊出新方向的那种。",
-        friendCallout: "认识我的人应该会懂，你不靠热闹存在，你靠脑洞让人记住。",
-        socialInvite: "如果一起组局，我更适合主题活动、创意局，或能交换观点的小范围聚会，会比较容易进入状态。",
       },
     },
   },
@@ -611,19 +619,19 @@ export const archetypeRegistry: Record<ArchetypeId, ArchetypeRecord> = {
         { trait: "观察敏锐", description: "你像是一个冷静的旁观者，那些被大多数人忽略的细节和底层逻辑都逃不过你的眼睛。这让你总能把握事物的本质。" },
         { trait: "一针见血", description: "你不喜欢废话，但每一次开口都直指核心。你的言语虽然不多，但分量十足，总能在关键时刻提供关键的决策参考。" },
       ],
+      shareTitles: [
+        "一件事，我会先问它从哪来的。",
+        "我常把闲聊聊成一场长谈。",
+        "我不太聊天气，会问你最近在忙什么。",
+      ],
       xiaoyueFallback: {
-        headline: "你不是社交慢，你只是更擅长聊到点上",
+        headline: "闲聊聊到一半，你会问一句为什么",
         shareLine: "我是好奇猫头鹰型，看着安静，其实聊到点上会很能聊。",
         stateLabel: "慢热深聊型",
         analysis: "你是好奇猫头鹰型：大群体里你不一定最活跃，但你说出来的话往往比热闹了半天的人更准。观察、消化、再开口，这个节奏是你的强项，不是弱点。",
         socialRole: "你更像深聊引线，话不一定多，但往往最有记忆点。",
         bestScene: "更适合2到4人的小局、一对一深聊，或有明确主题的场景。",
         microAction: "下次只要提前准备一个你真想聊的问题就够了。",
-      },
-      shareVariants: {
-        selfIntro: "我是好奇猫头鹰型，看着安静，其实聊到点上会很能聊。",
-        friendCallout: "认识我的人应该会懂，你不是社交慢，你只是更擅长聊到点上。",
-        socialInvite: "如果一起组局，我更适合2到4人的小局、一对一深聊，或有明确主题的场景，会比较容易进入状态。",
       },
     },
   },
@@ -668,19 +676,19 @@ export const archetypeRegistry: Record<ArchetypeId, ArchetypeRecord> = {
         { trait: "稳定可靠", description: "你是团队中的定海神针，在混乱局面中依然能保持定力。这种基于实力的稳重，让你自然而然地成为大家的依赖。" },
         { trait: "责任担当", description: "你对承诺有着近乎偏执的坚守，言出必行是你的底色。这种极高的可预测性，构建了你无可替代的个人品牌信誉。" },
       ],
+      shareTitles: [
+        "说好几点，我提前到。",
+        "重的活我先接过来。",
+        "出了事，找我就行，我在。",
+      ],
       xiaoyueFallback: {
-        headline: "你不抢戏，但大家会因为你在而更安心",
+        headline: "出了事，大家第一个想到的是你",
         shareLine: "我是靠谱大象型，不吵，但会让场子先稳下来。",
         stateLabel: "稳场推进型",
         analysis: "你是靠谱大象型：出了状况你不乱，身边的人看见你在就先稳了三分。这种靠谱是从内到外的，不是刻意维持的。只是别把别人的事全扛到自己身上。",
         socialRole: "你更像局里的稳定器，能让大家更快进入舒服节奏。",
         bestScene: "更适合有一点主题、需要人稳住节奏的小局。",
         microAction: "下次参加活动，先认领一个能帮大家进入状态的小动作。",
-      },
-      shareVariants: {
-        selfIntro: "我是靠谱大象型，不吵，但会让场子先稳下来。",
-        friendCallout: "认识我的人应该会懂，你不抢戏，但大家会因为你在而更安心。",
-        socialInvite: "如果一起组局，我更适合有一点主题、需要人稳住节奏的小局，会比较容易进入状态。",
       },
     },
   },
@@ -725,19 +733,19 @@ export const archetypeRegistry: Record<ArchetypeId, ArchetypeRecord> = {
         { trait: "看人准", description: "你从不急于对人下定论，而是通过长期的静默观察来过滤噪音。这种慢火烘焙出的洞察力，让你极少在重大判断上失误。" },
         { trait: "深度交往", description: "你的朋友圈可能不大，但每一段关系都历经考验且深厚无比。你更愿意把精力投入在那些值得深交一生的人身上。" },
       ],
+      shareTitles: [
+        "我认人慢，认下了就是长期。",
+        "不熟的时候我话很少，熟了话很多。",
+        "我答得慢，但答出来的都能用。",
+      ],
       xiaoyueFallback: {
-        headline: "你不是慢半拍，你是先判断再投入",
+        headline: "你认人慢，认下了就不换",
         shareLine: "我是慢热龟型，习惯先判断气场，再决定什么时候发力。",
         stateLabel: "低耗观察型",
         analysis: "你是慢热龟型：慢热，但认准了就是真的认准了。你那双看人的眼睛很准，不容易看走眼。这种判断力在人多的场合里其实是优势。",
         socialRole: "你更像安静观察者，一旦决定靠近就会很靠谱。",
         bestScene: "更适合允许留白的3到6人局，而不是一上来就很吵的场子。",
         microAction: "下次别要求自己立刻融入，先锁定一个值得继续聊的人。",
-      },
-      shareVariants: {
-        selfIntro: "我是慢热龟型，习惯先判断气场，再决定什么时候发力。",
-        friendCallout: "认识我的人应该会懂，你不是慢半拍，你是先判断再投入。",
-        socialInvite: "如果一起组局，我更适合允许留白的3到6人局，会比较容易进入状态。",
       },
     },
   },
@@ -782,19 +790,19 @@ export const archetypeRegistry: Record<ArchetypeId, ArchetypeRecord> = {
         { trait: "独立自主", description: "你拥有一个丰盈且自洽的内心世界，不随波逐流。这种精神上的独立让你即便身处孤身，也能自得其乐且保持高昂的能量。" },
         { trait: "质量至上", description: "你对社交极度挑剔，坚持'无意义的社交不如高质量的独处'。这种对品质的坚持，确保了你生活中的每一份连接都是真实且有意义的。" },
       ],
+      shareTitles: [
+        "跟我待着，不用一直找话题。",
+        "我可以一晚上不说几句话，也不尴尬。",
+        "人多的时候我在角落，但不无聊。",
+      ],
       xiaoyueFallback: {
-        headline: "你不是掉线型，你是先观察再发力",
+        headline: "一晚上不说几句话，你也不觉得尴尬",
         shareLine: "我是小透明猫型，习惯先看气场，再决定什么时候出手。",
         stateLabel: "低耗观察型",
         analysis: "你是小透明猫型：坐在那里不怎么说话，但其实全场最清楚谁是真有趣、谁在表演。人群让你耗电，但一对一你完全是另一个人。这种深度，多数人一辈子才遇到一两次。",
         socialRole: "你更像安静观察者，关键时刻往往能说到点上。",
         bestScene: "更适合一对一深聊，或节奏不吵、允许留白的小局。",
         microAction: "下次先记住一个你真正想继续聊的人，再顺着靠近。",
-      },
-      shareVariants: {
-        selfIntro: "我是小透明猫型，习惯先看气场，再决定什么时候出手。",
-        friendCallout: "认识我的人应该会懂，你不是掉线型，你是先观察再发力。",
-        socialInvite: "如果一起组局，我更适合一对一深聊，或节奏不吵、允许留白的小局，会比较容易进入状态。",
       },
     },
   }
@@ -803,6 +811,19 @@ export const archetypeRegistry: Record<ArchetypeId, ArchetypeRecord> = {
 // Helper functions
 export function getArchetype(id: string): ArchetypeRecord | null {
   return archetypeRegistry[id as ArchetypeId] || null;
+}
+
+/**
+ * Share titles for an archetype, accepting either the registry id (`corgi`) or
+ * the display name (`社牛柯基`) — the results page only ever holds the name.
+ * Returns `[]` for an unknown name so callers fall back to the legacy title
+ * instead of throwing on a stale or localised label.
+ */
+export function getArchetypeShareTitles(nameOrId: string): string[] {
+  const byId = archetypeRegistry[nameOrId as ArchetypeId];
+  if (byId) return byId.display.shareTitles;
+  const byName = Object.values(archetypeRegistry).find((record) => record.name === nameOrId);
+  return byName?.display.shareTitles ?? [];
 }
 
 export function getAllArchetypeIds(): ArchetypeId[] {

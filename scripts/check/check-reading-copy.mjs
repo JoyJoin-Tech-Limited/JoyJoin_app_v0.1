@@ -36,6 +36,11 @@ const VERBOSE = process.argv.includes('--verbose');
 
 const problems = [];
 const checked = { blocks: 0, strings: 0 };
+/** Name-beat strings: the 12 `definition`s plus the 7 state verdicts that stand in for them. */
+const nameBeatCorpus = [];
+const conditionEntries = [];
+const misreadEntries = [];
+const dialogueLines = [];
 
 function fail(message) {
   problems.push(message);
@@ -122,21 +127,51 @@ function extractCopy(blockText, offset, source) {
   for (const match of withoutComments.matchAll(/'((?:[^'\\\n]|\\.)*)'/g)) {
     const value = match[1];
     if (!/[\u4e00-\u9fff]/.test(value)) continue;
+    const before = withoutComments.slice(0, match.index);
     const after = withoutComments.slice(match.index + match[0].length);
     results.push({
       text: value,
       line: lineAt(source, offset + match.index),
       isKey: /^\s*:/.test(after),
+      // Field name, when the literal is a value in an object: `socialRole: '…'`.
+      key: before.match(/([A-Za-z_][A-Za-z0-9_]*)\s*:\s*$/)?.[1] ?? null,
     });
   }
   return results;
 }
+
+/**
+ * Fields that are *fragments*, not standalone beats: the builder embeds them in
+ * a longer line, so the subject/punctuation rules are false positives. `socialRole`
+ * and `bestScene` are third-person half-sentences on purpose; `headlineHint` is
+ * spliced into `认识我的人应该会懂，…`. They keep the lexical checks.
+ */
+const FRAGMENT_FIELDS = new Set(['socialRole', 'bestScene', 'headlineHint']);
 
 const shared = read(SHARED_MODULE);
 const DEFICIT_WORDS = readStringArray(shared, 'READING_DEFICIT_WORDS');
 const TEMPLATE_SMELLS = readStringArray(shared, 'READING_TEMPLATE_SMELLS');
 const TEMPLATE_PATTERNS = readPatternArray(shared, 'READING_TEMPLATE_PATTERNS');
 const JUDGE_PATTERNS = readPatternArray(shared, 'READING_JUDGE_PATTERNS');
+const CORRECTION_SHAPE = (() => {
+  const literal = shared.match(/export const READING_CORRECTION_SHAPE = \/(.+)\/\w*;/);
+  if (!literal) {
+    fail(`${SHARED_MODULE}: could not find READING_CORRECTION_SHAPE`);
+    return null;
+  }
+  try {
+    return new RegExp(literal[1]);
+  } catch (error) {
+    fail(`${SHARED_MODULE}: unparseable READING_CORRECTION_SHAPE (${error.message})`);
+    return null;
+  }
+})();
+const CORRECTION_QUOTA = Number(
+  shared.match(/export const READING_CORRECTION_SHAPE_QUOTA = (\d+);/)?.[1] ?? NaN,
+);
+if (!Number.isInteger(CORRECTION_QUOTA)) {
+  fail(`${SHARED_MODULE}: could not read READING_CORRECTION_SHAPE_QUOTA`);
+}
 
 /** Mirrors `lintReadingCopy` in the shared module; the words themselves come from it. */
 function lintCopy(text, { strict = false } = {}) {
@@ -167,7 +202,58 @@ const BLOCKS = [
   'const ARCHETYPE_READINGS: Record<string, ArchetypeReading> = {',
   'const TRAIT_BEHAVIOUR: Record<TraitKey, Record<',
   'const practiceByState: Record<string, string> = {',
+  // The state tables are the fallback for blends, low confidence and unknown
+  // ids — a reader who lands here has no per-archetype reading at all, so these
+  // sentences carry the whole card. They sat outside this gate until
+  // 2026-12-09, which is why the one name-beat correction shape in
+  // `verdictByState` could contradict the name-beat prompt rule unnoticed.
+  'const snapshotByState: Record<string, StateCopy> = {',
+  'const verdictByState: Record<string, string> = {',
 ];
+
+/**
+ * Which reading a line belongs to.
+ *
+ * The beats of one card share a subject, a tense and a set of pet phrases, so a
+ * sentence reused across two archetypes is invisible to the sentence linter and
+ * very visible to a reader who has seen two cards. The table is flat, so recover
+ * the owner from the enclosing `  corgi: {` key.
+ */
+const archetypeByLine = new Map();
+{
+  let current = null;
+  const lines = copySource.split('\n');
+  for (let index = 0; index < lines.length; index += 1) {
+    const owner = lines[index].match(/^ {2}([a-z][a-z0-9_]*): \{$/);
+    if (owner) current = owner[1];
+    else if (/^\};$/.test(lines[index])) current = null;
+    archetypeByLine.set(index + 1, current);
+  }
+}
+
+/**
+ * Which state a `snapshotByState` line belongs to.
+ *
+ * Same reasoning as `archetypeByLine`, for the other axis: the four beats of one
+ * state render on one card in a row, so a shape used three times inside a single
+ * state is visible as a tic, while the same three uses spread over three states
+ * are not. Quoting the key keeps this disjoint from the unquoted archetype ids,
+ * and `verdictByState` is excluded because its lines end in a comma, not `{`.
+ */
+const stateByLine = new Map();
+{
+  let current = null;
+  const lines = copySource.split('\n');
+  for (let index = 0; index < lines.length; index += 1) {
+    const owner = lines[index].match(/^ {4}'([^']+)': \{$/);
+    if (owner) current = owner[1];
+    else if (/^ {4}\},$/.test(lines[index]) || /^\};$/.test(lines[index])) current = null;
+    stateByLine.set(index + 1, current);
+  }
+}
+
+const STATE_BEAT_KEYS = new Set(['sceneLens', 'mechanism', 'misread', 'condition']);
+const stateBeatEntries = [];
 
 for (const declaration of BLOCKS) {
   const block = readObjectBlock(copySource, declaration);
@@ -180,10 +266,171 @@ for (const declaration of BLOCKS) {
   checked.blocks += 1;
   for (const entry of extractCopy(block.text, block.offset, copySource)) {
     checked.strings += 1;
-    const issues = lintCopy(entry.text, { strict: strict && !entry.isKey });
+    if (
+      declaration.includes('ARCHETYPE_READINGS') &&
+      (entry.key === 'definition' || entry.key === 'verdict')
+    ) {
+      nameBeatCorpus.push(entry);
+    }
+    if (declaration.includes('verdictByState') && !entry.isKey) {
+      nameBeatCorpus.push(entry);
+    }
+    const owner = declaration.includes('ARCHETYPE_READINGS')
+      ? archetypeByLine.get(entry.line) ?? null
+      : null;
+    if (owner) {
+      if (entry.key === 'condition') conditionEntries.push(entry);
+      if (entry.key === 'misread') misreadEntries.push(entry);
+      for (const quote of entry.text.matchAll(/“([^”]{1,16})”/g)) {
+        dialogueLines.push({ quote: quote[1], owner, line: entry.line, text: entry.text });
+      }
+    }
+    if (declaration.includes('snapshotByState') && entry.key && STATE_BEAT_KEYS.has(entry.key)) {
+      stateBeatEntries.push({ ...entry, state: stateByLine.get(entry.line) ?? null });
+    }
+    const fragment = entry.key !== null && FRAGMENT_FIELDS.has(entry.key);
+    const issues = lintCopy(entry.text, { strict: strict && !entry.isKey && !fragment });
     if (issues.length > 0) {
       fail(`${COPY_SOURCE}:${entry.line} ${issues.join(', ')}\n      ${entry.text.slice(0, 80)}`);
     }
+  }
+}
+
+/**
+ * Name-beat correction quota.
+ *
+ * The prompt bans "说的不是…，是…" outright on the name beat, because a model
+ * writes one card and there is no set to average it against. The curated tables
+ * are the other case: they are written as a dozen, and the twelfth use of one
+ * shape is the template. So the table rule is a quota — one refutation of a real
+ * misreading earns its place; a dozen does not.
+ *
+ * Until 2026-12-09 the state tables were not scanned at all, so the one
+ * correction shape sitting in `verdictByState` (which becomes the name beat for
+ * every blend) could contradict the prompt rule with the gate green.
+ */
+const correctionHits = CORRECTION_SHAPE
+  ? nameBeatCorpus.filter((entry) => CORRECTION_SHAPE.test(entry.text))
+  : [];
+if (correctionHits.length > CORRECTION_QUOTA) {
+  for (const hit of correctionHits) {
+    fail(
+      `${COPY_SOURCE}:${hit.line} name beat uses the correction shape ` +
+        `(${correctionHits.length} of ${nameBeatCorpus.length} strings, quota ${CORRECTION_QUOTA})\n      ${hit.text}`,
+    );
+  }
+}
+
+/**
+ * Per-card correction quota.
+ *
+ * The global name-beat quota counts a table; a reader counts a card. The four
+ * beats of one state render consecutively, so three corrections inside one state
+ * is three "不是 A，是 B" in a row — a tic the reader hears even though the table
+ * total looks reasonable. Measured per state, one refutation still earns its
+ * place; a second one in the same card does not.
+ *
+ * Found 2026-12-09: 快热带动型 carried three of them across sceneLens, mechanism
+ * and misread, while the other states carried at most one.
+ */
+const STATE_CORRECTION_QUOTA = 1;
+if (CORRECTION_SHAPE) {
+  const byState = new Map();
+  for (const entry of stateBeatEntries) {
+    if (!CORRECTION_SHAPE.test(entry.text)) continue;
+    if (!byState.has(entry.state)) byState.set(entry.state, []);
+    byState.get(entry.state).push(entry);
+  }
+  for (const [state, hits] of byState) {
+    if (hits.length <= STATE_CORRECTION_QUOTA) continue;
+    for (const hit of hits) {
+      fail(
+        `${COPY_SOURCE}:${hit.line} ${state ?? 'unmapped state'} uses the correction shape ` +
+          `${hits.length} times on one card (quota ${STATE_CORRECTION_QUOTA})\n      ${hit.text}`,
+      );
+    }
+  }
+}
+
+/**
+ * Repeated dialogue.
+ *
+ * A quoted line is the part of a card a reader remembers and repeats. Reusing one
+ * across two archetypes makes the second card read as a rewrite of the first —
+ * corgi and dolphin both asked "你刚才想说什么" and both answered "没什么" until
+ * 2026-12-09. Same-archetype echo is intentional: the practice beat answers the
+ * line the misread beat quotes.
+ */
+const linesByQuote = new Map();
+for (const hit of dialogueLines) {
+  if (!linesByQuote.has(hit.quote)) linesByQuote.set(hit.quote, []);
+  linesByQuote.get(hit.quote).push(hit);
+}
+for (const [quote, hits] of linesByQuote) {
+  const owners = [...new Set(hits.map((hit) => hit.owner))];
+  if (owners.length < 2) continue;
+  fail(
+    `${COPY_SOURCE}:${hits.map((hit) => hit.line).join(',')} dialogue “${quote}” is shared by ` +
+      `${owners.join(', ')} — one card reads as a rewrite of the other`,
+  );
+}
+
+/**
+ * Condition-beat opener quota.
+ *
+ * Ten of twelve condition beats were shaped "someone does X, and only then do you
+ * Y", six of them opening with 有人. That is the same permission-granting claim
+ * twelve times, and it tells every reader the same thing: you can relax once
+ * somebody else allows it. The quota is a ratchet, not a target — it stops the
+ * count growing while the rest are rewritten by hand.
+ */
+const CONDITION_SOMEONE_QUOTA = 4;
+const someoneConditions = conditionEntries.filter((entry) => /^有(?:人|一个人)/.test(entry.text));
+if (someoneConditions.length > CONDITION_SOMEONE_QUOTA) {
+  for (const entry of someoneConditions) {
+    fail(
+      `${COPY_SOURCE}:${entry.line} condition beat grants permission from another person ` +
+        `(${someoneConditions.length} of ${conditionEntries.length}, quota ${CONDITION_SOMEONE_QUOTA})\n      ${entry.text}`,
+    );
+  }
+}
+
+/**
+ * The misread beat has two families that go generic under repetition.
+ *
+ * `self-suppression` is the one that hurts: the reader who has not said the
+ * thing, swallowed the sentence, or answered "whatever works". It is a real
+ * pattern and it belongs on a few cards, but at eight of twelve it makes every
+ * archetype the same person with a different hobby — the card stops being a
+ * description and becomes a pep talk about speaking up. Four is the ceiling the
+ * rewrite landed on; it is a ratchet, not a target.
+ *
+ * `inference` is the opener "别人以为你…", which is a formula rather than an
+ * observation: it tells the reader what other people think instead of showing
+ * the moment it happened. The best cards in the table do not use it at all
+ * (spider shows the empty table after the party), which is why the ceiling is
+ * low.
+ */
+const MISREAD_SUPPRESSION_QUOTA = 4;
+const MISREAD_INFERENCE_QUOTA = 3;
+const MISREAD_SUPPRESSION = /没说|没开口|咽了|咽下|排到最后|哪有|还好|也没多大事|不打扰|一般不说|你就没说|没说出来/;
+const MISREAD_INFERENCE = /别人(?:以为|当)/;
+const suppressionMisreads = misreadEntries.filter((entry) => MISREAD_SUPPRESSION.test(entry.text));
+const inferenceMisreads = misreadEntries.filter((entry) => MISREAD_INFERENCE.test(entry.text));
+if (suppressionMisreads.length > MISREAD_SUPPRESSION_QUOTA) {
+  for (const entry of suppressionMisreads) {
+    fail(
+      `${COPY_SOURCE}:${entry.line} misread beat describes self-suppression ` +
+        `(${suppressionMisreads.length} of ${misreadEntries.length}, quota ${MISREAD_SUPPRESSION_QUOTA})\n      ${entry.text}`,
+    );
+  }
+}
+if (inferenceMisreads.length > MISREAD_INFERENCE_QUOTA) {
+  for (const entry of inferenceMisreads) {
+    fail(
+      `${COPY_SOURCE}:${entry.line} misread beat opens with a "别人以为" inference ` +
+        `(${inferenceMisreads.length} of ${misreadEntries.length}, quota ${MISREAD_INFERENCE_QUOTA})\n      ${entry.text}`,
+    );
   }
 }
 

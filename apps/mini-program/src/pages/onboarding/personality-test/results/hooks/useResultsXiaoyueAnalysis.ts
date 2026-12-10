@@ -8,6 +8,9 @@ import type { ReadingBeat } from '@shared/personality/readingBeats'
 
 export interface XiaoyueAnalysisResult {
   headline: string
+  /** Hero-quote verdict. Optional because cached payloads written before this
+   *  field existed do not carry it; the hero falls back to `headline`. */
+  verdict?: string
   analysis: string
   /** v2: six pre-segmented beats. Absent on payloads written before reading-v2. */
   reading?: { version: string; beats: ReadingBeat[] }
@@ -20,11 +23,6 @@ export interface XiaoyueAnalysisResult {
   whyThisFits: string
   blendLine: string
   expressionTags: string[]
-  shareVariants: {
-    selfIntro: string
-    friendCallout: string
-    socialInvite: string
-  }
   cached: boolean
 }
 

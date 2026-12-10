@@ -2,7 +2,7 @@ import { Canvas, Image, Text, View } from '@tarojs/components'
 import Taro, { useRouter, useShareAppMessage, useShareTimeline } from '@tarojs/taro'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { archetypeRegistry } from '@shared/personality/archetypeRegistry'
+import { archetypeRegistry, getArchetypeShareTitles } from '@shared/personality/archetypeRegistry'
 import { ARCHETYPE_BY_ID } from '@shared/personality/archetypeNames'
 import { getDeepContrastArchetypeColor } from '@shared/archetypeColors'
 import { getReferralStats, type ReferralStatsResponse } from '@shared/api'
@@ -341,10 +341,17 @@ export default function PersonalityTestResultsPage() {
     () => buildShareLine(displayArchetypeName, visual.tagline || visual.description, summary),
     [displayArchetypeName, summary, visual.description, visual.tagline],
   )
-  const shareTitle = useMemo(
-    () => buildShareTitle(displayArchetypeName, visual.tagline || visual.description),
-    [displayArchetypeName, visual.description, visual.tagline],
-  )
+  const shareTitle = useMemo(() => {
+    // Deterministic per user per day: the chat card and the timeline card must
+    // agree, and a re-render must not swap the sentence the user just read.
+    const dayKey = new Date().toISOString().slice(0, 10)
+    return buildShareTitle(
+      displayArchetypeName,
+      visual.tagline || visual.description,
+      getArchetypeShareTitles(displayArchetype),
+      `${auth.user?.id ?? ''}:${dayKey}`,
+    )
+  }, [auth.user?.id, displayArchetype, displayArchetypeName, visual.description, visual.tagline])
   const displayAsset = useMemo(
     () =>
       // Primary: local bundled WebP — always available, immune to CDN
@@ -532,17 +539,27 @@ export default function PersonalityTestResultsPage() {
   // paths don't work for share preview images. Fall back to CDN URL.
   const shareImageUrl = sharePosterPath || visual.asset || displayAsset
 
-  useShareAppMessage(() => ({
-    title: shareTitle,
-    path: buildPersonalityResultSharePath(shareReferralCode),
-    imageUrl: shareImageUrl,
-  }))
+  // Native menu share (top-right ···) was the one share path with no event:
+  // the in-app sheet already emits share_action_selected / share_save_*.
+  // These callbacks fire when WeChat actually takes the share (it needs the
+  // title/path at send time), so they measure the send, not the menu open.
+  useShareAppMessage(() => {
+    analytics.interaction('share_app_message', { primaryArchetype: displayArchetypeName })
+    return {
+      title: shareTitle,
+      path: buildPersonalityResultSharePath(shareReferralCode),
+      imageUrl: shareImageUrl,
+    }
+  })
 
-  useShareTimeline(() => ({
-    title: shareTitle,
-    query: buildPersonalityResultTimelineQuery(shareReferralCode),
-    imageUrl: shareImageUrl,
-  }))
+  useShareTimeline(() => {
+    analytics.interaction('share_timeline', { primaryArchetype: displayArchetypeName })
+    return {
+      title: shareTitle,
+      query: buildPersonalityResultTimelineQuery(shareReferralCode),
+      imageUrl: shareImageUrl,
+    }
+  })
 
   /**
    * Slice 0 (2026-07-19): per-stage dwell instrumentation. Fires on every stage
@@ -700,6 +717,13 @@ export default function PersonalityTestResultsPage() {
             secondaryDisplayName={secondaryDisplayName}
             xiaoyueAnalysis={xiaoyueAnalysis}
             isLoadingAnalysis={isLoadingAnalysis}
+            onReadingDisagree={() =>
+              analytics.interaction('reading_disagreement', {
+                primaryArchetype: displayArchetypeName,
+                beatGroup: 'core',
+                readingVersion: xiaoyueAnalysis?.readingVersion ?? '',
+              })
+            }
             personalityShareEnabled={personalityShareEnabled}
             posterError={posterError}
             shareAnimatedClipEnabled={shareAnimatedClipEnabled}

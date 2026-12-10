@@ -1,7 +1,7 @@
 import { Image, ScrollView, Text, View } from '@tarojs/components'
 // Note: ScrollView is also used for detail sheet overflow on small screens
 import Taro from '@tarojs/taro'
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ARCHETYPE_BY_ID, ARCHETYPE_CANONICAL_ORDER } from '@shared/personality/archetypeNames'
 import { getContrastSafeArchetypeColor, getDeepContrastArchetypeColor } from '@shared/archetypeColors'
 import type { ArchetypeSkillSet } from '@shared/personality/archetypeSkills'
@@ -36,6 +36,7 @@ import {
 } from './resultHelpers'
 import { buildReadingSegments } from './readingEmphasis'
 import {
+  READING_BEAT_GROUP,
   READING_BEAT_ORDER,
   type ReadingBeat,
   type ReadingSpan,
@@ -130,6 +131,9 @@ interface FinalStageProps {
   secondaryDisplayName?: string
   xiaoyueAnalysis?: {
     headline: string
+    /** L0 verdict — the hero quote's preferred line. Falls back to `headline`
+     *  on payloads cached before this field existed. */
+    verdict?: string
     analysis: string
     /** v2: six pre-segmented beats. Absent on older payloads. */
     reading?: { version: string; beats: ReadingBeat[] }
@@ -142,6 +146,14 @@ interface FinalStageProps {
     blendLine: string
     meta?: { aigc?: AIGCMeta }
   } | null
+  /**
+   * P1-b (2026-12-09): the reader says the three core beats are not them.
+   * The card stays on screen and dims itself; nothing is deleted, because a
+   * disagreement is not evidence the reading was wrong — it is evidence about
+   * which part of it landed. Analytics live on the page that owns the
+   * onboarding hook, so this component only reports the tap.
+   */
+  onReadingDisagree?: () => void
   isLoadingAnalysis?: boolean
   personalityShareEnabled?: boolean
   shareAnimatedClipEnabled?: boolean
@@ -248,6 +260,7 @@ export default function FinalStage({
   shareAnimatedClipEnabled = false,
   isGeneratingClip = false,
   onGenerateClip,
+  onReadingDisagree,
   posterError = false,
   signalRetestPrompt,
 }: FinalStageProps) {
@@ -264,6 +277,19 @@ export default function FinalStage({
   const [isTiltActive, setIsTiltActive] = useState(false)
   const [touchTilt, setTouchTilt] = useState({ rotateX: 0, rotateY: 0 })
   const [isDetailOpen, setIsDetailOpen] = useState(false)
+  /**
+   * P1-b: a disagreement is a withdrawal, not a vote. Once acknowledged the
+   * core beats keep their place and lose ink; nothing collapses, because
+   * hiding the three beats the reader just rejected would also hide the
+   * three they might have accepted.
+   */
+  const [readingDoubtAcknowledged, setReadingDoubtAcknowledged] = useState(false)
+
+  const handleReadingDisagree = useCallback(() => {
+    haptics('light')
+    setReadingDoubtAcknowledged(true)
+    onReadingDisagree?.()
+  }, [onReadingDisagree])
   const [isDetailClosing, setIsDetailClosing] = useState(false)
   // Detail-sheet bubble entrance: first open defers the sentence stagger until
   // the sheet slide-up completes; re-opens within this page session render
@@ -710,7 +736,7 @@ export default function FinalStage({
                   <Text
                     className='personality-results__hero-quote-text'
                   >
-                    「{xiaoyueAnalysis.headline}」
+                    「{xiaoyueAnalysis.verdict || xiaoyueAnalysis.headline}」
                   </Text>
                   {xiaoyueAnalysis.expressionTags?.length > 0 && (
                     <Text className='personality-results__hero-quote-tags'>
@@ -1095,11 +1121,12 @@ export default function FinalStage({
                     first mascot line never touches the sheet's rounded edge. */}
                 <View className='personality-results__detail-scroll-inner'>
 
-                  {/* ── 悦仔的完整解读 — one verdict, then numbered highlights.
-                      The lead states the verdict; every following beat becomes
-                      an indexed highlight row with its own hairline and room to
-                      breathe — an executive summary, not five identical
-                      paragraphs (2026-12-01 reading pass).
+                  {/* ── 悦仔的完整解读 — one verdict, then three groups.
+                      The lead states the verdict; the rows below it are grouped
+                      by what each beat does (READING_BEAT_GROUP): core claims,
+                      the two machinery footnotes, then the exit. Weight is
+                      carried by layout — one rule, one indentation, one gap —
+                      never by colour or size (2026-12-09 hierarchy pass).
 
                       All beats render: the full reading is a few hundred
                       characters, so a fold control saved nothing. The sheet
@@ -1129,7 +1156,6 @@ export default function FinalStage({
                           />
                         </View>
                         <Text className='personality-results__detail-reading-byline'>悦仔 · 为你读</Text>
-                        <Text className='personality-results__detail-reading-time'>全文 {readingChars} 字</Text>
                         <View className='personality-results__detail-reading-rule' />
                       </View>
 
@@ -1141,21 +1167,69 @@ export default function FinalStage({
                           <View className='personality-results__detail-reading-points-head'>
                             <Text className='personality-results__detail-reading-points-label'>精读要点</Text>
                           </View>
-                          <View className='personality-results__detail-reading-points'>
-                            {structuredBeats.slice(1).map((beat) => (
-                              <View
-                                key={`reading-beat-${beat.key}`}
-                                className='personality-results__detail-reading-point'
-                              >
-                                <Text className='personality-results__detail-reading-point-index'>
-                                  {beat.label}
-                                </Text>
-                                <Text className='personality-results__detail-reading-point-text'>
-                                  {renderReadingSpans(beat.spans, `reading-${beat.key}`)}
-                                </Text>
-                              </View>
-                            ))}
+                          <View
+                            className={[
+                              'personality-results__detail-reading-points',
+                              readingDoubtAcknowledged
+                                ? 'personality-results__detail-reading-points--acknowledged'
+                                : '',
+                            ]
+                              .filter(Boolean)
+                              .join(' ')}
+                          >
+                            {structuredBeats.slice(1).map((beat, index, rows) => {
+                              const group = READING_BEAT_GROUP[beat.key]
+                              const next = rows[index + 1]
+                              /* Addressed once, at the end of the core group: the
+                                 reader who rejects scene/reason/misread has rejected
+                                 the reading, and should not have to reject it three
+                                 times. */
+                              const endsCoreGroup =
+                                group === 'core' && (!next || READING_BEAT_GROUP[next.key] !== 'core')
+                              return (
+                                <Fragment key={`reading-beat-${beat.key}`}>
+                                  <View
+                                    className={[
+                                      'personality-results__detail-reading-point',
+                                      `personality-results__detail-reading-point--${group}`,
+                                      beat.polarity === 'caution'
+                                        ? 'personality-results__detail-reading-point--cost'
+                                        : '',
+                                    ]
+                                      .filter(Boolean)
+                                      .join(' ')}
+                                  >
+                                    <Text className='personality-results__detail-reading-point-index'>
+                                      {beat.label}
+                                    </Text>
+                                    <Text className='personality-results__detail-reading-point-text'>
+                                      {renderReadingSpans(beat.spans, `reading-${beat.key}`)}
+                                    </Text>
+                                  </View>
+                                  {endsCoreGroup ? (
+                                    readingDoubtAcknowledged ? (
+                                      <Text className='personality-results__detail-reading-doubt-note'>
+                                        行，那这段先不算
+                                      </Text>
+                                    ) : (
+                                      <View
+                                        className='personality-results__detail-reading-doubt'
+                                        hoverClass='personality-results__detail-reading-doubt--pressed'
+                                        onClick={handleReadingDisagree}
+                                      >
+                                        <Text className='personality-results__detail-reading-doubt-label'>
+                                          这三段不太像我
+                                        </Text>
+                                      </View>
+                                    )
+                                  ) : null}
+                                </Fragment>
+                              )
+                            })}
                           </View>
+                          <Text className='personality-results__detail-reading-colophon'>
+                            全文 {readingChars} 字
+                          </Text>
                         </>
                       ) : (
                         <>

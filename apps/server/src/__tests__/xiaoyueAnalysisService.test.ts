@@ -67,11 +67,6 @@ describe('xiaoyueAnalysisService', () => {
         whyThisFits: '这次会落到corgi，主要是因为你的外向性和正能量更突出，放进真实社交场里会变成一种快热带动型的存在感。',
         blendLine: '虽然你身上也有一点rooster的影子，但这次更稳定地落在corgi这边。',
         expressionTags: ['一上桌就熟得快', '热场但不压人', '适合多人热场'],
-        shareVariants: {
-          selfIntro: '我是corgi型，属于一进场就会慢慢把气氛带起来的那种。',
-          friendCallout: '认识我的人应该会懂，我不是硬撑热闹，是会自然把场子带热。',
-          socialInvite: '如果一起组局，我更适合6到8人的轻松热场局，会比较容易进入状态。',
-        },
       }),
       baseInput
     );
@@ -80,7 +75,6 @@ describe('xiaoyueAnalysisService', () => {
     expect(parsed.stateLabel).toBe('快热带动型');
     expect(parsed.microAction).toContain('轻松问题');
     expect(parsed.expressionTags).toContain('热场但不压人');
-    expect(parsed.shareVariants.socialInvite).toContain('轻松热场局');
   });
 
   it('falls back when model output reintroduces a shared reading template', () => {
@@ -97,11 +91,6 @@ describe('xiaoyueAnalysisService', () => {
         whyThisFits: '这次会落到corgi，主要是因为你的外向性和正能量更突出，放进真实社交场里会变成一种快热带动型的存在感。',
         blendLine: '虽然你身上也有一点rooster的影子，但这次更稳定地落在corgi这边。',
         expressionTags: ['一上桌就熟得快', '热场但不压人', '适合多人热场'],
-        shareVariants: {
-          selfIntro: '我是corgi型，属于一进场就会慢慢把气氛带起来的那种。',
-          friendCallout: '认识我的人应该会懂，我不是硬撑热闹，是会自然把场子带热。',
-          socialInvite: '如果一起组局，我更适合6到8人的轻松热场局，会比较容易进入状态。',
-        },
       }),
       baseInput
     );
@@ -122,11 +111,6 @@ describe('xiaoyueAnalysisService', () => {
         whyThisFits: '这次更偏这一边，是因为你的分寸感先于热闹出现。',
         blendLine: '你身上同时有稳和松两面，遇到不同的人会露出不同的一面。',
         expressionTags: ['慢热但后劲足', '相处越久越舒服', '树洞型陪伴'],
-        shareVariants: {
-          selfIntro: '我是那种先看完再开口的人。',
-          friendCallout: '认识我的人会懂，我不是冷，是在等人对。',
-          socialInvite: '人少一点、能聊深的场合，我更容易进入状态。',
-        },
       }),
       baseInput
     );
@@ -157,11 +141,6 @@ describe('xiaoyueAnalysisService', () => {
         whyThisFits: '这次更偏这一边，是因为你的分寸感先于热闹出现，别人往往先感到你稳，再慢慢发现你也会松下来。',
         blendLine: '你身上同时有稳和松两面，遇到不同的人会露出不同的一面。',
         expressionTags: ['慢热但后劲足', '相处越久越舒服', '树洞型陪伴'],
-        shareVariants: {
-          selfIntro: '我是那种越坐越稳的人。',
-          friendCallout: '认识我的人会懂，我不是冷，是在等人对。',
-          socialInvite: '人少一点、能聊深的场合，我更容易进入状态。',
-        },
       }),
       baseInput
     );
@@ -193,11 +172,6 @@ describe('xiaoyueAnalysisService', () => {
         whyThisFits: '这次更偏这一边，是因为你的分寸感先于热闹出现，别人往往先感到你稳，再慢慢发现你也会松下来。',
         blendLine: '你身上同时有稳和松两面，遇到不同的人会露出不同的一面。',
         expressionTags: ['慢热但后劲足', '相处越久越舒服', '树洞型陪伴'],
-        shareVariants: {
-          selfIntro: '我是那种越坐越稳的人。',
-          friendCallout: '认识我的人会懂，我不是冷，是在等人对。',
-          socialInvite: '人少一点、能聊深的场合，我更容易进入状态。',
-        },
       }),
       baseInput
     );
@@ -229,11 +203,6 @@ describe('xiaoyueAnalysisService', () => {
         whyThisFits: '这次更偏这一边，是因为你的分寸感先于热闹出现，别人往往先感到你稳，再慢慢发现你也会松下来。',
         blendLine: '你身上同时有稳和松两面，遇到不同的人会露出不同的一面。',
         expressionTags: ['慢热但后劲足', '相处越久越舒服', '树洞型陪伴'],
-        shareVariants: {
-          selfIntro: '我是那种越坐越稳的人。',
-          friendCallout: '认识我的人会懂，我不是冷，是在等人对。',
-          socialInvite: '人少一点、能聊深的场合，我更容易进入状态。',
-        },
       }),
       baseInput
     );
@@ -268,7 +237,6 @@ describe('xiaoyueAnalysisService', () => {
     expect(fallback.shareLine).toContain('猫头鹰');
     expect(fallback.expressionTags.length).toBeGreaterThanOrEqual(3);
     expect(fallback.blendLine).toContain('章鱼');
-    expect(fallback.shareVariants.friendCallout).toContain('章鱼');
   });
 
   it('falls back when structured output violates prompt length constraints', () => {
@@ -283,11 +251,6 @@ describe('xiaoyueAnalysisService', () => {
         whyThisFits: '这次会落到corgi，主要是因为你的外向性和正能量更突出，放进真实社交场里会变成一种快热带动型的存在感。',
         blendLine: '虽然你身上也有一点rooster的影子，但这次更稳定地落在corgi这边。',
         expressionTags: ['一上桌就熟得快', '热场但不压人', '这是一个超过八个字的标签'],
-        shareVariants: {
-          selfIntro: '我是corgi型，属于一进场就会慢慢把气氛带起来的那种。',
-          friendCallout: '认识我的人应该会懂，我不是硬撑热闹，是会自然把场子带热。',
-          socialInvite: '如果一起组局，我更适合6到8人的轻松热场局，会比较容易进入状态。',
-        },
       }),
       baseInput,
     );
@@ -426,14 +389,6 @@ describe('xiaoyueAnalysisService', () => {
       }).definitionLine;
 
       expect(lowConfidence.analysis.split('\n')[0]).toBe(`这次更偏这一边——${definition}`);
-    });
-
-    it('keeps bestScene in the "我更适合…" shape used by shareVariants', () => {
-      for (const { input } of cases) {
-        const fallback = parseAnalysisResponse('not-json', input);
-        expect(fallback.shareVariants.socialInvite).toContain('我更适合');
-        expect(fallback.shareVariants.socialInvite).not.toMatch(/我更适合更适合/);
-      }
     });
   });
 
