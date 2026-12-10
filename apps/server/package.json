@@ -36,7 +36,7 @@
   },
   "dependencies": {
     "@joyjoin/shared": "^1.0.0",
-    "@napi-rs/canvas": "^1.0.13",
+    "@napi-rs/canvas": "^1.2.1",
     "@types/jsonwebtoken": "^9.0.10",
     "bcrypt": "^6.0.0",
     "compression": "^1.8.1",
@@ -54,7 +54,7 @@
     "memorystore": "^1.6.8",
     "node-cache": "^5.1.2",
     "openai": "^6.34.0",
-    "openid-client": "^6.8.8",
+    "openid-client": "^6.9.1",
     "passport": "^0.7.0",
     "pg": "^8.23.1",
     "qqwry-lite": "^0.2.1",
