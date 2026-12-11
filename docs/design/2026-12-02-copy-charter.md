@@ -400,5 +400,8 @@ AURA 仍只在签核位置出现；`同频率` 仍只做内部指标。三处二
 - `2026-12-08`：结果页揭晓流程 8 条状态文案去掉句末句号（`results/SlotStage`、`RevealStage`、`BridgeStage`、`hooks/useResultsRevealSequence`），同组文案的 ASCII `...` 统一为 `…`。
 - `2026-12-08`（全局清点）：除豁免面外，全小程序 102 条单句 UI 文案去掉句末句号 —— 加载气泡（`lib/utils/loadingWhispers`）、支付状态与升级提示（`paymentFlowController`、`blind-box-payment`、`event-ticket-payment`）、分享/相册权限与失败 toast（`useInsightPosterShare`、`useProfileCardShare`、`useKeepsakeCard`、`useResultShareActions`、`handoffCopy`）、排桌/活动/反馈状态（`matching-status`、`events`、`event-feedback`、`pool-registration/*`）、邀请与个人故事（`duoCopy`、`profile-linked/invite`、`storyModel`）、揭晓气泡（`squadUnboxingViewModels`）等。多句正文、气场精读签名与原型叙事、街头盲盒/阿浪、现场破冰、条款与对外分享文案按规则保留；省略号统一为 `…`。
 - 相关 source-lock 测试同步更新；`copy-length` 基线从 16 条收敛到 10 条。
+- `2026-12-11`：性格测评题库去句末句号，168 条题干 —— `packages/shared/src/personality/questionsV4{L1,L2,Advanced,Attractor,Extended,ExtendedPart2,Ipsative}.ts` 的 `scenarioText`，以及检测题的 `questionText`。问句（`？`）、省略号（`…`/`……`）和选项文案不动；代码注释里的句号保留。
 
 验证：mini-program 定向 25 files / 284 tests、shared `onboardingVoice` 9 tests、typecheck、guardrails 0 errors / 13 warnings、copy-length 1326 条 / 10 基线 / 0 新增。
+
+验证（2026-12-11）：`npm run test -w @joyjoin/shared` 53 files / 724 tests、server 定向 `assessmentV4` + `adaptiveEngineClosing` 2 files / 42 tests、guardrails 0 errors、copy-length 0 新增 / 26 protected 完整。
