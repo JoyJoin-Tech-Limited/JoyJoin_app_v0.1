@@ -100,7 +100,7 @@ describe('buildWarmupTopicsPrompt — vibe-aware prompt generation', () => {
       vibe: 'game',
     });
 
-    expect(prompt).toContain('暢玩');
+    expect(prompt).toContain('畅玩');
     expect(prompt).toContain('4');
     expect(prompt).not.toContain('promptTiers');
     expect(prompt).not.toContain('opener');

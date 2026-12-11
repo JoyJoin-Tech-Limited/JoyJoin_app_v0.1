@@ -65,7 +65,7 @@ const questionEncounter = {
   canonicalScreen: 'dialogue',
   encounterId: 'encounter-1',
   npc: { id: 'npc-1', slug: 'lizi', name: '栗子', animal: '水獭' },
-  openingLine: '我刚刚想到一个问题欸。',
+  openingLine: '我刚刚想到一个问题诶。',
   currentQuestion: {
     id: 'q1', text: '如果现在能随便逛逛，你更想去哪种地方？', position: 1, total: 2,
     options: [{ id: 'quiet', label: '安静一点的' }, { id: 'lively', label: '热闹一点的' }],

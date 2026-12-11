@@ -61,7 +61,7 @@ export const PERSONALITY_DICE_CHOOSE_PROMPT_VERSION_HL = 'social-personality-dic
 function mapVibeToDisplayVibe(vibe: 'chat' | 'balanced' | 'game' | undefined): string {
   switch (vibe) {
     case 'chat': return '深聊';
-    case 'game': return '暢玩';
+    case 'game': return '畅玩';
     case 'balanced':
     default: return '均衡';
   }
@@ -610,7 +610,7 @@ export function buildAuctionLotsPrompt(params: {
       params.vibe === 'chat'
         ? '本桌氛围偏「深聊」：条目全部偏分享/故事型，语气温和，绝不要整活或表演任务。'
         : params.vibe === 'game'
-          ? '本桌氛围偏「暢玩」：条目偏表演/整活型，节奏轻快，可以适度搞怪。'
+          ? '本桌氛围偏「畅玩」：条目偏表演/整活型，节奏轻快，可以适度搞怪。'
           : '本桌氛围偏「均衡」：分享型与表演型混合，深浅搭配。';
     return `你是JoyJoin的社交破冰主持人。为一场线下小局（约${params.participantCount}人）设计${eventLabel}虚拟脑洞拍卖的竞拍条目。
 

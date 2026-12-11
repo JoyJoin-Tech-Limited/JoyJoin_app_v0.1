@@ -190,7 +190,7 @@ export const archetypeSkills = {
       energyType: "🌊",
       shortEffect: "场面一急，你的语速还是那样。",
       fullEffect: "稳定周围的情绪波动，使团队氛围更加平和稳定，减少戏剧化的情绪起伏。",
-      icon: "〰️"
+      icon: "💧"
     }
   },
 

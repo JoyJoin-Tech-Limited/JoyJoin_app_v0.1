@@ -128,7 +128,7 @@ function getSliderLiveLabel(options: AnswerOption[], value: number): string {
 function estimateSliderBadgeWidthRpx(label: string): number {
   let units = 0
   for (const ch of label) {
-    units += /[⺀-鿿豈-﫿，。！、；：？「」『』（）—…]/.test(ch) ? 1 : 0.6
+    units += /[\u2E80-\u9FFF\uF900-\uFAFF，。！、；：？「」\u300E\u300F（）—…]/.test(ch) ? 1 : 0.6
   }
   return Math.min(480, Math.max(180, Math.ceil(units * 34) + 72))
 }

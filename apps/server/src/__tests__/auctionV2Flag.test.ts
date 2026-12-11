@@ -467,7 +467,7 @@ describe('per-snapshot prompt version resolution (AC-07, verifier M1)', () => {
 
     const game = buildAuctionLotsPrompt({ participantCount: 6, targetLotCount: 5, vibe: 'game' });
     expect(game).toContain('必须生成且只生成 5 条竞拍品');
-    expect(game).toContain('暢玩');
+    expect(game).toContain('畅玩');
   });
 });
 

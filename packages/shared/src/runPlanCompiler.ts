@@ -958,7 +958,7 @@ export const TEMPLATE_DEFAULTS: RunPlanTemplate[] = [
     ],
   },
 
-  // ─── 暢玩 (Play Fun) ──────────────────────────────────────────────────────
+  // ─── 畅玩 (Play Fun) ──────────────────────────────────────────────────────
   {
     vibe: 'play_fun',
     tier: 'breeze',

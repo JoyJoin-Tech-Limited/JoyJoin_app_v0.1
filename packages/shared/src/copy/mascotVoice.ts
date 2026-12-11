@@ -17,7 +17,7 @@ const MN = DEFAULT_MASCOT_DISPLAY_NAME;
 export const MASCOT_PATTERNS = {
   /** Opening / greeting */
   greeting: [
-    `哈啰！我是${MN}，今晚的助手主持人。`,
+    `嗨！我是${MN}，今晚的助手主持人。`,
     `嗨，我是${MN}~`,
   ],
 

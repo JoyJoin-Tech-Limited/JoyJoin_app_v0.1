@@ -40,7 +40,7 @@ export const THEME_TAGLINE_MAX_GRAPHEMES = 13;
 const COMPOUND_SEPARATORS = /[·：:|｜—–\-]/;
 
 /** Quotes models like to wrap their own output in. */
-const WRAPPING_QUOTES = /^["'“”‘’「」『』]+|["'“”‘’」』]+$/g;
+const WRAPPING_QUOTES = /^["'“”‘’「」\u300E\u300F]+|["'“”‘’」\u300F]+$/g;
 
 /** Trailing glue we refuse to leave dangling after a cut. */
 const DANGLING_TRAIL = /[\s·：:|｜—–\-、，,。.]+$/;

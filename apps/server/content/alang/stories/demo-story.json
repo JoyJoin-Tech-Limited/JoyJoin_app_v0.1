@@ -21,7 +21,7 @@
       "type": "event_detail",
       "content": {
         "title": "阿浪的傍晚",
-        "body": "阿浪今天提前到了。他说：『我习惯等人，不习惯被等。』",
+        "body": "阿浪今天提前到了。他说：「我习惯等人，不习惯被等。」",
         "imageKey": "alang-event-card-placeholder",
         "hints": [
           "阿浪不会主动找你",
@@ -50,7 +50,7 @@
       "type": "found_scene",
       "content": {
         "title": "他抬起头",
-        "body": "你走近时，阿浪抬起头，朝你笑了一下：『来了？』",
+        "body": "你走近时，阿浪抬起头，朝你笑了一下：「来了？」",
         "imageKey": "alang-found-scene-placeholder",
         "narration": "海风有点凉。他把外套拉链往上拉了拉。你们安静了一秒。"
       },
@@ -67,19 +67,19 @@
       "choices": [
         {
           "label": "会。只是很少有人等我。",
-          "response": "阿浪点点头：『那我们有点像。我今天也早到了一会儿。』",
+          "response": "阿浪点点头：「那我们有点像。我今天也早到了一会儿。」",
           "nextNodeId": "dialogue_2",
           "moodShift": "共鸣"
         },
         {
           "label": "我比较常让别人等。",
-          "response": "阿浪笑了：『那今天换我等到你了。』",
+          "response": "阿浪笑了：「那今天换我等到你了。」",
           "nextNodeId": "dialogue_2",
           "moodShift": "轻松"
         },
         {
           "label": "我不太等，会直接去找。",
-          "response": "他愣了一下，笑出来：『那你今天算找到了。』",
+          "response": "他愣了一下，笑出来：「那你今天算找到了。」",
           "nextNodeId": "dialogue_2",
           "moodShift": "俏皮"
         }
@@ -96,19 +96,19 @@
       "choices": [
         {
           "label": "沿着海边走一圈。",
-          "response": "阿浪拍了拍裤脚：『那正好，今天有人一起走。』",
+          "response": "阿浪拍了拍裤脚：「那正好，今天有人一起走。」",
           "nextNodeId": "dialogue_3",
           "moodShift": "温暖"
         },
         {
           "label": "找个地方坐着发会儿呆。",
-          "response": "他往旁边挪了挪：『那先一起坐会儿，也行。』",
+          "response": "他往旁边挪了挪：「那先一起坐会儿，也行。」",
           "nextNodeId": "dialogue_3",
           "moodShift": "安静"
         },
         {
           "label": "其实，我本来没打算来。",
-          "response": "阿浪看了你一眼：『但你还是来了。走吧，来都来了。』",
+          "response": "阿浪看了你一眼：「但你还是来了。走吧，来都来了。」",
           "nextNodeId": "dialogue_3",
           "moodShift": "随性"
         }
@@ -125,19 +125,19 @@
       "choices": [
         {
           "label": "有人能说说话。",
-          "response": "阿浪点点头：『嗯。不过不想说的时候，安静走着也很好。』",
+          "response": "阿浪点点头：「嗯。不过不想说的时候，安静走着也很好。」",
           "nextNodeId": "companion_start",
           "moodShift": "温和"
         },
         {
           "label": "会不自觉走慢一点。",
-          "response": "『我也觉得。』阿浪看着前面的路，『慢一点，反而记得更久。』",
+          "response": "「我也觉得。」阿浪看着前面的路，「慢一点，反而记得更久。」",
           "nextNodeId": "companion_start",
           "moodShift": "深沉"
         },
         {
           "label": "可能……没什么不一样。",
-          "response": "阿浪看了你一眼，笑了：『那就走走看。』",
+          "response": "阿浪看了你一眼，笑了：「那就走走看。」",
           "nextNodeId": "companion_start",
           "moodShift": "淡然"
         }
@@ -148,7 +148,7 @@
       "type": "companion_start",
       "content": {
         "title": "一起走走",
-        "body": "阿浪站起来，把外套拉链拉到顶：『走吧。海边这段路，慢慢走就好。』",
+        "body": "阿浪站起来，把外套拉链拉到顶：「走吧。海边这段路，慢慢走就好。」",
         "imageKey": "alang-found-scene-placeholder"
       },
       "nextNodeId": "companion_move"
@@ -160,9 +160,9 @@
         "title": "海边步道",
         "body": "你们沿着海边往前走。阿浪走得不快，偶尔看看水面。",
         "companionLines": [
-          "『这里的海不算蓝，倒是挺安静的。』",
-          "『我以前常来，后来就来得少了。』",
-          "『今天又走到这里了。还好，不是一个人。』"
+          "「这里的海不算蓝，倒是挺安静的。」",
+          "「我以前常来，后来就来得少了。」",
+          "「今天又走到这里了。还好，不是一个人。」"
         ]
       },
       "gpsTrigger": {
@@ -177,7 +177,7 @@
       "type": "arrival_gate",
       "content": {
         "title": "到了",
-        "body": "阿浪停下脚步，回头看你：『到了。』",
+        "body": "阿浪停下脚步，回头看你：「到了。」",
         "imageKey": "alang-found-scene-placeholder"
       },
       "nextNodeId": "user_confirm"
@@ -197,11 +197,11 @@
       "type": "closing",
       "content": {
         "title": "收束",
-        "body": "阿浪从口袋里拿出一张折好的纸，递给你：『下次，也可以换你先到。』",
+        "body": "阿浪从口袋里拿出一张折好的纸，递给你：「下次，也可以换你先到。」",
         "closingLines": [
-          "『原来等人，也没那么难熬。』",
-          "『被人等着，好像也不错。』",
-          "『至少今天，我们都等到了。』"
+          "「原来等人，也没那么难熬。」",
+          "「被人等着，好像也不错。」",
+          "「至少今天，我们都等到了。」"
         ],
         "imageKey": "alang-result-placeholder"
       },

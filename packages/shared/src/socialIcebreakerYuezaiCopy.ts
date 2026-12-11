@@ -31,7 +31,7 @@ export interface YuezaiTierCopy {
 }
 
 export const YUEZAI_INTRO_COPY =
-  '哈啰！我是悦仔，今晚的助手主持人。大家想玩什么样的局呢？';
+  '嗨！我是悦仔，今晚的助手主持人。大家想玩什么样的局呢？';
 
 export const YUEZAI_TIER_COPY: Record<TierMachineId, YuezaiTierCopy> = {
   breeze: {

@@ -465,7 +465,7 @@ export const PORTRAIT_MIN_AVG_SENTENCE_CHARS = 30;
 export const PORTRAIT_MIN_LONGEST_SENTENCE_CHARS = 40;
 export const PORTRAIT_MAX_SENTENCES = 5;
 
-const PROSE_PUNCTUATION = /[，。！？：；、,.!?:;“”「」『』（）()《》…—\-\s]/g;
+const PROSE_PUNCTUATION = /[，。！？：；、,.!?:;“”「」\u300E\u300F（）()《》…—\-\s]/g;
 
 /** Characters that carry prose. Punctuation and layout are not counted. */
 export function countProseChars(text: string): number {
@@ -566,7 +566,7 @@ function collectCopyIssues(text: string, options: CopyLintOptions): string[] {
   if (/——|--/.test(text)) issues.push('punct:dash-run');
   if (/[（(]/.test(text)) issues.push('punct:parenthetical');
   if (options.requireTerminalStop) {
-    const terminal = text.replace(/[”」』）)]+$/g, '');
+    const terminal = text.replace(/[”」\u300F）)]+$/g, '');
     if (!/[。？?！!…]$/.test(terminal)) issues.push('punct:no-terminal-stop');
   }
 

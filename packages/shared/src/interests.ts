@@ -105,7 +105,7 @@ export const CUSTOM_INTEREST_MAX_PER_CATEGORY = 3;
 
 /** CJK + ASCII punctuation that should not decide topic identity. */
 const SURROUNDING_PUNCTUATION =
-  /^[\s"'“”‘’《》〈〉「」『』【】（）()\[\]{}<>，。！？、；：,.!?;:…—–·~@#$%^&*+=_|\\/-]+|[\s"'“”‘’《》〈〉「」『』【】（）()\[\]{}<>，。！？、；：,.!?;:…—–·~@#$%^&*+=_|\\/-]+$/gu;
+  /^[\s"'“”‘’《》〈〉「」\u300E\u300F【】（）()\[\]{}<>，。！？、；：,.!?;:…—–·~@#$%^&*+=_|\\/-]+|[\s"'“”‘’《》〈〉「」\u300E\u300F【】（）()\[\]{}<>，。！？、；：,.!?;:…—–·~@#$%^&*+=_|\\/-]+$/gu;
 
 /** Canonical display label: NFKC, collapsed whitespace, no surrounding punctuation. */
 export function normalizeInterestLabel(raw: string): string {

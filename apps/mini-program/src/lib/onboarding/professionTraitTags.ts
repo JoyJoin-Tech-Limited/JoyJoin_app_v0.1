@@ -5,7 +5,7 @@
  *  1. 特质 chips — deterministic archetype traits (registry content, AIGC-label
  *     exempt). Server `archetypeContext.traits` wins; the client registry is
  *     the fallback when the response carries no archetype context. This group
- *     fulfills the footer bridge line's promise (「你的『xx』特质…」).
+ *     fulfills the footer bridge line's promise (「你的 xx 特质…」).
  *  2. 印象 chips — AI `displayTags`, fail-closed behind
  *     `meta.aigc.aiGenerated === true`, and filtered so they never restate a
  *     visible ladder row (类别 / 细分 / 角色) after label normalization.

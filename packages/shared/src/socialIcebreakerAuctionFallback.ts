@@ -29,7 +29,7 @@ export type AuctionFallbackCategory = 'share' | 'perform' | 'co-create';
 
 export interface AuctionFallbackLot extends AuctionLot {
   category: AuctionFallbackCategory;
-  /** Vibes this lot suits (深聊 chat / 均衡 balanced / 暢玩 game). */
+  /** Vibes this lot suits (深聊 chat / 均衡 balanced / 畅玩 game). */
   vibes: readonly AuctionVibe[];
 }
 

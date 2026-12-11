@@ -115,7 +115,7 @@ export default function PoolRegistrationInclusions({
   const deviceTier = useDeviceTier()
   const staticRender = reduceMotion || deviceTier.isDegradation
   // M8 (2026-12-02): Step 0 keeps two beats — hero and the letter. The
-  // four-tile strip used to sit open between them, so 費用包含 competed with
+  // four-tile strip used to sit open between them, so 费用包含 competed with
   // the emotional copy before the user had decided anything. It now opens
   // from one summary row; the tiles themselves are unchanged.
   const [expanded, setExpanded] = useState(false)
