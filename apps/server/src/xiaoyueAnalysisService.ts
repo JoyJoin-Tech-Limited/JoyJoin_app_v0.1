@@ -10,6 +10,7 @@ import {
   READING_BEAT_LABELS,
   buildReadingBeats,
   lintReadingCopy,
+  lintReportCopy,
   splitReadingLines,
   type ReadingBeat,
   type ReadingBeatKey,
@@ -200,7 +201,6 @@ const analysisResponseSchema = z.object({
   microAction: z.string().min(SHORT_COPY_MIN_LENGTH).max(SHORT_COPY_MAX_LENGTH),
   shareLine: z.string().min(SHORT_COPY_MIN_LENGTH).max(SHORT_COPY_MAX_LENGTH),
   whyThisFits: z.string().min(ANALYSIS_MIN_LENGTH).max(EXTENDED_COPY_MAX_LENGTH),
-  blendLine: z.string().min(SHORT_COPY_MIN_LENGTH).max(EXTENDED_COPY_MAX_LENGTH),
   expressionTags: z.array(z.string().min(TAG_MIN_LENGTH).max(TAG_MAX_LENGTH)).min(3).max(4),
 });
 
@@ -702,12 +702,12 @@ const TRAIT_BEHAVIOUR: Record<TraitKey, Record<'high' | 'mid' | 'low', string>> 
 
 /** What has to happen before the lowest dimension shows up. Never a deficit. */
 const TRAIT_LATE_CONDITION: Record<TraitKey, string> = {
-  affinity: '要等跟人熟了，才出来',
-  openness: '要等这事有先例，才出来',
-  conscientiousness: '要等截止时间近了，才出来',
-  emotionalStability: '要等事情过去，才回来',
-  extraversion: '要等话题落到你熟的，才出来',
-  positivity: '要等风险看清，才出来',
+  affinity: '跟人熟了',
+  openness: '这事有过先例',
+  conscientiousness: '截止时间近了',
+  emotionalStability: '事情过去了',
+  extraversion: '话题落到你熟的',
+  positivity: '风险看清了',
 };
 
 /**
@@ -777,25 +777,27 @@ function buildTraitReading(input: ArchetypeAnalysisInput): { traitLens: string; 
   const { most, second, least, allHigh, allLow } = getTraitReadingParts(input);
 
   const opener = allHigh
-    ? `六项都在高位。${most.label}和${second.label}排在最前。`
+    ? `六项都在高位，${most.label}和${second.label}最明显。`
     : allLow
-      ? `六项都没有特别高。${most.label}和${second.label}相对靠前。`
-      : `${most.label}和${second.label}最高，${least.label}最低。`;
+      ? `六项都没有特别高，${most.label}和${second.label}相对明显。`
+      : `六项里，${most.label}和${second.label}最明显。`;
 
-  // Two ends only. Naming the middle three without describing them was filler —
-  // it read as a table of contents for a paragraph that never arrived.
+  // Three ends: the top two, then the quiet one. Naming the middle three
+  // without describing them was filler — a table of contents for a paragraph
+  // that never arrived.
   const traitLens =
     `${opener}${TRAIT_BEHAVIOUR[most.key][getTraitBand(most.score)]}。` +
+    `${TRAIT_BEHAVIOUR[second.key][getTraitBand(second.score)]}。` +
     `${TRAIT_BEHAVIOUR[least.key][getTraitBand(least.score)]}。`;
 
   // Timing, not cause: the test ranks the six against each other, it does not
   // prove that one produced the archetype. All-high has no late dimension, so
   // do not claim one arrives later just to fill the beat.
   const tensionLine = allHigh
-    ? `你身上默认先出来的是${most.label}。${least.label}也一直在。`
+    ? `六项都在高位，别人先看见的是你的${most.label}，${least.label}也看得见。`
     : allLow
-      ? `六项都不高，你身上默认先出来的是${most.label}。`
-      : `你身上默认先出来的是${most.label}。${least.label}${TRAIT_LATE_CONDITION[least.key]}。`;
+      ? `六项都没有特别高，别人先看见的是你的${most.label}。`
+      : `别人先看见的是你的${most.label}。${least.label}要等${TRAIT_LATE_CONDITION[least.key]}，才看得见。`;
 
   return { traitLens, tensionLine };
 }
@@ -858,10 +860,10 @@ function buildReadingFactCard(
 
   const shapeFacts = [
     ...(allHigh ? ['六项整体都在高位'] : allLow ? ['六项都不太外露'] : []),
-    `六项里最顺手：${most.label}、${second.label}`,
+    `六项里最明显的：${most.label}、${second.label}`,
     `${most.label}：${TRAIT_BEHAVIOUR[most.key][getTraitBand(most.score)]}`,
     `${second.label}：${TRAIT_BEHAVIOUR[second.key][getTraitBand(second.score)]}`,
-    `收着的一项：${least.label}；${TRAIT_BEHAVIOUR[least.key][getTraitBand(least.score)]}`,
+    `最少出现的：${least.label}；${TRAIT_BEHAVIOUR[least.key][getTraitBand(least.score)]}`,
   ];
 
   const beats: ReadingFactCardBeat[] = [
@@ -922,11 +924,11 @@ function buildReadingFactCard(
       key: 'shape',
       source: 'traits',
       label: READING_BEAT_LABELS.shape,
-      instruction: '六项里哪两项最顺手、收着的那一项平时长什么样、中间三项什么时候才出来。写相处里看得见的样子。',
+      instruction: '六项里哪两项最明显、最少出现的那一项平时是什么样、中间三项什么时候才看得见。写相处里看得见的样子。',
       facts: shapeFacts,
       constraints: [
         '不要出现分数、数字、排名',
-        '不要逐个点名中间三项；只写它们在什么场合才出来',
+        '不要逐个点名中间三项；只写它们在什么场合才看得见',
         '不要堆维度名，写相处里看得见的样子',
       ],
     },
@@ -935,13 +937,18 @@ function buildReadingFactCard(
       key: 'order',
       source: 'traits',
       label: READING_BEAT_LABELS.order,
-      instruction: '这六项里，哪一件事排在另一件事前面。只写先后顺序指向什么，不解释因果。',
+      instruction: '这六项里，哪一项先被看见、哪一项要等什么条件才看得见。只写先后，不解释因果。',
       facts: [
-        `默认先出来：${most.label}`,
-        `后出来：${least.label}`,
-        '后出来的条件：你觉得这事稳了',
+        `先被看见：${most.label}`,
+        `后看见：${least.label}`,
+        `${least.label}要等的条件：${TRAIT_LATE_CONDITION[least.key]}`,
       ],
-      constraints: ['只写先后顺序，不解释因果', '整篇只在这一拍点一次名字', '不要写成建议'],
+      constraints: [
+        '只写先后顺序，不解释因果',
+        '整篇只在这一拍点一次名字',
+        '不要写成建议',
+        '不要写“默认”“先出来”“收着”“露头”这类说法',
+      ],
     },
     {
       order: 8,
@@ -1106,7 +1113,7 @@ function buildWhyThisFits(input: ArchetypeAnalysisInput): string {
   };
 
   return `${formatSentence(
-    `判断依据是三条：${traitLabels[first.key]}最高，${traitLabels[second.key]}紧随其后，${traitLabels[third.key]}在中间——换成相处里的样子，就是${behaviourFor(first.key, first.score)}，${behaviourFor(second.key, second.score)}。三条同时出现，才落到「${primary}」`,
+    `判断依据是三条：${traitLabels[first.key]}最高，${traitLabels[second.key]}紧随其后，${traitLabels[third.key]}在中间，换成相处里的样子，就是${behaviourFor(first.key, first.score)}，${behaviourFor(second.key, second.score)}。三条同时出现，才落到「${primary}」`,
   )}${blend}`.trim();
 }
 
@@ -1152,7 +1159,7 @@ export function buildAnalysisPrompt(input: ArchetypeAnalysisInput): string {
 ${traitSummary}
 
 高特质：${topTraits.join('、')}
-相对收着的特质：${lowTraits.join('、')}
+出现得最晚的特质：${lowTraits.join('、')}
 推断的当下状态：${snapshot.stateLabel}
 
 ## 说话的人是谁
@@ -1191,13 +1198,12 @@ ${JSON.stringify(readingFactCard, null, 2)}
 请严格输出 JSON，不要 markdown，不要代码块，不要额外解释，字段如下：
 {
   "headline": "一句可晒的身份签名，12-24字，适合结果页顶部文字，不要直接重复原型名",
-  "analysis": "共8段，段与段之间用换行分隔，不要写成一整段。每段1到3句，句长要长短不齐，每段至少有一个八字以内的短句。第1段 解释这个名字：把人按字面理解的意思纠正过来，再落一个具体画面，不要用固定句式；第2段 别人先感知到你什么；第3段 你的注意力放在哪、靠什么决定要不要投入；第4段 代价，或别人容易误读你的地方；第5段 什么样的关系让它成立；第6段 六项里哪两项最顺手、收着的那一项长什么样，不要逐个点名中间的项，不要出现数字；第7段 哪一项会先出来、哪一项要等什么条件才出来，不要解释因果，不要提这个名字本身；第8段 一个具体到一句话或一个动作的做法。不要出现分数、测试、模型、AI。",
+  "analysis": "共8段，段与段之间用换行分隔，不要写成一整段。每段1到3句，句长要长短不齐，每段至少有一个八字以内的短句。第1段 解释这个名字：把人按字面理解的意思纠正过来，再落一个具体画面，不要用固定句式；第2段 别人先感知到你什么；第3段 你的注意力放在哪、靠什么决定要不要投入；第4段 代价，或别人容易误读你的地方；第5段 什么样的关系让它成立；第6段 六项里哪两项最明显、最少出现的那一项平时是什么样，不要逐个点名中间的项，不要出现数字；第7段 哪一项先被人看见、哪一项要等什么条件才看得见，不要解释因果，不要提这个名字本身，也不写“默认”“先出来”“收着”“露头”；第8段 一个具体到一句话或一个动作的做法。不要出现分数、测试、模型、AI。",
   "socialRole": "一句话说明你在关系里的角色或价值，不要写成岗位描述",
   "bestScene": "一句话说明什么样的相处场合更适合你，保持“我更适合…”能直接接上的短语形态",
   "microAction": "一句话给出读者能试的做法，具体到一句话或一个动作；不要用“下次”，不要写成建议清单",
   "shareLine": "一句适合复制到评论区/聊天框的分享短句，别和 headline 重复",
   "whyThisFits": "2-3句，像报告一样先给依据再下结论：哪三个维度排在最前、换成相处里是什么样子、合起来为什么落在“X”这个称呼上。不要提模型或分数",
-  "blendLine": "1句，解释主原型和次原型之间的张力或边界感；如果没有明显次高原型，也要写成一句稳定说明",
   "expressionTags": ["3到4个适合小红书/朋友圈传播的短标签，每个2到8字，不要带#"]
 }
 
@@ -1207,15 +1213,16 @@ ${JSON.stringify(readingFactCard, null, 2)}
 3. 写具体经历和画面：别人看到什么、你心里在做什么判断。少用抽象人格词（“共情力强”“边界感清晰”这类结论不要当句子用）
 4. headline 和 shareLine 必须与海报视觉形成互补：更像一句活人会发出去的话，不要写成海报标题
 5. analysis 第 1 段用一个具体场景或动作，让读者自己知道这个称呼指什么；不要先解释名字，不要用“你可能”“也许”这类不确定开头，也不要用“你是那种…的人”“说的不是……，是……”“「X」不是 A。是 B。”“这名字/这个称呼/这三个字/四个字”“重点不在……，在……”这些固定句式
-6. analysis 第 5 段落在关系条件上（什么样的关系、什么样的相处才让它成立），不要落到下一步动作，不要给建议，也不要用“让你…的，是…”；第 6 段才写六项形状，第 7 段只写顺序和名字的关系，第 8 段给一个能试的做法，具体到一句话或一个动作，不要用“想动一下的话”开头
+6. analysis 第 5 段落在关系条件上（什么样的关系、什么样的相处才让它成立），不要落到下一步动作，不要给建议，也不要用“让你…的，是…”；第 6 段才写六项形状，第 7 段只写先后，不解释因果，第 8 段给一个能试的做法，具体到一句话或一个动作，不要用“想动一下的话”开头
 7. expressionTags 要像人会拿去发内容平台的标签，不要写“人格分析”“MBTI感”这种空词
-8. 不出现这些词：社交、局、进局、活动、破冰、下次、第一轮、开场。也不要“但是/不过/然而”接否定，需要转折时用“只是”。同样不要出现这几个说法：${READING_BANNED_SCAFFOLDS.map((item) => '“' + item + '”').join('')}。也不要给六项排名打分，不出现这些词：${READING_DEFICIT_WORDS.join('、')}——某一项收着，就写它长什么样、在什么场合才出来，不要写它差在哪
+8. 不出现这些词：社交、局、进局、活动、破冰、下次、第一轮、开场。也不要“但是/不过/然而”接否定，需要转折时用“只是”。同样不要出现这几个说法：${READING_BANNED_SCAFFOLDS.map((item) => '“' + item + '”').join('')}。也不要给六项排名打分，不出现这些词：${READING_DEFICIT_WORDS.join('、')}——某一项出现得晚，就写它长什么样、在什么场合才看得见，不要写它差在哪
 9. 只写读者能直接读到的人和事。不要出现“这一拍”“跳过”“混合原型”“没有单独的名字”“创作备注”这类写作过程说明，也不要解释你为什么这样写、为什么这里不展开
 10. 每一段都要有一个能拍下来的东西：手机、杯子、门口的位子、停下来的筷子。没有具体东西的段落，重写
 11. 引号里的话必须是真人会说的短句。不要写“我刚才是慢的”这种为了说明一个道理而编出来的台词
 12. 十二份报告会被并排看。不要每份都从同一个词起句，也不要用同一个结尾；第 1、5、8 段尤其不能共用句式。事实卡里的措辞一律重写。
 13. facts 只是事实，不是句式。不要把 facts 按原顺序连成句子，也不要复制 facts 的措辞；每一拍都要用自己的句法重写
-14. 标点只用逗号和句号。不要分号、破折号、括号；每一拍收在句号，引号里的短句保持完整`;
+14. 标点只用逗号和句号。不要分号、破折号、括号；每一拍收在句号，引号里的短句保持完整
+15. whyThisFits、headline、shareLine、socialRole、bestScene、microAction 与正文是同一份报告。写结论，不写对仗：不要用“A 和 B 之间，差的是”比较两个原型，不要写“差的就是那一步”“那一步”“这一步”“这一点”这类没有具体所指的指代，也不要用冒号接“一个……，一个……”。尾行由系统按事实卡生成，不要输出 blendLine 字段`;
 }
 
 function extractJsonPayload(content: string): string {
@@ -1258,7 +1265,7 @@ function buildFallbackAnalysisPayload(input: ArchetypeAnalysisInput): Omit<Xiaoy
     snapshot.confidenceBand === 'medium'
       ? '多数时候，'
       : snapshot.confidenceBand === 'low'
-        ? '这次更偏这一边——'
+        ? '这次更偏这一边，'
         : '';
 
   /**
@@ -1437,10 +1444,69 @@ export function parseAnalysisResponse(
       ) as Partial<Record<ReadingBeatKey, { text: string }>>
     );
 
+    // Every string the model wrote prints beside a beat, so every string is
+    // held to the same register. Each field is repaired in place: one rhetorical
+    // sentence is not evidence that the eight beats are wrong, and discarding a
+    // whole reading over its footer costs the reader more than it protects.
+    // `blendLine` is not repaired here because it is no longer model-authored:
+    // the secondary archetype is a measured fact, and the sentence that states
+    // it is generated from the fact card, never from the model's imagination.
+    const curated: Record<string, string> = {
+      headline: fallback.headline,
+      socialRole: fallback.socialRole,
+      bestScene: fallback.bestScene,
+      microAction: fallback.microAction,
+      shareLine: fallback.shareLine,
+      whyThisFits: fallback.whyThisFits,
+    };
+    const repair = (
+      field: keyof typeof curated,
+      text: string,
+      options: { requireSecondPerson?: boolean; requireTerminalStop?: boolean } = {},
+    ): string => {
+      const lint = lintReportCopy(text, options);
+      if (lint.ok) return text;
+      logger.warn('[XiaoyueAnalysis] Model copy failed the report gate, using curated line', {
+        archetype: input.archetype,
+        reason: 'report_lint',
+        field,
+        issues: lint.issues,
+      });
+      return curated[field] ?? text;
+    };
+
+    const headline = repair('headline', result.data.headline);
+    const socialRole = repair('socialRole', result.data.socialRole);
+    const bestScene = repair('bestScene', result.data.bestScene);
+    const microAction = repair('microAction', result.data.microAction);
+    const shareLine = repair('shareLine', result.data.shareLine);
+    const whyThisFits = repair('whyThisFits', result.data.whyThisFits, {
+      requireTerminalStop: true,
+    });
+    // Tags are fragments a reader can copy, so they carry no terminal stop, but
+    // they still cannot smuggle in a template or a comparison.
+    const tagsOk = result.data.expressionTags.every((tag) => lintReportCopy(tag).ok);
+    if (!tagsOk) {
+      logger.warn('[XiaoyueAnalysis] Model tags failed the report gate, using curated tags', {
+        archetype: input.archetype,
+        reason: 'report_lint',
+        field: 'expressionTags',
+      });
+    }
+    const expressionTags = tagsOk ? result.data.expressionTags : fallback.expressionTags;
+
     return {
       ...result.data,
+      headline,
       verdict: fallback.verdict,
       analysis: cleanedAnalysis,
+      whyThisFits,
+      socialRole,
+      bestScene,
+      microAction,
+      shareLine,
+      expressionTags,
+      blendLine: buildBlendLine(input),
       reading: { version: READING_VERSION, beats },
       readingVersion: READING_VERSION,
       stateLabel: deriveSocialSnapshot(input).stateLabel,

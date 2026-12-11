@@ -15,12 +15,19 @@ import {
   READING_BEAT_LABELS,
   READING_BEAT_ORDER,
   READING_BEAT_POLARITY,
+  READING_LEXICALIZED_BODY_WORDS,
+  READING_LIVE_METAPHOR_WORDS,
   READING_TRAIT_LABELS,
   READING_VERSION,
   buildReadingBeat,
   buildReadingBeats,
   buildReadingSpans,
+  countProseChars,
+  lintPortraitCopy,
+  lintPortraitTitle,
   lintReadingCopy,
+  lintReportCopy,
+  splitProseSentences,
   splitReadingLines,
 } from '../readingBeats';
 
@@ -88,11 +95,11 @@ describe('buildReadingSpans', () => {
   });
 
   it('marks an author-supplied emphasis on an affirming beat', () => {
-    const spans = buildReadingSpans('六项里，外向度和快乐值最顺手。', {
+    const spans = buildReadingSpans('六项里，外向度和快乐值最明显。', {
       polarity: 'affirming',
-      emphasis: '最顺手',
+      emphasis: '最明显',
     });
-    expect(spans.find((span) => span.tone === 'conclusion')?.text).toBe('最顺手');
+    expect(spans.find((span) => span.tone === 'conclusion')?.text).toBe('最明显');
   });
 
   it('does not accent an emphasis that lands on the name', () => {
@@ -182,6 +189,45 @@ describe('lintReadingCopy', () => {
   });
 });
 
+describe('lintReportCopy', () => {
+  it('rejects the dangling step the reader cannot resolve', () => {
+    const reported = '树洞考拉和靠谱大象之间，差的就是那一步：一个先听，一个先扛。';
+    const result = lintReportCopy(reported);
+    expect(result.ok).toBe(false);
+    expect(result.issues).toContain('compare:between-archetypes');
+    expect(result.issues).toContain('deixis:unresolved-step');
+    expect(result.issues).toContain('rhetoric:colon-pair');
+  });
+
+  it('is carried into the eight-beat gate as well', () => {
+    const issues = lintReadingCopy(
+      '树洞考拉和靠谱大象之间，差的就是那一步：一个先听，一个先扛。',
+    ).issues;
+    expect(issues).toContain('compare:between-archetypes');
+    expect(issues).toContain('deixis:unresolved-step');
+    expect(issues).toContain('rhetoric:colon-pair');
+  });
+
+  it('rejects an unresolved pointer even when nothing is being compared', () => {
+    expect(lintReportCopy('你离那个状态就是这一步。').issues).toContain(
+      'deixis:unresolved-step',
+    );
+  });
+
+  it('passes the curated lines the fallback prints', () => {
+    expect(lintReportCopy('考拉这层底色很清楚，几乎没有别的原型混进来。')).toEqual({
+      ok: true,
+      issues: [],
+    });
+    expect(
+      lintReportCopy('你身上也有一点大象的影子，只是这次更稳定地落在考拉这边。').ok,
+    ).toBe(true);
+    expect(
+      lintReportCopy('你底色更像考拉，熟起来或遇到对频的话题时，会露出一点大象那一面。').ok,
+    ).toBe(true);
+  });
+});
+
 describe('canonical trait vocabulary', () => {
   it('matches the six-dimension grid the reader sees', () => {
     expect(Object.values(READING_TRAIT_LABELS)).toEqual([
@@ -211,5 +257,167 @@ describe('splitReadingLines', () => {
 
   it('returns the raw string when no split is possible', () => {
     expect(splitReadingLines('就一句')).toEqual(['就一句']);
+  });
+});
+
+describe('countProseChars / splitProseSentences', () => {
+  it('counts prose and ignores punctuation', () => {
+    expect(countProseChars('你先听，话留在后面。')).toBe(8);
+  });
+
+  it('splits on the three sentence stops', () => {
+    expect(splitProseSentences('甲。乙！丙？')).toEqual(['甲', '乙', '丙']);
+  });
+});
+
+describe('lintPortraitCopy', () => {
+  // Four sentences, 147 characters, 36-character average. Calibrated against
+  // 16personalities' short sections (three sentences, 27–56 characters each),
+  // not against the earlier 22-character floor, which let seven short parallel
+  // sentences pass as prose.
+  const passing = [
+    '他们进门先看一圈，谁站着谁坐着，谁的话没人接，谁的杯子空着，这些在他们坐下之前就已经知道。',
+    '等有人真的开口问他们一句，他们才把注意力收回来，说一半就停住，剩下的留给下一次。',
+    '多数时候他们不说，因为说出来要解释，而解释比看一个人要费力气得多，所以他们宁可把看到的事留着。',
+    '真正熟起来以后，他们的话会多，但说的大多是别人的事。',
+  ].join('');
+
+  it('accepts a paragraph that meets the dimension register', () => {
+    expect(lintPortraitCopy(passing)).toEqual({ ok: true, issues: [] });
+  });
+
+  it('rejects a paragraph chopped into more than five sentences', () => {
+    const chopped =
+      '他们进门先看一圈，谁站着谁坐着，谁的话没人接。这些坐下前就知道。有人问一句。他们才把注意力收回来。多数时候不说。说出来要解释。';
+    expect(
+      lintPortraitCopy(chopped).issues.some((issue) =>
+        issue.startsWith('portrait:too-many-sentences'),
+      ),
+    ).toBe(true);
+  });
+
+  it('rejects second person outright', () => {
+    expect(lintPortraitCopy(`${passing}你会先看一圈。`).issues).toContain(
+      'portrait:has-you',
+    );
+  });
+
+  it('rejects a live metaphor but allows a lexicalised body word', () => {
+    expect(lintPortraitCopy(`${passing}两个小时就能把他们掏空。`).issues).toContain(
+      'metaphor:掏空',
+    );
+    expect(
+      lintPortraitCopy(`${passing}两个小时就够他们缓一天。`).issues.some((issue) =>
+        issue.startsWith('metaphor:'),
+      ),
+    ).toBe(false);
+  });
+
+  it('rejects a paragraph of short parallel sentences', () => {
+    const staccato =
+      '他们进门先看一圈。谁站着谁坐着。谁的话没人接。谁的杯子空着。这些坐下前就知道。有人问一句。他们才把注意力收回来。说一半。多数时候不说。说出来要解释。解释比看费力气。他们显得慢热。熟起来话会多。说的多是别人的事。';
+    expect(
+      lintPortraitCopy(staccato).issues.some((issue) =>
+        issue.startsWith('portrait:average-sentence'),
+      ),
+    ).toBe(true);
+  });
+
+  it('rejects a paragraph with no long sentence', () => {
+    const even =
+      '他们进门先看一圈，谁站着谁坐着，谁的话没人接，谁的杯子空着，这些坐下前就知道。等有人真的开口问他们一句，他们才会把注意力收回来，把刚才看到的说一半。多数时候他们不说，因为说出来要解释，解释比看费力气得多。真正熟起来以后，他们的话会多，但说的大多是别人的事。';
+    expect(lintPortraitCopy(even).issues.some((issue) => issue.startsWith('portrait:no-long-sentence'))).toBe(
+      true,
+    );
+  });
+
+  it('keeps the length window', () => {
+    expect(lintPortraitCopy('他们很安静。').issues.some((issue) => issue.startsWith('portrait:too-short'))).toBe(true);
+    expect(lintPortraitCopy(`${passing}${passing}`).issues.some((issue) => issue.startsWith('portrait:too-long'))).toBe(true);
+  });
+
+  it('reads 很多人 as a report of other people, not as a verdict', () => {
+    const issues = lintPortraitCopy(`${passing}很多人以为他们没在听。`).issues;
+    expect(issues.some((issue) => issue.startsWith('judge:'))).toBe(false);
+    expect(lintReadingCopy('你常常先听，话留到后面。').issues.some((issue) => issue.startsWith('judge:'))).toBe(true);
+  });
+
+  it('keeps the metaphor blacklist and the lexicalised allowlist disjoint', () => {
+    for (const allowed of READING_LEXICALIZED_BODY_WORDS) {
+      for (const banned of READING_LIVE_METAPHOR_WORDS) {
+        expect(allowed.includes(banned) || banned.includes(allowed)).toBe(false);
+      }
+    }
+  });
+});
+
+describe('lintPortraitTitle', () => {
+  it('accepts a borrowed, comma-free name inside the length window', () => {
+    for (const title of ['开场的人', '眼观六路', '安静的日常', '搭桥的人', '未雨绸缪', '一直扛着的人']) {
+      const result = lintPortraitTitle(title);
+      expect(result.issues, title).toEqual([]);
+    }
+  });
+
+  it('rejects a title anchored to a moment instead of naming a kind', () => {
+    for (const title of ['牵完线之后', '最后开口', '先看一会儿', '随时能走']) {
+      const issues = lintPortraitTitle(title).issues;
+      expect(issues.some((issue) => issue.startsWith('portrait-title:time-anchor')), title).toBe(true);
+    }
+  });
+
+  it('rejects a pointer with a measure word between it and the noun', () => {
+    const result = lintPortraitTitle('绕开的那一句');
+    expect(result.issues).toContain('portrait-title:deixis');
+  });
+
+  it('rejects a title shaped like a question', () => {
+    for (const title of ['说到哪儿了', '反过来呢', '还剩多少', '现在缺什么']) {
+      const issues = lintPortraitTitle(title).issues;
+      expect(issues.some((issue) => issue.startsWith('portrait-title:question')), title).toBe(true);
+    }
+  });
+
+  it('rejects vague quantifiers and stray pointers', () => {
+    for (const title of ['岔路很多', '别的方向', '自己那半句']) {
+      const issues = lintPortraitTitle(title).issues;
+      expect(
+        issues.some(
+          (issue) => issue.startsWith('portrait-title:vague') || issue.startsWith('portrait-title:deixis'),
+        ),
+        title,
+      ).toBe(true);
+    }
+  });
+
+  it('strips the 一 · ordinal prefix before measuring', () => {
+    const result = lintPortraitTitle('三 · 坐在角落里');
+    expect(result.ok).toBe(true);
+    expect(countProseChars('坐在角落里')).toBe(5);
+  });
+
+  it('rejects a comma, because a comma turns one name into two clauses', () => {
+    const result = lintPortraitTitle('两头都熟，都不算熟');
+    expect(result.issues).toContain('portrait-title:has-splitter');
+  });
+
+  it('rejects names too compressed to be read cold', () => {
+    const result = lintPortraitTitle('应声');
+    expect(result.issues).toContain('portrait-title:too-short:2');
+  });
+
+  it('rejects a name longer than the window', () => {
+    const result = lintPortraitTitle('认识的人越来越多能半夜打电话的没变多');
+    expect(result.issues).toContain('portrait-title:too-long:18');
+  });
+
+  it('rejects deixis, which needs an antecedent a title does not have', () => {
+    const result = lintPortraitTitle('那个位置');
+    expect(result.issues).toContain('portrait-title:deixis');
+  });
+
+  it('rejects second person even inside a title', () => {
+    const result = lintPortraitTitle('你进门先说话');
+    expect(result.issues).toContain('portrait-title:has-you');
   });
 });

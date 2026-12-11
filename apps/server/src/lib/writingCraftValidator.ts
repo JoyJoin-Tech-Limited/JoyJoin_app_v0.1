@@ -9,6 +9,8 @@
  * This ensures fast, deterministic, zero-cost validation.
  */
 
+import { READING_TEMPLATE_SMELLS } from '@shared/personality/readingBeats';
+
 export interface CraftDiagnostics {
   /** Rhythm: number of consecutive sentences all >14 chars */
   consecutiveLongSentences: number;
@@ -135,16 +137,15 @@ const BANNED_SENTENCE_PATTERNS = [
   { regex: /对于.{2,20}来说/, label: '"对于...来说"出现过多' },
   // The scaffolds the curated reading used to be built from. They survive
   // model paraphrasing almost unchanged, so a single template in the reference
-  // copy came back as twelve reports with the same cadence.
-  { regex: /这套方式/, label: '"这套方式/这套方式的代价"' },
-  { regex: /按场合调度/, label: '"按场合调度"' },
-  { regex: /同一个走向/, label: '"和…是同一个走向"' },
+  // copy came back as twelve reports with the same cadence. The list lives in
+  // `readingBeats.ts` because the reading linter and the copy checker read the
+  // same vocabulary; duplicating it here let a new smell (2026-12-11: 最顺手)
+  // pass the copy gate and fail this one.
+  ...READING_TEMPLATE_SMELLS.map((smell) => ({
+    regex: new RegExp(smell),
+    label: `"${smell}"`,
+  })),
   { regex: /在人群里，你趋向于先/, label: '"在人群里，你趋向于先…"' },
-  { regex: /情绪价值/, label: '"情绪价值"' },
-  { regex: /关系条件/, label: '"关系条件"（元语言）' },
-  // Workshop vocabulary: these describe the draft, not the reader.
-  { regex: /这一拍/, label: '"这一拍"（写作过程说明）' },
-  { regex: /这套机制/, label: '"这套机制"（元语言）' },
   // The complaint that started the reading rewrite: a quoted line that explains
   // the person instead of sounding like one. These are the exact strings a
   // model reproduces after reading the old reference copy.

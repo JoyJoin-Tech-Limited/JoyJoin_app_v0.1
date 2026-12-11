@@ -77,6 +77,70 @@ describe('xiaoyueAnalysisService', () => {
     expect(parsed.expressionTags).toContain('热场但不压人');
   });
 
+  it('ignores a model-written blend line and prints the curated footer', () => {
+    const fallback = parseAnalysisResponse('not-json', baseInput);
+    const parsed = parseAnalysisResponse(
+      JSON.stringify({
+        headline: '你不是硬撑热闹，你是自然带热的人',
+        analysis: [
+          '你进到陌生局里，通常会比自己想的更快把气氛带松。',
+          '别人先记住的不是你有多吵，而是你让场子更好接近。',
+          '你更适合有接话空间的小局。',
+          '你会先抛一个轻松问题，再接住第一个回应你的人。',
+          '你不怕冷场，怕的是大家都客气。',
+          '有人接话，你会把话题再往前推一步。',
+          '你热得快，但也会看谁还没进来。',
+          '散场时你已经约好了下一顿。',
+        ].join('\n'),
+        socialRole: '你更像开场加速器，能让大家更快同频。',
+        bestScene: '更适合6到8人的轻松热场局。',
+        microAction: '下次先抛一个轻松问题，再接住第一个回应你的人。',
+        shareLine: '我是corgi型，属于一进场就会慢慢把气氛带起来的那种。',
+        whyThisFits: '这次会落到corgi，主要是因为你的外向性和正能量更突出，放进真实社交场里会变成一种快热带动型的存在感。',
+        blendLine: '社牛柯基和靠谱大象之间，差的就是那一步：一个先热场，一个先扛事。',
+        expressionTags: ['一上桌就熟得快', '热场但不压人', '适合多人热场'],
+      }),
+      baseInput
+    );
+
+    // The eight beats survive: the model no longer owns the footer.
+    expect(parsed.analysis).toContain('散场时你已经约好了下一顿。');
+    expect(parsed.blendLine).toBe(fallback.blendLine);
+    expect(parsed.blendLine).not.toContain('差的就是那一步');
+  });
+
+  it('replaces only the field that trips the report gate', () => {
+    const fallback = parseAnalysisResponse('not-json', baseInput);
+    const parsed = parseAnalysisResponse(
+      JSON.stringify({
+        headline: '你不是硬撑热闹，你是自然带热的人',
+        analysis: [
+          '你进到陌生局里，通常会比自己想的更快把气氛带松。',
+          '别人先记住的不是你有多吵，而是你让场子更好接近。',
+          '你更适合有接话空间的小局。',
+          '你会先抛一个轻松问题，再接住第一个回应你的人。',
+          '你不怕冷场，怕的是大家都客气。',
+          '有人接话，你会把话题再往前推一步。',
+          '你热得快，但也会看谁还没进来。',
+          '散场时你已经约好了下一顿。',
+        ].join('\n'),
+        socialRole: '你更像开场加速器，能让大家更快同频。',
+        bestScene: '更适合6到8人的轻松热场局。',
+        microAction: '下次先抛一个轻松问题，再接住第一个回应你的人。',
+        shareLine: '我是corgi型，属于一进场就会慢慢把气氛带起来的那种。',
+        whyThisFits: '社牛柯基和靠谱大象之间，差的就是那一步：一个先热场，一个先扛事。',
+        expressionTags: ['一上桌就熟得快', '热场但不压人', '适合多人热场'],
+      }),
+      baseInput
+    );
+
+    expect(parsed.analysis).toContain('散场时你已经约好了下一顿。');
+    expect(parsed.whyThisFits).toBe(fallback.whyThisFits);
+    expect(parsed.whyThisFits).not.toContain('差的就是那一步');
+    // Other fields the model wrote cleanly are kept.
+    expect(parsed.socialRole).toBe('你更像开场加速器，能让大家更快同频。');
+  });
+
   it('falls back when model output reintroduces a shared reading template', () => {
     const fallback = parseAnalysisResponse('not-json', baseInput);
     const parsed = parseAnalysisResponse(
@@ -388,7 +452,7 @@ describe('xiaoyueAnalysisService', () => {
         traitScores: traitScores({}),
       }).definitionLine;
 
-      expect(lowConfidence.analysis.split('\n')[0]).toBe(`这次更偏这一边——${definition}`);
+      expect(lowConfidence.analysis.split('\n')[0]).toBe(`这次更偏这一边，${definition}`);
     });
   });
 
@@ -547,7 +611,7 @@ describe('per-archetype readings', () => {
       } else if (Math.max(...scores) <= 45) {
         expect(snapshot.traitLens).toContain('六项都没有特别高');
       } else {
-        expect(snapshot.traitLens).toContain('最高');
+        expect(snapshot.traitLens).toContain('最明显');
       }
 
       // The regression the card was reported for: a limitation was the loudest
@@ -555,11 +619,15 @@ describe('per-archetype readings', () => {
       expect(snapshot.traitLens).not.toContain('最费劲');
       expect(snapshot.traitLens).not.toContain('最省力');
       expect(snapshot.traitLens).not.toContain('按场合调度');
+      expect(snapshot.traitLens).not.toContain('最顺手');
+      expect(snapshot.traitLens).not.toContain('收着');
 
       // The ordering beat states timing, not a claim that the archetype causes
       // it — "你像「X」，大概就是从这儿看出来的" was a tautology with a name in
       // it, and the name is already explained by beat 1.
-      expect(snapshot.tensionLine).toContain('默认先出来的是');
+      expect(snapshot.tensionLine).toContain('别人先看见的是');
+      expect(snapshot.tensionLine).not.toContain('默认先出来');
+      expect(snapshot.tensionLine).not.toContain('露头');
       expect(snapshot.tensionLine).not.toContain('「');
       // Naming the middle three without describing them was filler.
       expect(snapshot.traitLens).not.toContain('中间');
