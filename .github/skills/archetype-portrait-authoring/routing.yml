@@ -1,0 +1,38 @@
+skill: archetype-portrait-authoring
+category: internal
+
+primary_ownership: >
+  12 原型「图鉴词条」的起草与评审：四维骨架、4–8 字无逗号标题、120–160 字单段正文、
+  零第二人称、机制命名、12 篇横向查重，以及 lintPortraitTitle / lintPortraitCopy 门禁。
+
+use_when:
+  - 写或改某一原型的图鉴词条（精读抽屉里、八拍之后那四节）
+  - 给词条的四节命名，或标题被评价为抽象 / 啰嗦 / 没有精辟感
+  - 审查一份词条是否只是在复述八拍精读
+  - 把词条从 2 篇推广到 12 篇，需要横向查重或分配体面/场景策略
+
+do_not_use_when:
+  - 写八拍精读本身（走 docs/design/2026-12-01-personality-reading-voice.md）
+  - 普通界面文案、通知、支付文案（走 copy-humanization）
+  - 原型数值、打分、契合度（走 personality-system）
+
+strong_triggers:
+  - 图鉴词条
+  - 原型肖像
+  - archetype portrait
+  - 词条标题
+  - 标题不够精辟
+  - 词条太抽象
+  - 写一篇词条
+
+owned_files:
+  - .github/skills/archetype-portrait-authoring/**
+  - packages/shared/src/personality/readingBeats.ts (lintPortraitCopy / lintPortraitTitle)
+
+related_skills:
+  - skill: copy-humanization
+    when: 词条正文仍然读起来像 AI（模板结构、空话、过度工整），需要第二遍人味处理
+  - skill: personality-system
+    when: 需要确认原型定义、X 值、ACOEXP 维度或 archetypeRegistry 的权威数据
+  - skill: joyjoin-brand-guidelines
+    when: 需要裁决术语、调性是否越界，或文案违规是否走 exceptions

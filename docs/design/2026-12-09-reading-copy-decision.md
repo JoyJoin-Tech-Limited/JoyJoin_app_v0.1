@@ -173,26 +173,25 @@
 | 组 | beat | 手段 |
 |---|---|---|
 | core | name / scene / reason / misread | 组内无横线，标签升主墨，正文不动 |
-| aside | shape / order | 缩进 88rpx，标签上置，`flex-direction: column` |
+| aside | shape / order | 缩进 88rpx，无标签（2026-12-11 起；原为标签上置 + `flex-direction: column`） |
 | exit | condition / practice | 与 aside 之间**唯一一条**横线 |
 
 三条自我约束：核心组内部绝对等重（挑一条放大＝hero 的错误缩小重演）；误会靠留白不靠响（`polarity === 'caution'` 只改 `line-height: 1.8`，标签不加粗）；`--aside` 是定位不是降级（它解释上方的六维图，是注脚）。
 
 另：`全文 N 字` 从 byline 行移到末尾作 `__detail-reading-colophon`——它原本在正文之前充当第三个 22rpx 粗标，和「悦仔 · 为你读」「精读要点」挤在一起。
 
-**有意偏离设计评审**：评审要求 `--aside` 正文与 hero summary 一起降到 `$font-size-sm`（24rpx）。未采纳——`_variables.scss` 明确 sm 是 chips / 标签尺寸，24rpx 排正文损害可读性。改用缩进 + 标签上置表达「脚注」，正文保持 28rpx。
+**有意偏离设计评审**：评审要求 `--aside` 正文与 hero summary 一起降到 `$font-size-sm`（24rpx）。未采纳——`_variables.scss` 明确 sm 是 chips / 标签尺寸，24rpx 排正文损害可读性。改用缩进表达「脚注」，正文保持 28rpx。2026-12-11 起 `六维` / `顺序` 两个二字标签也不再显示：标题先把注意力拉到一张图上，再让读者读一段关于人的话。
 
-### 10.3 否认通道
+### 10.3 否认通道（2026-12-11 移除）
 
-`polarity` 在客户端 grep 计数为 0——服务端一直在写它，小程序从来没读过。所以设计评审担心的「misread 被压成警示色」不会发生；真实问题是**七条要点没有任何视觉差异**，不是加错了权重。
+2026-12-09 曾在核心组末尾加过右对齐一行「这三段不太像我」：点后核心组降墨 + 回执「行，那这段先不算」，埋点 `reading_disagreement { primaryArchetype, beatGroup, readingVersion }`，不折叠不删。
 
-补的不只是权重，还有一个出口：核心组末尾（误会之后、aside 之前）右对齐一行「这三段不太像我」。
+2026-12-11 移除。两个原因：
 
-- 无填充、无边框、无下划线、无图标、无对勾；不是「挺像 / 不太像」分段控件（那是打分）。
-- 点后核心组降墨 + 一行「行，那这段先不算」，**不折叠不删**——拒绝是撤回不是投票，藏掉读者刚否掉的三条，也会把可能说中的另外三条一起藏掉。
-- 埋点 `reading_disagreement { primaryArchetype, beatGroup, readingVersion }`，无自由文本，走已白名单的 `interaction` 通道。
+- 它在读者还在读的时候先问评价，把一段本来该被读完的文字变成待打分的内容；回执又紧跟着 aside，读起来像系统消息，不像人说话。
+- 回执只活在当前页面实例里，退出再回来文字回到满墨——「先不算」实际上什么也没记住。
 
-持久化（复用 `user_persona_vetoes`）留 P2；在那之前，文案不得承诺「以后不会再出现」。**回执句因此不写「记下了」**——这一版的确认只活在当前页面实例里，退出再回来文字会回到满墨，而「记下了」是一句会当场被证伪的承诺。用「行，那这段先不算」：承认听到，把范围限定在此刻，不声称存储。
+移除范围：`FinalStage` 的 `onReadingDisagree` / `readingDoubtAcknowledged` / 回执节点、页面埋点、`--acknowledged` 与 `-doubt*` 样式。阅读现在以 exit 两拍和字数脚注收尾，不再提供否认出口。持久化方案（`user_persona_vetoes`）一并搁置，等有真正的跨会话入口再谈。
 
 ### 10.4 验证
 

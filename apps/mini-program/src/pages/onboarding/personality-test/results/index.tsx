@@ -717,13 +717,6 @@ export default function PersonalityTestResultsPage() {
             secondaryDisplayName={secondaryDisplayName}
             xiaoyueAnalysis={xiaoyueAnalysis}
             isLoadingAnalysis={isLoadingAnalysis}
-            onReadingDisagree={() =>
-              analytics.interaction('reading_disagreement', {
-                primaryArchetype: displayArchetypeName,
-                beatGroup: 'core',
-                readingVersion: xiaoyueAnalysis?.readingVersion ?? '',
-              })
-            }
             personalityShareEnabled={personalityShareEnabled}
             posterError={posterError}
             shareAnimatedClipEnabled={shareAnimatedClipEnabled}

@@ -264,7 +264,7 @@ recorded here rather than silently dropped.
   the module source, because `scripts/check/*.mjs` cannot import TypeScript).
 - **Truth** — `buildTraitReading` picks each gloss from that trait's **own** band (≥68 high / ≤45 low /
   else mid), so a 63 no longer receives the mid gloss. `最省力 / 最费劲` are gone from all output;
-  ranking is stated as `六项里，X 和 Y 最顺手`.
+  ranking is stated as `六项里，X 和 Y 最明显`.
 - **Vocabulary** — three alternate name sets collapsed to `亲和力 / 开放性 / 责任心 / 稳定感 / 外向度 /
   快乐值`, matching the grid the reader already sees. `情绪稳定性`, `外向性`, `正能量性` no longer
   appear in any reading string.
@@ -274,10 +274,11 @@ recorded here rather than silently dropped.
   `reading.beats[].spans[]`; `caution` beats (the 误会 slot, always) are structurally unable to carry
   an accent. The legacy tokenizer still runs for pre-pass payloads and maps deficit words to a muted
   `caution` tone instead of the brand accent.
-- **Structure** — micro-labels replace bare numerals; the practice beat is per-archetype (anchored to
-  that archetype's mechanism) instead of state-keyed; the tautological `同一个走向` line was replaced by
-  a timing statement (`默认先出来的是 X；Y 要等你觉得这事稳了才出来`) that no longer re-explains the
-  archetype name, and the middle three dimensions are no longer named without being described.
+- **Structure** — micro-labels replace bare numerals (core + exit beats only; shape and order render no
+  label, 2026-12-11); the practice beat is per-archetype (anchored to that archetype's mechanism)
+  instead of state-keyed; the tautological `同一个走向` line was replaced by a timing statement
+  (`别人先看见的是 X；Y 要等<条件>，才看得见`) that no longer re-explains the archetype name, and the
+  middle three dimensions are no longer named without being described.
 - **Gates** — `scripts/check/check-reading-copy.mjs` in `npm run guardrails` lints every curated
   reading string (12 archetypes × 7 fields, plus state practice copy) with the shared rules, asserts
   every definition opens with the canonical card name, fails on a reused sentence across archetypes,

@@ -60,7 +60,7 @@ Primary work product is consumed by **developers**, **AI agents**, **CI systems*
 | **Testing & QA** | `e2e-test-runner`, `testing-and-regression-guardrails`, `performance-benchmark`, `harness-completion-gate` |
 | **Harness & process** | `harness-engineering-deliberation`, `harness-session-guard`, `harness-verification-gate`, `lane-selection-governance`, `process-brainstorming`, `process-docs`, `process-parity`, `process-refactoring`, `process-systematic-debugging`, `process-test-first`, `process-verification-gate`, `sprint-contract` |
 | **Docs & orchestration** | `docs-sync`, `draft-prd`, `first-principles-velocity`, `task-creator`, `pm-sin-mapper`, `agent-coordination-patterns`, `multi-agent-deliberation`, `subagent-context-delegation`, `orchestration-turn-reporting` |
-| **Product domain** | `onboarding-state-architecture`, `matching-domain`, `event-pool-and-matching-operations`, `payment-entitlement-authority`, `notification-system`, `venue-location-services`, `platform-coordination-protocol`, `wechat-ecosystem-integration`, `content-safety-abuse-detection`, `analytics-tracking`, `feature-flags-launch-config`, `admin-client-frontend`, `admin-audit-and-rbac-governance` |
+| **Product domain** | `onboarding-state-architecture`, `matching-domain`, `event-pool-and-matching-operations`, `payment-entitlement-authority`, `notification-system`, `venue-location-services`, `platform-coordination-protocol`, `wechat-ecosystem-integration`, `content-safety-abuse-detection`, `analytics-tracking`, `feature-flags-launch-config`, `admin-client-frontend`, `admin-audit-and-rbac-governance`, `archetype-portrait-authoring` |
 | **Communication** | `caveman`, `grill-me` |
 
 ---

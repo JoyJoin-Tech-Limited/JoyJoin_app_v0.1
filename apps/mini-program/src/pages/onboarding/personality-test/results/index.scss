@@ -2363,16 +2363,15 @@ $color-skill-cool: #7c3aed;
 
   &__detail-reading-point--aside {
     // The two machinery beats explain the six-dimension chart above, not the
-    // person. Indentation to the text column and a stacked label are enough to
-    // say "footnote" — the type size stays at body copy, because a reader who
-    // wants to read them should not be squinting (same call as the hero
-    // summary, which also kept 28rpx).
-    flex-direction: column;
-    gap: $spacing-xs;
+    // person. They stay unlabelled and indented to the text column: a bare
+    // 六维/顺序 heading introduced a chart instead of a person.
     padding-left: 88rpx; // 72rpx label column + 16rpx gap
 
+    // The labels used to carry the break between these two notes. Without
+    // them, 16rpx ran the shape and order paragraphs together, so the gap now
+    // matches the core rhythm.
     & + & {
-      margin-top: $spacing-sm;
+      margin-top: $spacing-md;
     }
   }
 
@@ -2396,55 +2395,18 @@ $color-skill-cool: #7c3aed;
   }
 
   /*
-   * P1-b (2026-12-09) — the reader's one way out of the reading.
-   * Not a score, not a segmented control, no tick: a disagreement is a
-   * withdrawal, so the row reads as a sentence the reader could have said and
-   * the result is the card stepping back rather than asking to be re-rated.
+   * 2026-12-11: the P1-b disagreement channel (「这三段不太像我」 → 「行，那这段
+   * 先不算」) was removed. It asked the reader to rate the reading while they were
+   * still reading it, and the receipt promised a persistence the page did not have.
+   * The reading now ends with the exit beats and the colophon.
    */
-  &__detail-reading-points--acknowledged {
-    .personality-results__detail-reading-point--core {
-      .personality-results__detail-reading-point-index,
-      .personality-results__detail-reading-point-text {
-        color: $color-text-tertiary-on-light;
-      }
-    }
-  }
-
-  &__detail-reading-doubt {
-    align-self: flex-end;
-    display: flex;
-    min-height: 48rpx;
-    margin-top: $spacing-sm;
-    padding: 0 $spacing-xs;
-    align-items: center;
-  }
-
-  &__detail-reading-doubt--pressed {
-    background: rgba($color-primary, 0.06);
-    border-radius: 8rpx;
-  }
-
-  &__detail-reading-doubt-label {
-    font-size: $font-size-sm;
-    line-height: 1.5;
-    color: $color-primary-dark;
-  }
-
-  &__detail-reading-doubt-note {
-    align-self: flex-end;
-    display: block;
-    margin-top: $spacing-sm;
-    font-size: $font-size-sm;
-    line-height: 1.5;
-    color: $color-text-tertiary-on-light;
-    text-align: right;
-  }
 
   &__detail-reading-point-index {
-    // A micro-label column (名字 / 场景 / 原因 / 误会 / 条件 / 试试). The bare
-    // numerals it replaced told the reader nothing about what the paragraph was
-    // doing, and `03` with no denominator read as a truncated table. Chinese
-    // labels need a wider column than 01–09 did, so 72rpx.
+    // A micro-label column (名字 / 场景 / 原因 / 误会 / 条件 / 试试). The two aside
+    // beats render no label at all, so the column only ever serves core + exit.
+    // The bare numerals this replaced told the reader nothing about what the
+    // paragraph was doing, and `03` with no denominator read as a truncated
+    // table. Chinese labels need a wider column than 01–09 did, so 72rpx.
     flex: 0 0 72rpx;
     text-align: left;
     font-size: $font-size-xs;
@@ -2571,6 +2533,67 @@ $color-skill-cool: #7c3aed;
     // 0.78 measured 3.73:1 at 22rpx — below the 4.5:1 floor.
     color: $color-primary-dark;
     letter-spacing: 2rpx;
+  }
+
+  // ── 图鉴词条 ──────────────────────────────────────────────────────────────
+  // Third-person type portrait below the second-person reading. The only
+  // signals that the register changed are structural: no label column, a
+  // first-line indent, and Chinese numerals. Type size and ink stay identical
+  // to the reading on purpose — if the portrait looked like a new surface the
+  // sheet would read as two documents stapled together.
+  &__detail-entry {
+    // 40rpx comes from the insight block's own margin; 24rpx here = 64rpx.
+    margin-top: $spacing-md;
+  }
+
+  &__detail-entry-chapter {
+    margin-top: $spacing-lg;
+
+    &:first-of-type {
+      margin-top: 0;
+    }
+  }
+
+  &__detail-entry-chapter-head {
+    display: flex;
+    align-items: baseline;
+    gap: 8rpx;
+  }
+
+  &__detail-entry-chapter-index {
+    font-size: $font-size-xs;
+    font-weight: $font-weight-bold;
+    letter-spacing: 2rpx;
+    color: $color-text-tertiary-on-light;
+  }
+
+  &__detail-entry-chapter-title {
+    font-family: $font-cn-display, PingFang SC, -apple-system, sans-serif;
+    font-size: $font-size-md;
+    font-weight: 600;
+    line-height: 1.5;
+    color: $color-text-primary;
+  }
+
+  &__detail-entry-chapter-para {
+    // display:block is load-bearing. WeChat drops text-indent on an inline
+    // Text, and a portrait that loses its indent reads as the reading simply
+    // going on for another four screens.
+    display: block;
+    margin-top: $spacing-sm;
+    font-size: 28rpx;
+    line-height: 1.8;
+    color: $color-text-secondary-on-light;
+    text-indent: 56rpx;
+  }
+
+  &__detail-entry-colophon {
+    display: block;
+    margin-top: $spacing-md;
+    font-size: $font-size-xs;
+    line-height: 1.5;
+    text-align: right;
+    color: $color-text-tertiary-on-light;
   }
 
   &__detail-partner-scroll {

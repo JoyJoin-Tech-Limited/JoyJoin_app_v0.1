@@ -19,6 +19,7 @@ export type { ArchetypeRecord, ArchetypeProfile, ArchetypeNarrative, ArchetypeIn
 export type { ArchetypeName as CompatibilityArchetypeName } from './archetypeCompatibility';
 export * from './archetypeNames';
 export * from './readingBeats';
+export * from './archetypePortraits';
 export * from './archetypeSkills';
 export * from './traitDisplayConfig';
 export * from './secondaryQuestionMap';

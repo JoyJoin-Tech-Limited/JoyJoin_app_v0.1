@@ -1,7 +1,7 @@
 import { Image, ScrollView, Text, View } from '@tarojs/components'
 // Note: ScrollView is also used for detail sheet overflow on small screens
 import Taro from '@tarojs/taro'
-import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ARCHETYPE_BY_ID, ARCHETYPE_CANONICAL_ORDER } from '@shared/personality/archetypeNames'
 import { getContrastSafeArchetypeColor, getDeepContrastArchetypeColor } from '@shared/archetypeColors'
 import type { ArchetypeSkillSet } from '@shared/personality/archetypeSkills'
@@ -41,6 +41,7 @@ import {
   type ReadingBeat,
   type ReadingSpan,
 } from '@shared/personality/readingBeats'
+import { getArchetypePortrait } from '@shared/personality/archetypePortraits'
 import SignalRetestPrompt from './SignalRetestPrompt'
 import GuestEventPreviewSection from '../../../../components/onboarding/GuestEventPreviewSection'
 
@@ -52,6 +53,11 @@ const CARD_GRADIENT_MID = '#fff8ee'
  *  `personality-results-detail-slide-up 0.35s` in index.scss. The mascot
  *  chat-bubble sentence stagger waits for this before starting on first open. */
 const DETAIL_SHEET_SLIDE_UP_MS = 350
+
+/** Portrait chapter numerals. Chinese numerals on purpose: the eight-beat
+ *  list above runs on micro-labels, so a digit here would read as one more
+ *  table row instead of the start of a different kind of text. */
+const PORTRAIT_CHAPTER_NUMERALS = ['一', '二', '三', '四'] as const
 
 /**
  * Renders one reading beat with its inline emphasis (frame clause, caution
@@ -146,14 +152,6 @@ interface FinalStageProps {
     blendLine: string
     meta?: { aigc?: AIGCMeta }
   } | null
-  /**
-   * P1-b (2026-12-09): the reader says the three core beats are not them.
-   * The card stays on screen and dims itself; nothing is deleted, because a
-   * disagreement is not evidence the reading was wrong — it is evidence about
-   * which part of it landed. Analytics live on the page that owns the
-   * onboarding hook, so this component only reports the tap.
-   */
-  onReadingDisagree?: () => void
   isLoadingAnalysis?: boolean
   personalityShareEnabled?: boolean
   shareAnimatedClipEnabled?: boolean
@@ -260,7 +258,6 @@ export default function FinalStage({
   shareAnimatedClipEnabled = false,
   isGeneratingClip = false,
   onGenerateClip,
-  onReadingDisagree,
   posterError = false,
   signalRetestPrompt,
 }: FinalStageProps) {
@@ -277,19 +274,6 @@ export default function FinalStage({
   const [isTiltActive, setIsTiltActive] = useState(false)
   const [touchTilt, setTouchTilt] = useState({ rotateX: 0, rotateY: 0 })
   const [isDetailOpen, setIsDetailOpen] = useState(false)
-  /**
-   * P1-b: a disagreement is a withdrawal, not a vote. Once acknowledged the
-   * core beats keep their place and lose ink; nothing collapses, because
-   * hiding the three beats the reader just rejected would also hide the
-   * three they might have accepted.
-   */
-  const [readingDoubtAcknowledged, setReadingDoubtAcknowledged] = useState(false)
-
-  const handleReadingDisagree = useCallback(() => {
-    haptics('light')
-    setReadingDoubtAcknowledged(true)
-    onReadingDisagree?.()
-  }, [onReadingDisagree])
   const [isDetailClosing, setIsDetailClosing] = useState(false)
   // Detail-sheet bubble entrance: first open defers the sentence stagger until
   // the sheet slide-up completes; re-opens within this page session render
@@ -543,6 +527,11 @@ export default function FinalStage({
   // The bars keep the numbers; this caption is the only place a "highest /
   // lowest" claim is made, so the summary sentence never has to carry it.
   const traitCaption = useMemo(() => buildTraitCaption(traitEntries), [traitEntries])
+
+  // Type-level portrait. The eight beats above are evidence about this reader;
+  // the portrait describes the archetype, so its pronoun is third person and
+  // its claims are deniable without the reader having to argue with us.
+  const portrait = useMemo(() => getArchetypePortrait(displayArchetypeId), [displayArchetypeId])
 
   // Compose the pull-quote body: whyThisFits + blendLine, merged to reduce
   // visual chunks. blendLine acts as a soft "footer" attribution line.
@@ -1167,63 +1156,35 @@ export default function FinalStage({
                           <View className='personality-results__detail-reading-points-head'>
                             <Text className='personality-results__detail-reading-points-label'>精读要点</Text>
                           </View>
-                          <View
-                            className={[
-                              'personality-results__detail-reading-points',
-                              readingDoubtAcknowledged
-                                ? 'personality-results__detail-reading-points--acknowledged'
-                                : '',
-                            ]
-                              .filter(Boolean)
-                              .join(' ')}
-                          >
-                            {structuredBeats.slice(1).map((beat, index, rows) => {
+                          <View className='personality-results__detail-reading-points'>
+                            {structuredBeats.slice(1).map((beat) => {
                               const group = READING_BEAT_GROUP[beat.key]
-                              const next = rows[index + 1]
-                              /* Addressed once, at the end of the core group: the
-                                 reader who rejects scene/reason/misread has rejected
-                                 the reading, and should not have to reject it three
-                                 times. */
-                              const endsCoreGroup =
-                                group === 'core' && (!next || READING_BEAT_GROUP[next.key] !== 'core')
                               return (
-                                <Fragment key={`reading-beat-${beat.key}`}>
-                                  <View
-                                    className={[
-                                      'personality-results__detail-reading-point',
-                                      `personality-results__detail-reading-point--${group}`,
-                                      beat.polarity === 'caution'
-                                        ? 'personality-results__detail-reading-point--cost'
-                                        : '',
-                                    ]
-                                      .filter(Boolean)
-                                      .join(' ')}
-                                  >
+                                <View
+                                  key={`reading-beat-${beat.key}`}
+                                  className={[
+                                    'personality-results__detail-reading-point',
+                                    `personality-results__detail-reading-point--${group}`,
+                                    beat.polarity === 'caution'
+                                      ? 'personality-results__detail-reading-point--cost'
+                                      : '',
+                                  ]
+                                    .filter(Boolean)
+                                    .join(' ')}
+                                >
+                                  {/* The two aside beats are unlabelled on purpose:
+                                      a bare 六维/顺序 heading introduced a chart,
+                                      not the person. Their text keeps the body
+                                      column; core and exit beats keep a label. */}
+                                  {group === 'aside' ? null : (
                                     <Text className='personality-results__detail-reading-point-index'>
                                       {beat.label}
                                     </Text>
-                                    <Text className='personality-results__detail-reading-point-text'>
-                                      {renderReadingSpans(beat.spans, `reading-${beat.key}`)}
-                                    </Text>
-                                  </View>
-                                  {endsCoreGroup ? (
-                                    readingDoubtAcknowledged ? (
-                                      <Text className='personality-results__detail-reading-doubt-note'>
-                                        行，那这段先不算
-                                      </Text>
-                                    ) : (
-                                      <View
-                                        className='personality-results__detail-reading-doubt'
-                                        hoverClass='personality-results__detail-reading-doubt--pressed'
-                                        onClick={handleReadingDisagree}
-                                      >
-                                        <Text className='personality-results__detail-reading-doubt-label'>
-                                          这三段不太像我
-                                        </Text>
-                                      </View>
-                                    )
-                                  ) : null}
-                                </Fragment>
+                                  )}
+                                  <Text className='personality-results__detail-reading-point-text'>
+                                    {renderReadingSpans(beat.spans, `reading-${beat.key}`)}
+                                  </Text>
+                                </View>
                               )
                             })}
                           </View>
@@ -1321,6 +1282,50 @@ export default function FinalStage({
                   <Text className='personality-results__detail-insight-text'>{pullQuote}</Text>
                   {pullQuoteFooter && (
                     <Text className='personality-results__detail-insight-blend'>{pullQuoteFooter}</Text>
+                  )}
+                </View>
+              )}
+
+              {/* ── 图鉴词条 — the type-level portrait.
+                  Second person stops here on purpose. Everything above is
+                  evidence about this reader; this block describes the type, so
+                  the pronoun shift is itself the signal that the register has
+                  changed. It sits between "you" and other people's percentages
+                  so the sheet reads 近景 → 中景 → 全景 → 装配. ── */}
+              {portrait && (
+                <View className='personality-results__detail-entry'>
+                  <View className='personality-results__detail-section-head'>
+                    <Text className='personality-results__detail-section-label'>图鉴词条</Text>
+                  </View>
+
+                  {portrait.chapters.map((chapter, chapterIndex) => (
+                    <View
+                      key={`portrait-${chapter.title}`}
+                      className='personality-results__detail-entry-chapter'
+                    >
+                      <View className='personality-results__detail-entry-chapter-head'>
+                        <Text className='personality-results__detail-entry-chapter-index'>
+                          {PORTRAIT_CHAPTER_NUMERALS[chapterIndex] ?? ''}
+                        </Text>
+                        <Text className='personality-results__detail-entry-chapter-title'>
+                          {chapter.title}
+                        </Text>
+                      </View>
+                      {chapter.paragraphs.map((paragraph, paragraphIndex) => (
+                        <Text
+                          key={`portrait-${chapter.title}-${paragraphIndex}`}
+                          className='personality-results__detail-entry-chapter-para'
+                        >
+                          {paragraph}
+                        </Text>
+                      ))}
+                    </View>
+                  ))}
+
+                  {typeof archetypeRank === 'number' && archetypeRank > 0 && (
+                    <Text className='personality-results__detail-entry-colophon'>
+                      图鉴编号 #{String(archetypeRank).padStart(2, '0')}
+                    </Text>
                   )}
                 </View>
               )}

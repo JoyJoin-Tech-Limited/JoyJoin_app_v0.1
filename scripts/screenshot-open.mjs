@@ -100,6 +100,10 @@ const PAGES = {
   'personality-results-holo': { url: 'http://localhost:9000/personality-results-holo.png', altPort: 9003 },
   'personality-results-detail': { url: 'http://localhost:9000/personality-results-detail.png', altPort: 9003 },
   'personality-results-detail-partners': { url: 'http://localhost:9000/personality-results-detail-partners.png', altPort: 9003 },
+  'personality-results-portrait-chapter-1': { url: 'http://localhost:9000/personality-results-portrait-chapter-1.png', altPort: 9003 },
+  'personality-results-portrait-transition': { url: 'http://localhost:9000/personality-results-portrait-transition.png', altPort: 9003 },
+  'personality-results-portrait-colophon': { url: 'http://localhost:9000/personality-results-portrait-colophon.png', altPort: 9003 },
+  'personality-results-portrait-partners': { url: 'http://localhost:9000/personality-results-portrait-partners.png', altPort: 9003 },
   'personality-results-signal-retest': { url: 'http://localhost:9000/personality-results-signal-retest.png', altPort: 9003 },
   // 转化 S5.3 checkout merge-gate captures (2026-10-21 audit car): P0d refund
   // narrative 全量拍板版 (flag off baseline / bucket 0 cohort / bucket 1 stack — 两行全量) + P1a duo

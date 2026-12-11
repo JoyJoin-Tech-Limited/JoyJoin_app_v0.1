@@ -399,6 +399,13 @@ const REQUIREMENTS = [
       'guest-event-card__hero-scrim{',
       'guest-event-card__title{',
       'guest-event-card__facts{',
+      // 图鉴词条 (2026-12-11): the portrait block lives in the results page
+      // SCSS, but its three structural rules are what distinguish a
+      // third-person portrait from the second-person reading — dropping them
+      // silently turns the entry into four more reading beats.
+      'personality-results__detail-entry{',
+      'personality-results__detail-entry-chapter-title{',
+      'personality-results__detail-entry-chapter-para{',
     ],
   },
   {

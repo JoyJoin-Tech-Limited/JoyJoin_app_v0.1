@@ -2277,6 +2277,71 @@ async function capturePersonalityResultsDetailPartners() {
 }
 register('personality-results-detail-partners', capturePersonalityResultsDetailPartners)
 
+// 图鉴词条 captures (2026-12-11): the portrait block sits below the eight-beat
+// reading and above 默契搭档, so every existing sheet capture stops short of it.
+// Four frames cover what the design review asked to inspect before ship: the
+// first chapter, the 1→2 chapter seam, the last chapter with the 图鉴编号
+// colophon, and the colophon with 默契搭档 directly beneath it.
+async function scrollDetailSheetTo(page, selector, offsetPx, index = 0) {
+  await page.evaluate(
+    ([sel, offset, i]) => {
+      const el = document.querySelectorAll(sel)[i]
+      if (!el) return
+      let scroller = el.parentElement
+      while (scroller) {
+        const style = getComputedStyle(scroller)
+        const scrollable =
+          /(auto|scroll)/.test(style.overflowY) && scroller.scrollHeight > scroller.clientHeight + 4
+        if (scrollable) break
+        scroller = scroller.parentElement
+      }
+      const target = scroller ?? document.scrollingElement
+      if (!target) return
+      const origin = target === document.scrollingElement ? 0 : target.getBoundingClientRect().top
+      const delta = el.getBoundingClientRect().top - origin + target.scrollTop - offset
+      target.scrollTop = Math.max(0, delta)
+    },
+    [selector, offsetPx, index],
+  )
+  await page.waitForTimeout(600)
+}
+
+async function capturePersonalityResultsPortraitChapter1() {
+  return withBrowserPage(V17_VIEWPORT, async (page) => {
+    await openPersonalityResultsDetailSheet(page)
+    await scrollDetailSheetTo(page, '.personality-results__detail-entry', 28)
+    return screenshotViewport(page)
+  })
+}
+register('personality-results-portrait-chapter-1', capturePersonalityResultsPortraitChapter1)
+
+async function capturePersonalityResultsPortraitTransition() {
+  return withBrowserPage(V17_VIEWPORT, async (page) => {
+    await openPersonalityResultsDetailSheet(page)
+    await scrollDetailSheetTo(page, '.personality-results__detail-entry-chapter', 150, 1)
+    return screenshotViewport(page)
+  })
+}
+register('personality-results-portrait-transition', capturePersonalityResultsPortraitTransition)
+
+async function capturePersonalityResultsPortraitColophon() {
+  return withBrowserPage(V17_VIEWPORT, async (page) => {
+    await openPersonalityResultsDetailSheet(page)
+    await scrollDetailSheetTo(page, '.personality-results__detail-entry-colophon', 380)
+    return screenshotViewport(page)
+  })
+}
+register('personality-results-portrait-colophon', capturePersonalityResultsPortraitColophon)
+
+async function capturePersonalityResultsPortraitPartners() {
+  return withBrowserPage(V17_VIEWPORT, async (page) => {
+    await openPersonalityResultsDetailSheet(page)
+    await scrollDetailSheetTo(page, '.personality-results__detail-entry-colophon', 90)
+    return screenshotViewport(page)
+  })
+}
+register('personality-results-portrait-partners', capturePersonalityResultsPortraitPartners)
+
 // P5a retest-prompt capture (2026-09-14): seeds the low-signal snapshot on the
 // replay fast-path so the quiet 「悦仔有点拿不准你的风格」 banner renders on the
 // FinalStage surface, then scrolls it into frame (it sits just above the
