@@ -29,28 +29,18 @@ const TEASE_ARCHETYPE_IDS = [
   'cat',
 ] as const
 
-/** Single source for the duration promise — used by BOTH the intro title and
- *  the first trust point so the two can never contradict each other again
- *  (2026-10-09: title said 3 分钟 while the trust meta said 约 3-5 分钟). */
+/** Single source for the duration promise in the intro title. The 2026-10-09
+ *  reason for hoisting it (a second copy inside the first trust point) is gone:
+ *  the trust block no longer restates the duration. */
 const INTRO_DURATION_COPY = '约 3 分钟'
 
-const INTRO_TRUST_POINTS = [
-  {
-    prefix: '1.',
-    title: `${INTRO_DURATION_COPY}完成`,
-    description: '轻量作答，凭直觉选，不知不觉就答完',
-  },
-  {
-    prefix: '2.',
-    title: '题目会跟着你变',
-    description: '越答越准，结果越看越像你',
-  },
-  {
-    prefix: '3.',
-    title: '未登录也能先完成',
-    description: '结果会先保存在这台设备里，准备好时再继续登录',
-  },
-] as const
+/** The only two pre-start reassurances — one claim, one support (2026-12-11).
+ *  Both describe verified behaviour, not marketing: guest mode keeps the whole
+ *  test open (`app.ts`), and an incomplete session resumes on both the
+ *  anonymous snapshot path and the logged-in `/api/assessment/v4/start` path.
+ *  Never claim where progress is stored — for guests it is device-bound. */
+const INTRO_TRUST_CLAIM = '不用登录，也能先答完'
+const INTRO_TRUST_SUPPORT = '中途退出，回来能接着答'
 
 interface PersonalityTestIntroProps {
   isPageExiting: boolean
@@ -149,21 +139,13 @@ export default function PersonalityTestIntro({
             </View>
           </View>
 
+          {/* One claim + one support line — no heading, no numerals, no dots,
+              no hairlines (2026-12-11). The old 「开始前，三件事」 list cost
+              ~390rpx and its four equal-weight pieces competed with the hero
+              card, which is meant to be the page's only visual peak. */}
           <View className='personality-test__intro-trust personality-test__stage personality-test__stage--3'>
-            <Text className='personality-test__intro-trust-title'>开始前，三件事</Text>
-            <View className='personality-test__intro-trust-list'>
-              {INTRO_TRUST_POINTS.map((item) => (
-                <View key={item.title} className='personality-test__intro-trust-item'>
-                  <View className='personality-test__intro-trust-icon'>
-                    <Text>{item.prefix}</Text>
-                  </View>
-                  <View className='personality-test__intro-trust-copy'>
-                    <Text className='personality-test__intro-trust-item-title'>{item.title}</Text>
-                    <Text className='personality-test__intro-trust-item-description'>{item.description}</Text>
-                  </View>
-                </View>
-              ))}
-            </View>
+            <Text className='personality-test__intro-trust-claim'>{INTRO_TRUST_CLAIM}</Text>
+            <Text className='personality-test__intro-trust-support'>{INTRO_TRUST_SUPPORT}</Text>
           </View>
 
           <View className='personality-test__intro-tease personality-test__stage personality-test__stage--4'>

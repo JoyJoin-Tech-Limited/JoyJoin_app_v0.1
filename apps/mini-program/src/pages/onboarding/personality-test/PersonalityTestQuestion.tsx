@@ -5,6 +5,8 @@ import SegmentedProgress from '../../../components/ui/SegmentedProgress'
 import TypewriterText from '../../../components/ui/TypewriterText'
 import MascotQuestionHeader from './MascotQuestionHeader'
 import PersonalityTestAnswerArea from './PersonalityTestAnswerArea'
+import { getNearestSliderOption } from './personalityTestLogic'
+import { getOptionFeedback } from '@shared/personality/feedback'
 import QuestionTransition from './QuestionTransition'
 import { HalfwayMilestone } from './HalfwayMilestone'
 import XiaoyueInlineError from '../../../components/mascot/XiaoyueInlineError'
@@ -62,7 +64,7 @@ export function getQuestionMascotPose(
   return CHOICE_POSES[hash % CHOICE_POSES.length]
 }
 
-export type SpeechBubbleMode = 'idle' | 'commentary' | 'review' | 'none'
+export type SpeechBubbleMode = 'idle' | 'commentary' | 'review' | 'drag' | 'none'
 
 /**
  * WS-1 (2026-09-02): the speech bubble has two mutually exclusive modes.
@@ -72,16 +74,41 @@ export type SpeechBubbleMode = 'idle' | 'commentary' | 'review' | 'none'
  * the commentary completion/auto-advance bookkeeping.
  * WS-2 (2026-09-08): `review` is the back-review echo (这题你选了「…」),
  * rendered statically (no typewriter, no tap) in the floating register.
+ * 2026-12-11: `drag` is the live slider read-back — the nearest bucket's
+ * feedback line, swapped on every bucket crossing while the thumb moves.
+ * It is status, not content: no typewriter (typing 5 lines mid-drag would
+ * lag the thumb), no tap action, and it never covers the back-review echo.
  */
 export function resolveSpeechBubble(
   postAnswerCommentary: string | null,
   idleWhisperText: string | null,
   backReviewEchoText?: string | null,
+  sliderFeedbackText?: string | null,
 ): { mode: SpeechBubbleMode; text: string } {
   if (postAnswerCommentary) return { mode: 'commentary', text: postAnswerCommentary }
+  if (sliderFeedbackText && !backReviewEchoText) return { mode: 'drag', text: sliderFeedbackText }
   if (idleWhisperText) return { mode: 'idle', text: idleWhisperText }
   if (backReviewEchoText) return { mode: 'review', text: backReviewEchoText }
   return { mode: 'none', text: '' }
+}
+
+/**
+ * Live slider read-back (2026-12-11). Until the thumb has moved, the bubble
+ * keeps the per-question whisper; once it has, the nearest bucket's feedback
+ * line replaces it and swaps as the thumb crosses buckets — the mid-drag
+ * "middle status" the slider used to carry. Option commentary is served
+ * pre-attached; the shared feedback table is the offline/test fallback.
+ */
+export function resolveSliderFeedbackText(
+  question: AssessmentQuestion | null,
+  questionType: Exclude<AssessmentQuestionType, 'ipsative'>,
+  sliderValue: number,
+  sliderTouched: boolean,
+): string | null {
+  if (questionType !== 'slider' || !question || !sliderTouched) return null
+  const nearest = getNearestSliderOption(question.options, sliderValue)
+  if (!nearest) return null
+  return nearest.commentary ?? getOptionFeedback(question.id, nearest.value) ?? null
 }
 
 interface PersonalityTestQuestionProps {
@@ -190,14 +217,21 @@ export default function PersonalityTestQuestion({
     .filter(Boolean)
     .join(' ')
 
+  // Live slider read-back (2026-12-11): see resolveSliderFeedbackText. This is
+  // the mid-drag "middle status" the web slider used to show.
+  const sliderFeedbackText = useMemo(
+    () => resolveSliderFeedbackText(currentQuestion, questionType, sliderValue, sliderTouched),
+    [currentQuestion, questionType, sliderValue, sliderTouched],
+  )
+
   // Mode-aware speech bubble: `commentary` is the per-option reaction (set
   // instantly from pre-attached option data, or late from the server);
   // `idle` is the per-question whisper shown on question entry. The question
   // itself already renders in the banner above — typewriting it here again
   // duplicated the text and stacked extra latency on every question.
   const speech = useMemo(
-    () => resolveSpeechBubble(postAnswerCommentary, idleWhisperText, backReviewEchoText),
-    [postAnswerCommentary, idleWhisperText, backReviewEchoText],
+    () => resolveSpeechBubble(postAnswerCommentary, idleWhisperText, backReviewEchoText, sliderFeedbackText),
+    [postAnswerCommentary, idleWhisperText, backReviewEchoText, sliderFeedbackText],
   )
   // Idle-mode tap = fast-forward the typing only (never advances, never
   // touches commentary bookkeeping). Keyed by question id so a new
@@ -277,17 +311,15 @@ export default function PersonalityTestQuestion({
                   <View
                     className={[
                       'personality-test__speech-bubble',
-                      speech.mode === 'commentary'
-                        ? 'personality-test__speech-bubble--commentary'
-                        : 'personality-test__speech-bubble--idle',
+                      `personality-test__speech-bubble--${speech.mode}`,
                       showCommentaryHint && speech.mode === 'commentary'
                         ? 'personality-test__speech-bubble--hint'
                         : '',
                     ].filter(Boolean).join(' ')}
                     hoverClass={
-                      speech.mode === 'review'
-                        ? 'none'
-                        : 'personality-test__speech-bubble--active'
+                      speech.mode === 'commentary' || speech.mode === 'idle'
+                        ? 'personality-test__speech-bubble--active'
+                        : 'none'
                     }
                     onClick={
                       speech.mode === 'commentary'
@@ -300,33 +332,42 @@ export default function PersonalityTestQuestion({
                           : undefined
                     }
                   >
-                    <TypewriterText
-                      key={
-                        speech.mode === 'idle'
-                          ? `whisper-${currentQuestion.id}`
-                          : speech.mode === 'review'
-                            ? `review-${currentQuestion.id}`
-                            : speechKey
-                      }
-                      className={
-                        speech.mode === 'idle'
-                          ? 'personality-test__speech-bubble-text personality-test__speech-bubble-text--idle'
-                          : speech.mode === 'review'
-                            ? 'personality-test__speech-bubble-text personality-test__speech-bubble-text--review'
-                            : 'personality-test__speech-bubble-text'
-                      }
-                      text={speech.text}
-                      speed={40}
-                      delay={speechDelay}
-                      enabled={
-                        speech.mode === 'review'
-                          ? false
-                          : !(speech.mode === 'idle' && idleFastForwardId === currentQuestion.id)
-                      }
-                      showCursor={speech.mode !== 'review'}
-                      numberOfLines={3}
-                      onComplete={speech.mode === 'commentary' ? onCommentaryComplete : undefined}
-                    />
+                    {speech.mode === 'drag' ? (
+                      <Text
+                        className='personality-test__speech-bubble-text personality-test__speech-bubble-text--drag'
+                        numberOfLines={3}
+                      >
+                        {speech.text}
+                      </Text>
+                    ) : (
+                      <TypewriterText
+                        key={
+                          speech.mode === 'idle'
+                            ? `whisper-${currentQuestion.id}`
+                            : speech.mode === 'review'
+                              ? `review-${currentQuestion.id}`
+                              : speechKey
+                        }
+                        className={
+                          speech.mode === 'idle'
+                            ? 'personality-test__speech-bubble-text personality-test__speech-bubble-text--idle'
+                            : speech.mode === 'review'
+                              ? 'personality-test__speech-bubble-text personality-test__speech-bubble-text--review'
+                              : 'personality-test__speech-bubble-text'
+                        }
+                        text={speech.text}
+                        speed={40}
+                        delay={speechDelay}
+                        enabled={
+                          speech.mode === 'review'
+                            ? false
+                            : !(speech.mode === 'idle' && idleFastForwardId === currentQuestion.id)
+                        }
+                        showCursor={speech.mode !== 'review'}
+                        numberOfLines={3}
+                        onComplete={speech.mode === 'commentary' ? onCommentaryComplete : undefined}
+                      />
+                    )}
                     {showCommentaryHint && speech.mode === 'commentary' ? (
                       <Text className='personality-test__speech-bubble-hint'>点我继续 →</Text>
                     ) : null}

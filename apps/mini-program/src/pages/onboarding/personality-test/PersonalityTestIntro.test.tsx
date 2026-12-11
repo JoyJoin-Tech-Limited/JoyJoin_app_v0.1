@@ -55,4 +55,19 @@ describe('PersonalityTestIntro', () => {
     expect(getByText('完成后，你会拿到自己的入场卡')).toBeTruthy()
     expect(getByText('12 种聚会气场，答完就知道你是哪一种')).toBeTruthy()
   })
+
+  it('keeps the pre-start reassurance to one claim + one support line', () => {
+    const { container, getByText } = render(<PersonalityTestIntro {...BASE_PROPS} />)
+
+    expect(getByText('不用登录，也能先答完')).toBeTruthy()
+    expect(getByText('中途退出，回来能接着答')).toBeTruthy()
+
+    // 2026-12-11: the 「开始前，三件事」 list (heading + numerals + dots +
+    // hairlines) was the page's largest block and diluted the hero card, the
+    // page's only intended visual peak. Do not regrow it.
+    expect(container.querySelector('.personality-test__intro-trust-title')).toBeNull()
+    expect(container.querySelector('.personality-test__intro-trust-item')).toBeNull()
+    expect(container.querySelector('.personality-test__intro-trust-icon')).toBeNull()
+    expect(container.textContent).not.toContain('开始前，三件事')
+  })
 })

@@ -116,16 +116,21 @@
   &__intro-content {
     display: flex;
     flex-direction: column;
+    // 撑满视口（2026-12-01）：内容是自动高度，未撑满时底部会留下一整块
+    // 死白（真机上约 1/4 屏），用户读作"页面没做完"。所以内容至少占满
+    // 一屏，富余的高度由 space-between 分摊到各节拍之间。
+    // （2026-12-11 试过把富余交给 tease 的 margin-top: auto 单点吸收，
+    // 用 390×844 渲染验证后回退：auto 会把全部富余堆到 claim 与 tease
+    // 之间，中段空出约 170rpx 的洞，阅读顺序被切断，卡片读成"漂着"。
+    // 分摊后各节拍仍保住 16/24/16 的下限顺序，只是同步放大。）
+    // 内容超出一屏时（矮屏 / 1.3× 字号）没有富余可分，间距就是各 section
+    // 自带的 margin-top。
+    justify-content: space-between;
+    //
     // 节拍化间距（2026-10-14 UI audit）：不在容器上设统一 gap——统一间距
     // 会压平层级（倍率规则）。改为各 section 自带 margin-top：
-    // 文案→hero 16rpx（同一拍），hero→trust 32rpx（跨拍呼吸），
+    // 文案→hero 16rpx（同一拍），hero→trust 24rpx（读作悦仔的签名句），
     // trust→tease 16rpx（同为信任脚手架）。矮屏在 max-height 媒体查询里收紧。
-    //
-    // 撑满视口（2026-12-01）：内容是自动高度，未撑满时底部会留下一整块
-    // 死白（真机上约 1/4 屏），用户读作"页面没做完"。这里让内容至少占满
-    // 一屏，把富余量用 space-between 分给三个 section——tease 卡因此贴到
-    // 页脚上方 100rpx（220+40 预留量决定），而不是漂在屏幕中间。
-    // 内容超出一屏时（矮屏 / 1.3× 字号）没有富余可分，行为与之前完全一致。
     //
     // 用 100dvh 而不是百分比：这个元素的父级是 ScrollView 内部的自动高度
     // 包装层，百分比 min-height 在那儿会解析成 auto，静默失效。
@@ -136,7 +141,6 @@
     min-height: 100dvh;
     padding-top: $spacing-lg;
     box-sizing: border-box;
-    justify-content: space-between;
     // WeChat drops padding on the native ScrollView element in webview
     // rendering mode, so the fixed-footer reserve must live on this inner
     // wrapper — otherwise the tease card tail scrolls under the footer.
@@ -204,18 +208,6 @@
     margin-top: $spacing-sm;
     @include type-body;
     color: $color-text-secondary;
-    line-height: $line-height-relaxed;
-  }
-
-  &__intro-bridge {
-    display: block;
-    max-width: 620rpx;
-    margin-top: 8rpx;
-    font-family: $font-ui;
-    font-size: 26rpx;
-    // 钩子色（2026-10-14）：与副标题同为一段两行，但用 primary-dark 提
-    // 半级重量，成为指向下方 hero 的视觉钩子，而不是第二条灰行。
-    color: $color-primary-dark;
     line-height: $line-height-relaxed;
   }
 
@@ -367,83 +359,34 @@
   }
 
   &__intro-trust {
-    // 扁平列表（2026-10-14 UI audit）：去掉第三张白卡，hero 成为唯一视觉
-    // 高峰，卡片/无卡交替让缝隙读作节奏而非断裂。与页面左右留白对齐，
-    // 和上方标题块共享同一左缘网格。
-    margin-top: 32rpx; // 跨拍间隔：2 × $spacing-sm
+    // 本区只允许一个 claim + 一行附注，不得出现列表语法（2026-12-11）。
+    // 旧的「开始前，三件事」是三条等权 row + 编号圆点 + 发丝线，约 390rpx：
+    // 编号圆点是页面第三处紫色装饰，发丝线把它读成表单/条款，等权又把 hero
+    // 的唯一视觉高峰摊成三个峰。24rpx 让它贴着 hero 卡下沿，读作悦仔的
+    // 签名句，而不是 CTA 上方的说明。
+    margin-top: $spacing-md;
+    // trust→tease 的 16rpx 放在这里而不是 tease 的 margin-top：tease 用
+    // margin-top: auto 吸收视口富余，auto 在内容超出一屏时会退化成 0。
+    margin-bottom: $spacing-sm;
   }
 
-  &__intro-trust-title {
+  &__intro-trust-claim {
     display: block;
-    font-size: $font-size-md;
-    font-weight: $font-weight-bold;
-    color: $color-text-primary;
-    line-height: 1.4;
+    @include type-body-emphasis;
   }
 
-  &__intro-trust-list {
-    display: flex;
-    flex-direction: column;
-    margin-top: $spacing-sm;
-  }
-
-  &__intro-trust-item {
-    display: flex;
-    align-items: flex-start;
-    gap: $spacing-sm;
-    padding: $spacing-sm 0;
-
-    &:first-child {
-      padding-top: $spacing-xs;
-    }
-
-    &:last-child {
-      padding-bottom: 0;
-    }
-
-    // 发丝分割线：三条读作一个整体清单，而不是三个散装条目
-    & + & {
-      border-top: 2rpx solid rgba($color-border, 0.6);
-    }
-  }
-
-  &__intro-trust-icon {
-    @include flex-center;
-    width: 48rpx;
-    height: 48rpx;
-    flex-shrink: 0;
-    border-radius: 999rpx;
-    background: rgba($color-primary-light, 0.9);
-    border: 2rpx solid rgba($color-primary, 0.08);
-    font-size: $font-size-sm;
-  }
-
-  &__intro-trust-copy {
-    flex: 1;
-    min-width: 0;
-  }
-
-  &__intro-trust-item-title {
+  &__intro-trust-support {
     display: block;
-    font-size: $font-size-sm;
-    font-weight: $font-weight-bold;
-    color: $color-text-primary;
-    line-height: 1.45;
-  }
-
-  &__intro-trust-item-description {
-    display: block;
-    margin-top: 8rpx;
-    font-size: $font-size-xs;
+    margin-top: $spacing-xs;
+    @include type-label;
     color: $color-text-secondary;
-    line-height: $line-height-normal;
   }
 
   &__intro-tease {
     @include card-premium;
     position: relative;
-    // 16rpx：trust 与 tease 同为信任脚手架（同一拍），tease 是 CTA 前的
-    // 转化收尾卡片。
+    // 16rpx：tease 与 trust 同为信任脚手架，同一拍。富余高度由
+    // __intro-content 的 space-between 分摊，不在这里单点吸收。
     margin-top: $spacing-sm;
     padding: $spacing-md;
     padding-top: calc(#{$spacing-md} + 8rpx);
@@ -561,6 +504,7 @@
 
     &__intro-trust {
       margin-top: $spacing-sm;
+      margin-bottom: $spacing-xs;
     }
 
     &__intro-tease {
@@ -1222,6 +1166,14 @@
       padding: 12rpx 8rpx;
     }
 
+    &--drag {
+      // Live slider read-back (2026-12-11): same floating register as the idle
+      // whisper — no glass, no notch — because it is status, not an earned
+      // reaction. The text itself carries the emphasis (see --drag text), so
+      // the bubble never flickers a container in and out while the thumb moves.
+      padding: 12rpx 8rpx;
+    }
+
     &--commentary {
       // Glass dialect matched to the Zone B question banner
       // (MascotQuestionHeader.scss): solid fallback because WeChat
@@ -1289,6 +1241,16 @@
       &::after {
         content: '」';
       }
+    }
+
+    &--drag {
+      // Live status register (2026-12-11): between the whisper (secondary,
+      // lighter) and the earned commentary (content size). Primary colour so
+      // the moving thumb always has visible read-back; the swap is instant by
+      // design — a typewriter per bucket crossing would trail the thumb.
+      font-size: $font-size-base;
+      color: $color-text-primary;
+      font-weight: $font-weight-medium;
     }
 
     // --review carries its own inner 「」 around the chosen option — no

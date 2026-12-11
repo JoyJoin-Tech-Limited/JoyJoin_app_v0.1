@@ -129,4 +129,51 @@ export function registerPersonalityTestGenerators({
   register('personality-test-slider-neutral', () => capturePersonalityTestSlider('neutral'))
   register('personality-test-slider-drag', () => capturePersonalityTestSlider('drag'))
   register('personality-test-slider-settled', () => capturePersonalityTestSlider('settled'))
+
+  // ─── Intro (start screen) ───
+  // The intro is designed to fit one viewport, and 375×667 (iPhone SE class)
+  // is the tightest frame in the matrix — its media query is the one that has
+  // to absorb the trust block. Both frames are captured without clicking the
+  // CTA, so the mocked /start payload above never navigates.
+  const INTRO_SE_VIEWPORT = {
+    ...V17_VIEWPORT,
+    viewport: { width: 375, height: 667 },
+  }
+
+  async function capturePersonalityTestIntro(viewport) {
+    return withBrowserPage(viewport, async (page) => {
+      await page.route('**/api/auth/user', (route) =>
+        route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify(PERSONALITY_TEST_SLIDER_AUTH),
+        }),
+      )
+      await page.route('**/api/assessment/v4/start', (route) =>
+        route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify(PERSONALITY_TEST_SLIDER_START),
+        }),
+      )
+      await page.goto(`${H5_BASE_URL}/#/pages/onboarding/personality-test/index?motion=reduce`, {
+        waitUntil: 'domcontentloaded',
+        timeout: 60000,
+      })
+      await clearAndSeedStorage(page)
+      await page.reload({ waitUntil: 'domcontentloaded', timeout: 60000 })
+
+      // The claim line is the last section to enter (stage 3, 0.12s delay);
+      // waiting for it also proves the compressed trust block still renders.
+      await page.waitForSelector('.personality-test__intro-trust-claim', {
+        state: 'visible',
+        timeout: 20000,
+      })
+      await page.waitForTimeout(1200)
+      return screenshotViewport(page)
+    })
+  }
+
+  register('personality-test-intro', () => capturePersonalityTestIntro(V17_VIEWPORT))
+  register('personality-test-intro-375x667', () => capturePersonalityTestIntro(INTRO_SE_VIEWPORT))
 }

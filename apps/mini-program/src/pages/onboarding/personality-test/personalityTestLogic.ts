@@ -38,12 +38,12 @@ export function resolveFragmentLabel(option: AnswerOption): string {
 }
 
 /** Resolve the nearest slider option for a given value (0-100). */
-export function getNearestSliderOption(
-  options: AnswerOption[],
+export function getNearestSliderOption<T extends AnswerOption>(
+  options: T[],
   sliderValue: number,
-): AnswerOption | null {
+): T | null {
   if (options.length === 0) return null
-  return options.reduce<AnswerOption | null>((closest, option) => {
+  return options.reduce<T | null>((closest, option) => {
     const match = option.value.match(/(-?\d+)/)
     const optionValue = match ? Number(match[1]) : 50
     if (!closest) return option

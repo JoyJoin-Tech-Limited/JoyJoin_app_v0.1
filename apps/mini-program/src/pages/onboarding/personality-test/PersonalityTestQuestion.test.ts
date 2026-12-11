@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { getQuestionMascotPose, resolveSpeechBubble } from './PersonalityTestQuestion'
+import {
+  getQuestionMascotPose,
+  resolveSliderFeedbackText,
+  resolveSpeechBubble,
+} from './PersonalityTestQuestion'
+import type { AssessmentQuestion } from './types'
 import { PERSONALITY_TEST_QUESTION_EXPRESSION } from './visuals'
 import {
   IDLE_WHISPERS_BY_CATEGORY,
@@ -54,6 +59,57 @@ describe('resolveSpeechBubble', () => {
   it('prefers commentary and whisper over the review echo', () => {
     expect(resolveSpeechBubble('好选择', null, '这题你选了「电影」').mode).toBe('commentary')
     expect(resolveSpeechBubble(null, '凭直觉选', '这题你选了「电影」').mode).toBe('idle')
+  })
+
+  it('carries the live slider read-back while the thumb is moving', () => {
+    expect(resolveSpeechBubble(null, '拖一拖，选一个程度', null, '你有点想约人'))
+      .toEqual({ mode: 'drag', text: '你有点想约人' })
+  })
+
+  it('lets the back-review echo win over a stale slider read-back', () => {
+    expect(resolveSpeechBubble(null, null, '这题你选了「有点想约人」', '你有点想约人').mode).toBe('review')
+  })
+
+  it('lets the earned commentary win over the live read-back after commit', () => {
+    expect(resolveSpeechBubble('你越想叫上朋友', '拖一拖', null, '看当天心情').mode).toBe('commentary')
+  })
+})
+
+describe('resolveSliderFeedbackText', () => {
+  const sliderQuestion: AssessmentQuestion = {
+    id: 'Q_PLAYFUL_SLIDER',
+    scenarioText: '周五下班，终于自由了',
+    questionText: '拖动滑条，选更接近现在的一边',
+    questionType: 'slider',
+    options: [
+      { value: 'slider_0', text: '完全想一个人待着' },
+      { value: 'slider_25', text: '更偏向自己充电' },
+      { value: 'slider_50', text: '看心情，居中就好' },
+      { value: 'slider_75', text: '有点想约人出去' },
+      { value: 'slider_100', text: '超想热闹，快叫上朋友' },
+    ],
+  }
+
+  it('stays silent until the thumb has actually moved', () => {
+    expect(resolveSliderFeedbackText(sliderQuestion, 'slider', 78, false)).toBeNull()
+  })
+
+  it('reads the nearest bucket from the shared feedback table', () => {
+    expect(resolveSliderFeedbackText(sliderQuestion, 'slider', 78, true)).toBe('你有点想约人')
+    expect(resolveSliderFeedbackText(sliderQuestion, 'slider', 50, true)).toBe('看当天心情')
+    expect(resolveSliderFeedbackText(sliderQuestion, 'slider', 0, true)).toBe('你只想一个人待着')
+  })
+
+  it('prefers the server-attached option commentary when present', () => {
+    const annotated: AssessmentQuestion = {
+      ...sliderQuestion,
+      options: sliderQuestion.options.map((option) => ({ ...option, commentary: `srv-${option.value}` })),
+    }
+    expect(resolveSliderFeedbackText(annotated, 'slider', 78, true)).toBe('srv-slider_75')
+  })
+
+  it('is null for non-slider questions', () => {
+    expect(resolveSliderFeedbackText(sliderQuestion, 'choice', 50, true)).toBeNull()
   })
 })
 
