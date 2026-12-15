@@ -1932,11 +1932,14 @@ $color-skill-cool: #7c3aed;
 
   &__detail-scroll-inner {
     // WeChat drops padding on the native ScrollView element in webview
-    // rendering mode — inner spacing lives here instead. 40rpx clears the
-    // 32rpx top fade plus 8rpx of air, so the eyebrow is never veiled at rest
-    // (the bottom already matches its fade exactly).
-    padding-top: $spacing-lg;
-    padding-bottom: $spacing-md;
+    // rendering mode — inner spacing lives here instead. Top is deliberately
+    // tight (24rpx): the 64rpx fade already covers empty space at rest, and
+    // 80rpx here read as a hole punched under the pinned head. Bottom gets
+    // exactly one fade height (64rpx) so the last line clears the bottom fade
+    // when the sheet is scrolled to its end — 80rpx left a dead band the footer
+    // hairline then underlined (2026-12-11 re-review).
+    padding-top: $spacing-md;
+    padding-bottom: $spacing-xl;
   }
 
   &__detail-fade {
@@ -1948,15 +1951,29 @@ $color-skill-cool: #7c3aed;
 
     &--top {
       top: 0;
-      height: 32rpx;
+      // One full line box is 28rpx × 1.8 = 50.4rpx. A 32rpx fade cut the first
+      // line in half instead of carrying it out, which reads as clipped text
+      // rather than as an edge.
+      //
+      // The scores used to insulate this edge: the title sat above the bars,
+      // never above live prose. Once they moved into the scroll, a pure linear
+      // ramp left the nearest line at ~45% opacity — legible enough under the
+      // title to look like part of the header. The flat segment erases that
+      // first line box completely and spends the ramp on the second.
+      height: $spacing-2xl;
       // Must match the sheet surface exactly — a white fade over the cream
       // paper would print a visible band at the top of the reading.
-      background: linear-gradient(to bottom, $color-bg-tint-cream 0%, rgba($color-bg-tint-cream, 0) 100%);
+      background: linear-gradient(
+        to bottom,
+        $color-bg-tint-cream 0%,
+        $color-bg-tint-cream 45%,
+        rgba($color-bg-tint-cream, 0) 100%
+      );
     }
 
     &--bottom {
       bottom: 0;
-      height: 24rpx;
+      height: $spacing-xl;
       background: linear-gradient(to top, $color-bg-tint-cream 0%, rgba($color-bg-tint-cream, 0) 100%);
     }
   }
@@ -1996,15 +2013,33 @@ $color-skill-cool: #7c3aed;
   }
 
   &__detail-cover {
-    // Outside the ScrollView: identity and the six-dimension shape must stay
-    // on screen while the reading moves. When the scorecard sat in the scroll
-    // content it left the viewport immediately and looked missing
-    // (2026-12-01 report).
+    // Outside the ScrollView, and identity only since 2026-12-11. The six bars
+    // used to be pinned here too; at 88% sheet height that cost ~230px of
+    // reading viewport on every frame, which pushed 默契搭档 to the 4.5th
+    // screen. Identity stays pinned because a scorecard that scrolls away is
+    // the 2026-12-01 "the report went missing" bug; the numbers do not have to
+    // follow it.
     flex-shrink: 0;
     text-align: left;
-    // 16rpx, not 24: the cover is pinned, so every rpx here is charged to the
-    // reading on every scroll position (2026-12-01 second pass).
     padding-bottom: $spacing-sm;
+  }
+
+  &__detail-scores {
+    // First item of the scroll content. It keeps the 16rpx it had under the
+    // pinned head and pays its own block gap before the verdict, because
+    // `__detail-summary` carries margin-bottom only.
+    margin-bottom: $spacing-lg;
+  }
+
+  &__detail-scores-meta {
+    // Legend row for the six bars: the 最高/最低 caption on the left, the unit
+    // on the right. Both describe the chart above them, so they travel with it
+    // instead of staying pinned in the head.
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: $spacing-sm;
+    margin-top: $spacing-xs;
   }
 
   &__detail-cover-head {
@@ -2107,7 +2142,8 @@ $color-skill-cool: #7c3aed;
   // sheet claims a highest/lowest, so the signature sentence stays a person.
   &__detail-cover-caption {
     display: block;
-    margin-top: 12rpx;
+    // Spacing belongs to `__detail-scores-meta`, which now owns the row.
+    margin-top: 0;
     font-size: $font-size-xs;
     line-height: 1.5;
     color: $color-text-secondary-on-light;
@@ -2544,14 +2580,53 @@ $color-skill-cool: #7c3aed;
   &__detail-entry {
     // 40rpx comes from the insight block's own margin; 24rpx here = 64rpx.
     margin-top: $spacing-md;
+    // 默契搭档 carries no top margin of its own, so the block break has to
+    // live here. 80rpx against the 40rpx chapter step is 2×, which is the
+    // ratio the seam needs: at 64rpx it measured within 2% of a chapter seam
+    // and the portrait read as stopping rather than ending.
+    margin-bottom: $spacing-2xl;
+  }
+
+  // A type's own page is set in ink. Brand purple marks the two places the
+  // reader is addressed or assembled (精读要点 / 默契搭档); on the portrait head
+  // it made the label louder than the chapter underneath it.
+  &__detail-entry &__detail-section-label {
+    // Deliberate asymmetry, and load-bearing: this seam (block → 默契搭档)
+    // measures 131px against a 97px chapter seam — only 1.35×, not the 2× the
+    // gap alone would buy. It works because 默契搭档 is the first chromatic
+    // object after ~2,000px of grey prose. Re-purple 图鉴词条 for symmetry and
+    // the seam collapses back into an ordinary chapter break (2026-12-11).
+    color: $color-text-tertiary-on-light;
+  }
+
+  // Folio line: 图鉴词条 on the left, 图鉴编号 on the right, like
+  // 「气场精读 … 满分 100」 on the cover. The rank used to sit in its own
+  // right-aligned line at 22rpx, which read as a database field and ate half
+  // of the block seam above 默契搭档.
+  &__detail-entry-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: $spacing-sm;
+    margin-bottom: $spacing-sm;
+  }
+
+  &__detail-entry-folio {
+    font-size: $font-size-xs;
+    font-weight: $font-weight-bold;
+    letter-spacing: 2rpx;
+    color: $color-text-tertiary-on-light;
   }
 
   &__detail-entry-chapter {
     margin-top: $spacing-lg;
+  }
 
-    &:first-of-type {
-      margin-top: 0;
-    }
+  // The head row is the chapter's own sibling, so :first-of-type never matched
+  // — the label ended up 40rpx further from its first chapter than the
+  // chapters sit from each other.
+  &__detail-entry-head + &__detail-entry-chapter {
+    margin-top: 0;
   }
 
   &__detail-entry-chapter-head {
@@ -2580,20 +2655,14 @@ $color-skill-cool: #7c3aed;
     // Text, and a portrait that loses its indent reads as the reading simply
     // going on for another four screens.
     display: block;
-    margin-top: $spacing-sm;
+    // 8rpx, not 16rpx: at 16rpx the title sat 85rpx below the previous
+    // paragraph and 70rpx above its own, so grouping depended on the numeral
+    // rather than on the space.
+    margin-top: $spacing-xs;
     font-size: 28rpx;
     line-height: 1.8;
     color: $color-text-secondary-on-light;
     text-indent: 56rpx;
-  }
-
-  &__detail-entry-colophon {
-    display: block;
-    margin-top: $spacing-md;
-    font-size: $font-size-xs;
-    line-height: 1.5;
-    text-align: right;
-    color: $color-text-tertiary-on-light;
   }
 
   &__detail-partner-scroll {
@@ -2722,7 +2791,11 @@ $color-skill-cool: #7c3aed;
     justify-content: space-between;
     gap: $spacing-sm;
     padding-top: $spacing-md;
-    border-top: 1rpx solid rgba($color-text-primary, 0.08);
+    // The footer is a flex sibling of the ScrollView, so it never covered the
+    // text — but it had no visible plane of its own, which made the tinted
+    // 收起 pill read as a sticker floating on the last paragraph.
+    background: $color-bg-tint-cream;
+    border-top: 1rpx solid rgba($color-text-primary, 0.12);
     @include safe-area-bottom-padding(padding-bottom, $spacing-md);
   }
 
@@ -2750,7 +2823,9 @@ $color-skill-cool: #7c3aed;
     min-height: $cta-min-tap;
     padding: 0 $spacing-lg;
     border-radius: 999rpx;
-    background: rgba($color-primary, 0.08);
+    // Solid surface, not an 8% purple wash: on the cream paper the wash had no
+    // edge, so the pill read as text floating over text.
+    background: $color-surface;
     display: flex;
     align-items: center;
     justify-content: center;

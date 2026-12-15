@@ -404,6 +404,10 @@ const REQUIREMENTS = [
       // third-person portrait from the second-person reading — dropping them
       // silently turns the entry into four more reading beats.
       'personality-results__detail-entry{',
+      'personality-results__detail-entry-head{',
+      'personality-results__detail-entry-folio{',
+      'personality-results__detail-scores{',
+      'personality-results__detail-scores-meta{',
       'personality-results__detail-entry-chapter-title{',
       'personality-results__detail-entry-chapter-para{',
     ],

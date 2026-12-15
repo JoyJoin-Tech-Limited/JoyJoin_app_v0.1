@@ -2283,27 +2283,31 @@ register('personality-results-detail-partners', capturePersonalityResultsDetailP
 // first chapter, the 1→2 chapter seam, the last chapter with the 图鉴编号
 // colophon, and the colophon with 默契搭档 directly beneath it.
 async function scrollDetailSheetTo(page, selector, offsetPx, index = 0) {
-  await page.evaluate(
+  // Do not guess the scroll container from CSS. Taro's ScrollView does not
+  // expose a predictable overflow chain, and a silent miss produced four
+  // byte-identical frames. scrollIntoView() walks every nested scroller the
+  // browser knows about, so the only job left here is backing off by `offset`.
+  const moved = await page.evaluate(
     ([sel, offset, i]) => {
       const el = document.querySelectorAll(sel)[i]
-      if (!el) return
-      let scroller = el.parentElement
-      while (scroller) {
-        const style = getComputedStyle(scroller)
-        const scrollable =
-          /(auto|scroll)/.test(style.overflowY) && scroller.scrollHeight > scroller.clientHeight + 4
-        if (scrollable) break
-        scroller = scroller.parentElement
+      if (!el) throw new Error(`scroll target not found: ${sel}[${i}]`)
+      const chain = []
+      let node = el.parentElement
+      while (node) {
+        chain.push(node)
+        node = node.parentElement
       }
-      const target = scroller ?? document.scrollingElement
-      if (!target) return
-      const origin = target === document.scrollingElement ? 0 : target.getBoundingClientRect().top
-      const delta = el.getBoundingClientRect().top - origin + target.scrollTop - offset
-      target.scrollTop = Math.max(0, delta)
+      const before = chain.map((n) => n.scrollTop)
+      el.scrollIntoView({ block: 'start' })
+      const scroller = chain.find((n, idx) => n.scrollTop !== before[idx]) ?? null
+      if (scroller) scroller.scrollTop = Math.max(0, scroller.scrollTop - offset)
+      else if (offset) window.scrollBy(0, -offset)
+      return { found: true, usedScroller: Boolean(scroller), at: el.getBoundingClientRect().top }
     },
     [selector, offsetPx, index],
   )
   await page.waitForTimeout(600)
+  return moved
 }
 
 async function capturePersonalityResultsPortraitChapter1() {
@@ -2327,20 +2331,15 @@ register('personality-results-portrait-transition', capturePersonalityResultsPor
 async function capturePersonalityResultsPortraitColophon() {
   return withBrowserPage(V17_VIEWPORT, async (page) => {
     await openPersonalityResultsDetailSheet(page)
-    await scrollDetailSheetTo(page, '.personality-results__detail-entry-colophon', 380)
+    await scrollDetailSheetTo(page, '.personality-results__detail-entry-chapter', 0, 3)
     return screenshotViewport(page)
   })
 }
 register('personality-results-portrait-colophon', capturePersonalityResultsPortraitColophon)
 
-async function capturePersonalityResultsPortraitPartners() {
-  return withBrowserPage(V17_VIEWPORT, async (page) => {
-    await openPersonalityResultsDetailSheet(page)
-    await scrollDetailSheetTo(page, '.personality-results__detail-entry-colophon', 90)
-    return screenshotViewport(page)
-  })
-}
-register('personality-results-portrait-partners', capturePersonalityResultsPortraitPartners)
+// No separate 'portrait-partners' capture: the sheet runs out of scroll right
+// about where 默契搭档 sits, so any further scroll clamps to the same frame the
+// colophon capture already returns. Keep one frame, not two identical ones.
 
 // P5a retest-prompt capture (2026-09-14): seeds the low-signal snapshot on the
 // replay fast-path so the quiet 「悦仔有点拿不准你的风格」 banner renders on the

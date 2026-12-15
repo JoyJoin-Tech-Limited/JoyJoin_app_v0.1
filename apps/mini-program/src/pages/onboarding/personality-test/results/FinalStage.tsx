@@ -1038,65 +1038,7 @@ export default function FinalStage({
               <View className='personality-results__detail-cover-head'>
                 <Text className='personality-results__detail-eyebrow'>气场精读</Text>
                 <Text className='personality-results__detail-title'>{displayArchetypeName}</Text>
-                {/* Unit only. The rule text ("strongest is dotted") was
-                    explaining the chart to the reader instead of letting the
-                    chart talk: the peak now carries its own weight through ink
-                    and bar density (2026-12-01 second craft pass). */}
-                <Text className='personality-results__detail-cover-scale'>满分 100</Text>
               </View>
-              {traitEntries.length > 0 && (
-                <View className='personality-results__detail-cover-traits'>
-                  {traitEntries.map((trait) => {
-                    const isTop = topTraitKeys.has(trait.key)
-                    // Ten steps per track, one step per 10 points. The boundary
-                    // step fills fractionally so the bar always agrees with the
-                    // numeral (39 must not read as 30) — the math lives in
-                    // computeTraitTrackFill so it is tested at the edges.
-                    const { filledSteps, boundaryPercent } = computeTraitTrackFill(trait.value)
-                    return (
-                      <View
-                        key={trait.key}
-                        className='personality-results__detail-cover-trait'
-                        aria-label={`${trait.label} ${trait.value} 分${isTop ? '，最强项' : ''}`}
-                      >
-                        <View className='personality-results__detail-cover-trait-head'>
-                          <Text className='personality-results__detail-cover-trait-label'>{trait.label}</Text>
-                          <Text
-                            className='personality-results__detail-cover-trait-value'
-                            style={isTop ? { color: deepAccent } : undefined}
-                          >
-                            {trait.value}
-                          </Text>
-                        </View>
-                        <View className='personality-results__detail-cover-trait-track'>
-                          {Array.from({ length: TRAIT_TRACK_SEGMENTS }, (_, step) => (
-                            <View
-                              key={step}
-                              className='personality-results__detail-cover-trait-segment'
-                            >
-                              <View
-                                className='personality-results__detail-cover-trait-segment-fill'
-                                style={{
-                                  width: `${step < filledSteps ? 100 : step === filledSteps ? boundaryPercent : 0}%`,
-                                  // The peak's bar is the same deep ink as its
-                                  // numeral: the "strongest" mark is the data
-                                  // itself, not a decoration beside it.
-                                  background: isTop ? deepAccent : visual.accent,
-                                }}
-                              />
-                            </View>
-                          ))}
-                        </View>
-                      </View>
-                    )
-                  })}
-                </View>
-              )}
-              {traitCaption ? (
-                <Text className='personality-results__detail-cover-caption'>
-                  {traitCaption}
-                </Text>
-              ) : null}
             </View>
 
             <View className='personality-results__detail-scroll-wrap'>
@@ -1109,6 +1051,75 @@ export default function FinalStage({
                     the top breathing room lives on this inner wrapper — the
                     first mascot line never touches the sheet's rounded edge. */}
                 <View className='personality-results__detail-scroll-inner'>
+
+                  {/* Scores moved inside the scroll on 2026-12-11. The pinned
+                      cover now holds identity only; the six bars scroll with the
+                      reading, which returns ~230px of reading viewport per frame
+                      and lets each chapter title stay on screen as it is read. */}
+                  <View className='personality-results__detail-scores'>
+                  {traitEntries.length > 0 && (
+                    <View className='personality-results__detail-cover-traits'>
+                      {traitEntries.map((trait) => {
+                        const isTop = topTraitKeys.has(trait.key)
+                        // Ten steps per track, one step per 10 points. The boundary
+                        // step fills fractionally so the bar always agrees with the
+                        // numeral (39 must not read as 30) — the math lives in
+                        // computeTraitTrackFill so it is tested at the edges.
+                        const { filledSteps, boundaryPercent } = computeTraitTrackFill(trait.value)
+                        return (
+                          <View
+                            key={trait.key}
+                            className='personality-results__detail-cover-trait'
+                            aria-label={`${trait.label} ${trait.value} 分${isTop ? '，最强项' : ''}`}
+                          >
+                            <View className='personality-results__detail-cover-trait-head'>
+                              <Text className='personality-results__detail-cover-trait-label'>{trait.label}</Text>
+                              <Text
+                                className='personality-results__detail-cover-trait-value'
+                                style={isTop ? { color: deepAccent } : undefined}
+                              >
+                                {trait.value}
+                              </Text>
+                            </View>
+                            <View className='personality-results__detail-cover-trait-track'>
+                              {Array.from({ length: TRAIT_TRACK_SEGMENTS }, (_, step) => (
+                                <View
+                                  key={step}
+                                  className='personality-results__detail-cover-trait-segment'
+                                >
+                                  <View
+                                    className='personality-results__detail-cover-trait-segment-fill'
+                                    style={{
+                                      width: `${step < filledSteps ? 100 : step === filledSteps ? boundaryPercent : 0}%`,
+                                      // The peak's bar is the same deep ink as its
+                                      // numeral: the "strongest" mark is the data
+                                      // itself, not a decoration beside it.
+                                      background: isTop ? deepAccent : visual.accent,
+                                    }}
+                                  />
+                                </View>
+                              ))}
+                            </View>
+                          </View>
+                        )
+                      })}
+                    </View>
+                  )}
+                  {/* Unit sits with the bars it measures. While the scale was
+                      pinned in the cover it advertised a maximum for a chart
+                      that had already scrolled away, so every scrolled frame
+                      carried a number with no referent (2026-12-11 re-review).
+                      The rule text ("strongest is dotted") stays deleted: the
+                      peak carries its own weight through ink and bar density. */}
+                  <View className='personality-results__detail-scores-meta'>
+                    {traitCaption ? (
+                      <Text className='personality-results__detail-cover-caption'>
+                        {traitCaption}
+                      </Text>
+                    ) : null}
+                    <Text className='personality-results__detail-cover-scale'>满分 100</Text>
+                  </View>
+                  </View>
 
                   {/* ── 悦仔的完整解读 — one verdict, then three groups.
                       The lead states the verdict; the rows below it are grouped
@@ -1294,8 +1305,13 @@ export default function FinalStage({
                   so the sheet reads 近景 → 中景 → 全景 → 装配. ── */}
               {portrait && (
                 <View className='personality-results__detail-entry'>
-                  <View className='personality-results__detail-section-head'>
+                  <View className='personality-results__detail-entry-head'>
                     <Text className='personality-results__detail-section-label'>图鉴词条</Text>
+                    {typeof archetypeRank === 'number' && archetypeRank > 0 && (
+                      <Text className='personality-results__detail-entry-folio'>
+                        #{String(archetypeRank).padStart(2, '0')}
+                      </Text>
+                    )}
                   </View>
 
                   {portrait.chapters.map((chapter, chapterIndex) => (
@@ -1321,12 +1337,6 @@ export default function FinalStage({
                       ))}
                     </View>
                   ))}
-
-                  {typeof archetypeRank === 'number' && archetypeRank > 0 && (
-                    <Text className='personality-results__detail-entry-colophon'>
-                      图鉴编号 #{String(archetypeRank).padStart(2, '0')}
-                    </Text>
-                  )}
                 </View>
               )}
 
