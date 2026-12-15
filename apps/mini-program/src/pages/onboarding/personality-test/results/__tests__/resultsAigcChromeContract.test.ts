@@ -10,8 +10,10 @@
  * The reading is an executive summary: one display verdict followed by indexed
  * highlight rows (精读要点) separated by hairlines. Every beat renders — the
  * whole reading is short enough that a fold control cost more than it saved.
- * The six-dimension cover sits outside the ScrollView, so it stays on screen
- * while the highlights move (2026-12-01 reading pass).
+ * Only the cover head is pinned. The six-dimension scores moved into the
+ * ScrollView on 2026-12-15: the reading frame gains ~230px of viewport per
+ * frame, and the bars travel with the traits they describe instead of sitting
+ * in a fixed band above them.
  */
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
@@ -47,16 +49,20 @@ describe('personality results AIGC + reading chrome source-lock', () => {
     expect(scss).not.toContain('detail-reading-toggle')
   })
 
-  it('pins the six-dimension cover above the scrolling highlights', () => {
+  it('pins only the cover head and scrolls the scores with the reading', () => {
     const coverIdx = source.indexOf("className='personality-results__detail-cover'")
-    const traitsIdx = source.indexOf('personality-results__detail-cover-traits')
+    const coverHeadIdx = source.indexOf('personality-results__detail-cover-head')
     const scrollIdx = source.indexOf('personality-results__detail-scroll-wrap')
+    const scoresIdx = source.indexOf("className='personality-results__detail-scores'")
     const readingIdx = source.indexOf('personality-results__detail-reading-head')
     expect(coverIdx).toBeGreaterThan(-1)
-    expect(traitsIdx).toBeGreaterThan(coverIdx)
-    // Cover outside the ScrollView: the scores never scroll away.
-    expect(scrollIdx).toBeGreaterThan(traitsIdx)
-    expect(readingIdx).toBeGreaterThan(scrollIdx)
+    expect(coverHeadIdx).toBeGreaterThan(coverIdx)
+    // Scores inside the ScrollView (2026-12-15). The cover keeps only its head,
+    // so the reading frame gains viewport and the bars stay attached to the
+    // traits they describe.
+    expect(scrollIdx).toBeGreaterThan(coverHeadIdx)
+    expect(scoresIdx).toBeGreaterThan(scrollIdx)
+    expect(readingIdx).toBeGreaterThan(scoresIdx)
   })
 
   it('labels the insight with expression tags above the quote', () => {
