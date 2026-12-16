@@ -95,7 +95,7 @@ The **Taro mini-program** (`apps/mini-program`) is the **launch-primary** client
 - [`product/gathering-room-prd.md`](./product/gathering-room-prd.md) — 集结房间 (gathering room) PRD: pre-event online anteroom for matched groups
 - [`architecture/implementation-summaries/matching-reveal-implementation-summary.md`](./architecture/implementation-summaries/matching-reveal-implementation-summary.md)
 - [`design/duo-registration-spec-20260807.md`](./design/duo-registration-spec-20260807.md) — 双人成行 duo invites, one-partner binding guard, and 整组顺延 fallback
-- [`design/2026-12-01-personality-reading-voice.md`](./design/2026-12-01-personality-reading-voice.md) — **canonical** 气场精读 voice spec: eight beats, one photographable object per beat, banned scaffolds, craft prompt v9
+- [`design/2026-12-01-personality-reading-voice.md`](./design/2026-12-01-personality-reading-voice.md) — **canonical** 气场精读 voice spec: eight beats, one photographable object per beat, banned scaffolds, craft prompt v10
 - [`design/2026-12-01-personality-reading-truth-pass.md`](./design/2026-12-01-personality-reading-truth-pass.md) — evidence-first constitution R1–R10 and implementation record (structure superseded by the voice spec above)
 
 ### Venue and location services
@@ -132,9 +132,69 @@ The **Taro mini-program** (`apps/mini-program`) is the **launch-primary** client
 
 - [`research/2026-11-10-t46-article-review.md`](./research/2026-11-10-t46-article-review.md) — T46 文章复盘：来源分级、PM/商业化 Agent 的 delta memo、统计功效与 30 天 hostless/互选实验建议
 
+### Agent context — deep domain notes (load on demand)
+
+Root `AGENTS.md` §6 routes each domain to one of these. Every file here is canonical for its domain; none of them repeats another.
+
+| File | Owns |
+|---|---|
+| [`agent-context/onboarding.md`](./agent-context/onboarding.md) | Onboarding, personality test, edit-profile |
+| [`agent-context/landing-page.md`](./agent-context/landing-page.md) | Landing page, cold-start auth routing |
+| [`agent-context/personality-engine.md`](./agent-context/personality-engine.md) | Personality engine status, 12 archetypes, ACOEXP, MatcherV2 |
+| [`agent-context/matching-domain.md`](./agent-context/matching-domain.md) | Matching, 足迹, matching-test mode |
+| [`agent-context/budget-tier.md`](./agent-context/budget-tier.md) | Budget tiers, the 6-tier registry, venue capability |
+| [`agent-context/geo-services.md`](./agent-context/geo-services.md) | Geocoding, clustering, coverage map |
+| [`agent-context/social-icebreaker.md`](./agent-context/social-icebreaker.md) | Social Icebreaker sessions, phases, host authority, W1–W3 |
+| [`agent-context/social-icebreaker-phase-state-matrix.md`](./agent-context/social-icebreaker-phase-state-matrix.md) | Phase × state matrix for the icebreaker surface |
+| [`agent-context/gathering-room.md`](./agent-context/gathering-room.md) | 集结房间 pre-event anteroom |
+| [`agent-context/squad-unboxing.md`](./agent-context/squad-unboxing.md) | Squad unboxing reveal |
+| [`agent-context/alang-flash.md`](./agent-context/alang-flash.md) | 街头盲盒 (Alang / Flash NPC) runtime |
+| [`agent-context/feature-flags.md`](./agent-context/feature-flags.md) | Feature flag inventory and resolver |
+| [`agent-context/mini-program-events.md`](./agent-context/mini-program-events.md) | Events tab, footprint, pool registration, ended-night three layers, `TablemateRosterCard`, recap |
+| [`agent-context/mini-program-profile.md`](./agent-context/mini-program-profile.md) | Profile V1.7, My Image, 印章 card |
+| [`agent-context/mini-program-assets.md`](./agent-context/mini-program-assets.md) | Asset delivery, icons, CDN manifest |
+| [`agent-context/mini-program-patterns.md`](./agent-context/mini-program-patterns.md) | Cross-cutting mini-program patterns |
+| [`agent-context/mini-program-performance.md`](./agent-context/mini-program-performance.md) | Mini-program runtime performance notes |
+| [`agent-context/tab-bar.md`](./agent-context/tab-bar.md) | Custom tab bar |
+| [`agent-context/flow-animation.md`](./agent-context/flow-animation.md) | Flow-animation overlays (blind-box lifecycle) |
+| [`agent-context/profession-overlay.md`](./agent-context/profession-overlay.md) | Profession input overlay, persona states |
+| [`agent-context/venue-deal.md`](./agent-context/venue-deal.md) | 门店专属优惠: 优惠卡, 凭证页, 保底绑定, flags |
+
+### Cited directly by `AGENTS.md` and `DEVELOPER_QUICK_REFERENCE.md`
+
+- **Structure and workflow** — [`FOLDER_STRUCTURE.md`](./FOLDER_STRUCTURE.md), [`automations/README.md`](./automations/README.md)
+- **Runbooks** — [`runbooks/wechat-review-submission.md`](./runbooks/wechat-review-submission.md), [`runbooks/account-deletion.md`](./runbooks/account-deletion.md)
+- **Operations** — [`operations/test-mode-operations.md`](./operations/test-mode-operations.md)
+- **Launch QA** — [`testing/LAUNCH-QA-CHECKLIST.md`](./testing/LAUNCH-QA-CHECKLIST.md), [`testing/icebreaker-host-zero-training-smoke.md`](./testing/icebreaker-host-zero-training-smoke.md)
+- **Migrations and retention** — [`design/account-deletion-retention-decision-20261006.md`](./design/account-deletion-retention-decision-20261006.md)
+- **Budget tiers** — [`design/budget-tier-architecture-spec-20260916.md`](./design/budget-tier-architecture-spec-20260916.md), [`design/budget-tier-implementation-plan-20260916.md`](./design/budget-tier-implementation-plan-20260916.md)
+- **Ceremony and seats** — [`design/registration-ceremony-spec-20260817.md`](./design/registration-ceremony-spec-20260817.md), [`design/post-reveal-seat-backfill-spec-20260827.md`](./design/post-reveal-seat-backfill-spec-20260827.md), [`design/duo-binding-feedback-copy-20261024.md`](./design/duo-binding-feedback-copy-20261024.md)
+- **Decisions still cited as current** — [`deliberations/2026-04-29-tier-naming-mascot-rebrand-consensus.md`](./deliberations/2026-04-29-tier-naming-mascot-rebrand-consensus.md), [`deliberations/2026-08-26-flash-polish-strategy.md`](./deliberations/2026-08-26-flash-polish-strategy.md), [`deliberations/2026-09-02-personality-test-iteration-plan.md`](./deliberations/2026-09-02-personality-test-iteration-plan.md), [`deliberations/2026-10-12-launch-timetable-cold-start.md`](./deliberations/2026-10-12-launch-timetable-cold-start.md)
+
+### Copy system
+
+- [`copy/brand-copy-strategy.md`](./copy/brand-copy-strategy.md) — **canonical** 品牌文案策略：语气模式、术语表、四级约束（🔴🟠🟡🟢）、§7「The label test」（标签要带领域+倾向、且可被否认）
+- [`design/2026-12-02-copy-charter.md`](./design/2026-12-02-copy-charter.md) — 文案宪章：四条纪律、行长预算（标题 14 / 正文 20 / 按钮 12 / 状态 18 / 加载 14 / toast 20）、禁用词与禁用句式、压缩边界（可删 vs 不可改）
+- [`design/2026-12-03-copy-compression-decision.md`](./design/2026-12-03-copy-compression-decision.md) — 全局压缩决策：3–4 层内容 + 1 条操作栏的一屏契约、13 条反模式（空心卡片 / 图标代词 / 折叠藏事实 / 留白补偿 / Goodhart 等）、Appendices 的行长与标点规则、PR 模板四段
+- [`design/2026-12-04-copy-compression-4x5-baseline.md`](./design/2026-12-04-copy-compression-4x5-baseline.md) — 4 屏 × 5 态验收基线（压缩前→后的层数与字符数对照）
+- [`design/2026-12-02-main-flow-ledger.md`](./design/2026-12-02-main-flow-ledger.md) — 主流程账本：每屏一命题、层数登记
+- [`copy/de-ai-copy-audit.md`](./copy/de-ai-copy-audit.md) — 去 AI 味审计法：两道闸（register gate via `toneMap.ts` / reachability gate grep 到渲染点）、L0–L3 分层、not-but 四病、therapy nouns、photograph test、26 条受保护文案
+- [`design/2026-12-09-reading-copy-decision.md`](./design/2026-12-09-reading-copy-decision.md) — 精读文案决策：五步审计（质疑/删除/简化/加速/自动化）、两处事实误判的更正、「判断字段有没有人读必须 grep 到 UI 渲染点」方法、`verdictLine` 死字段修复、八条发丝线收成一条、否认出口上线两天后删除的理由
+
+### Design notes (2026-12)
+
+- [`design/2026-12-07-event-recap-snapshot-spec.md`](./design/2026-12-07-event-recap-snapshot-spec.md) — 回顾快照：为什么写、写在哪（破冰会话 TTL tombstone 处，不是 T+3h）、`event_recap_snapshots` 表结构与 fail-open 边界
+- [`design/admin-users-segmentation-20261208.md`](./design/admin-users-segmentation-20261208.md) — 用户管理分群：分类页签 vs 排序是两个轴、复购是参加过的子集所以页签数不得相加、卡壳用户是独立右入口（独立 CTE 与分母）、默认隐藏测试号与管理员并披露数量
+- [`design/profile-entry-card-review-mode-20261208.md`](./design/profile-entry-card-review-mode-20261208.md) — 我的页印章卡的 review mode
+
+### QA
+
+- [`qa/mini-program-personality-card-sharing-smoke.md`](./qa/mini-program-personality-card-sharing-smoke.md) — 人格卡分享真机冒烟清单（分享标题轮换、poster 生成、AIGC 角标、诚实的图鉴编号）
+
 ### Practice records and retrospectives
 
 - [`deliberations/2026-11-10-weekly-practice-retro.md`](./deliberations/2026-11-10-weekly-practice-retro.md) — 2026-11-04 → 11-10 周复盘：23 个提交的文档覆盖核对、做对的 9 条实践、13 个错误的复发锁（阈值方向、文案主语、采样截断、边态渲染、对比度、8rpx 网格等）
+- [`deliberations/2026-12-15-ten-day-practice-retro.md`](./deliberations/2026-12-15-ten-day-practice-retro.md) — 2026-12-05 → 12-15 十日复盘：19 个提交的文档覆盖核对（含"审计自身 grep 错了目录"的自我更正）、做对的 12 条实践、12 个错误的复发锁（渲染点判定、死字段、新门禁先跑旧语料、跨会话回执、零文档的大提交、索引漂移、版本号即契约、无主的验收项）、10 项在办事项
 
 ### Operations and runbooks
 

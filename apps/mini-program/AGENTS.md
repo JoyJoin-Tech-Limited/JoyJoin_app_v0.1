@@ -265,7 +265,7 @@ npx miniprogram-ci upload \
 
 ## 12. Events / Footprint tab
 
-> Full component + rule reference: `docs/agent-context/mini-program-events.md` (FootprintOracleCard, EventSummaryCard, EventCountdownClock, useEventCountdown, venue disclosure, vignette layout, terminal-state detection, pool-registration terminal states). Non-negotiable: venue location is hidden until `displayStatus` is `confirmed`/`venue_unlocked`; countdown uses `aria-live="polite"`; terminal states stay reachable on short phones via `pool-reg__scroll`.
+> Full component + rule reference: `docs/agent-context/mini-program-events.md` (FootprintOracleCard, EventSummaryCard, EventCountdownClock, useEventCountdown, venue disclosure, vignette layout, terminal-state detection, ended-night three-layer detail, `TablemateRosterCard`, the recap page, pool-registration terminal states). Non-negotiable: venue location is hidden until `displayStatus` is `confirmed`/`venue_unlocked`; countdown uses `aria-live="polite"`; terminal states stay reachable on short phones via `pool-reg__scroll`.
 
 ## 14. Discover / OracleCard
 
