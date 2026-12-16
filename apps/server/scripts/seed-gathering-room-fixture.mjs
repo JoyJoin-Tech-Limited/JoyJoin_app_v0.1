@@ -21,9 +21,15 @@
  *   node apps/server/scripts/seed-gathering-room-fixture.mjs --print | \
  *     ssh -i "$PEM" root@host "docker exec -i postgres-staging psql -U joyjoin -d joyjoin_staging -v ON_ERROR_STOP=1"
  *   node apps/server/scripts/seed-gathering-room-fixture.mjs --clean        # 只删 fixture 自身
+ *   node apps/server/scripts/seed-gathering-room-fixture.mjs --rename-seats # 把桌位改成真人名
+ *   ... --rename-seats --print | ssh ...                                    # 产 SQL 走 psql
  *
  * 注意（踩过的坑）：`event_pools.price` 是 integer；`event_attendance.intent` 是数组列。
  * 两者都不要塞空字符串。
+ *
+ * `--rename-seats` 会把 fixture 里那五个测试号改成像人的名字（苏晚/江野/陈默/林小满/周知夏），
+ * 避免房间里出现「萤火虫」「小溪」这种一眼假的花名。**1 号桌位默认不改名**：那通常是
+ * 操作者自己的账号，房间应该显示他真正会看到的样子。要改就设 SEED_NAME_1。
  */
 
 const ID = {
@@ -51,6 +57,19 @@ const SEATS = [
 ];
 
 const CREATED_BY = process.env.SEED_CREATED_BY ?? '1b401eba-18c4-45fc-9324-a45dea2b1c3e';
+
+/**
+ * `--rename-seats` 用的显示名。1 号位默认不填 —— 那通常是操作者自己的账号，
+ * 留空才能在房间里看到「我自己」的真实状态；SEED_NAME_1 可显式覆盖。
+ */
+const SEAT_NAMES = [
+  process.env.SEED_NAME_1 ?? null,
+  process.env.SEED_NAME_2 ?? '江野',
+  process.env.SEED_NAME_3 ?? '苏晚',
+  process.env.SEED_NAME_4 ?? '陈默',
+  process.env.SEED_NAME_5 ?? '林小满',
+  process.env.SEED_NAME_6 ?? '周知夏',
+];
 
 /** now + 2 天，19:00（设备本地时区，CST）。 */
 function eventStart() {
@@ -190,6 +209,37 @@ DELETE FROM event_pools WHERE id = ${q(ID.pool)};
 COMMIT;
 `;
 
+/**
+ * 把 fixture 的花名换成真人名。只改 display_name，座位与 attendance 一律不动 ——
+ * 这两样是房间渲染态的契约，改名不该顺手把它们重置了。
+ */
+function buildRenameSql() {
+  const updates = SEATS.map((s, i) => ({ user: s.user, name: SEAT_NAMES[i] }))
+    .filter((x) => x.name)
+    .map(
+      (x) =>
+        `UPDATE users SET display_name = ${q(x.name)}, updated_at = now() WHERE id = ${q(x.user)};`,
+    )
+    .join('\n');
+
+  return `\\pset pager off
+BEGIN;
+${updates}
+COMMIT;
+
+SELECT u.display_name,
+       coalesce(u.primary_archetype, u.archetype) AS archetype,
+       coalesce(a.attendance_status, 'pending')   AS attendance
+  FROM event_pool_registrations r
+  JOIN users u ON u.id = r.user_id
+  LEFT JOIN event_attendance a
+         ON a.blind_box_event_id = ${q(ID.blindBox)}
+        AND a.user_id = r.user_id
+ WHERE r.assigned_group_id = ${q(ID.group)}
+ ORDER BY r.match_score DESC;
+`;
+}
+
 const args = process.argv.slice(2);
 
 if (args.includes('--clean')) {
@@ -197,7 +247,7 @@ if (args.includes('--clean')) {
   process.exit(0);
 }
 
-const sql = buildSql();
+const sql = args.includes('--rename-seats') ? buildRenameSql() : buildSql();
 
 if (args.includes('--print') || !process.env.DATABASE_URL) {
   if (!args.includes('--print')) {
