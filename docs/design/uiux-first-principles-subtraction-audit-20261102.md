@@ -658,7 +658,7 @@ Brief CTA → 预算选择/下一步 → 已回填 intent 的确认（可选展�
 **结论：PARTIAL，无阻断项。**
 
 - **AC-01 PASS**：390/375/320 三档 AFTER 截图复核通过，短屏紧凑布局生效，无头像/名牌裁切；visual scan 三档 PASS，`blocking=0`；唯一 advisory 是共享 primary CTA 白字在品牌紫上的 4.23:1，非本次引入。
-- **AC-02 PARTIAL-environmental**：代码/env 默认值未被改动，生产 LIVE 状态已在文档中校正；但 `deployment/.env.staging` 在当前 checkout 不存在，staging 显式开启仍是树外运维动作，暂无落地证据。
+- **AC-02 已结案（2026-12-16 回读校正）**：把 `featureFlags.ts` 的默认值当成了实际值，是这条判断出错的原因。两行证据均已回读：生产 `joyjoin` 与 staging `joyjoin_staging` 的 `gatheringRoomEnabled` 都是 `true`，`updated_by=agent-opencode`、`updated_at=2026-08-12`；staging 根本没有 `GATHERING_ROOM_ENABLED` 环境变量，DB 行是唯一输入。`deployment/.env.staging` 不存在不等于未开启——启用是 DB 数据变更，不是树外 env 动作。仍然缺的是**房间开启的截图证据**（AC-02 的 UI 那半分），不是开关。
 - **Harness pillars**：Reliability / Scalability / Security / Observability / Maintainability 均 PASS；工程门禁作为既有证据接受。
 
 **关闭条件**：在 staging 通过 DB/admin/env 设置 `GATHERING_ROOM_ENABLED=true` 并补一条 room-open 证据；把 shared primary CTA 对比度 advisory 单独跟踪。
